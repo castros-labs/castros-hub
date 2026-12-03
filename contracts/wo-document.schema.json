@@ -1,0 +1,354 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/wo-document.schema.json",
+  "title": "Work order document model (PDF input)",
+  "description": "Client-facing data only (no costs, no margins). Single input model for BOTH PDF renderers (Flutter 'pdf' and '@react-pdf/renderer'). Built from the WO; never stored as-is (the generated PDF goes to Drive). Visual parity is checked with snapshot tests over contracts/examples/wo-document.*.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "issuedAt",
+    "number",
+    "issuer",
+    "client",
+    "device",
+    "footerNotice"
+  ],
+  "properties": {
+    "kind": {
+      "description": "intakeReceipt = Comprovativo de Receção; serviceSummary = Resumo de Reparação / Comprovativo de Serviço.",
+      "enum": [
+        "intakeReceipt",
+        "serviceSummary"
+      ]
+    },
+    "issuedAt": {
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "number": {
+      "description": "Final number, or provisional number (document regenerated once the final number exists).",
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/woNumber"
+        },
+        {
+          "$ref": "common.schema.json#/$defs/provisionalWoNumber"
+        }
+      ]
+    },
+    "issuer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "brandName",
+        "logoAsset"
+      ],
+      "properties": {
+        "brandName": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "logoAsset": {
+          "description": "Id of the logo bundled with both renderers.",
+          "type": "string",
+          "pattern": "^[a-z0-9-]{3,32}$"
+        },
+        "contact": {
+          "type": "string",
+          "maxLength": 80
+        }
+      }
+    },
+    "client": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "pattern": "^\\+[1-9][0-9]{7,14}$"
+        }
+      }
+    },
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "category",
+        "brand",
+        "model"
+      ],
+      "properties": {
+        "category": {
+          "$ref": "common.schema.json#/$defs/deviceCategory"
+        },
+        "brand": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "serialOrImei": {
+          "type": "string",
+          "maxLength": 40
+        }
+      }
+    },
+    "intake": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "receivedOn",
+        "reportedProblem"
+      ],
+      "properties": {
+        "receivedOn": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "reportedProblem": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "visibleDamage": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "conditions": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "unlockCodeProvided": {
+          "description": "Whether the client gave the device unlock code for this repair. The code itself is never part of any document.",
+          "type": "boolean"
+        }
+      }
+    },
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resolution"
+      ],
+      "properties": {
+        "diagnosis": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "resolution": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "deliveredOn": {
+          "$ref": "common.schema.json#/$defs/date"
+        }
+      }
+    },
+    "costs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parts",
+        "shippingCents",
+        "laborCents",
+        "subtotalCents",
+        "totalCents"
+      ],
+      "properties": {
+        "parts": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "description",
+              "quantity",
+              "unitPriceCents",
+              "totalCents"
+            ],
+            "properties": {
+              "description": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "unitPriceCents": {
+                "description": "CLIENT price (cost + internal margin). Costs and margins never appear in this model.",
+                "$ref": "common.schema.json#/$defs/cents"
+              },
+              "totalCents": {
+                "$ref": "common.schema.json#/$defs/cents"
+              },
+              "isGift": {
+                "description": "Shown as 'Oferta' at 0; its cost was absorbed by another line.",
+                "type": "boolean"
+              }
+            },
+            "if": {
+              "properties": {
+                "isGift": {
+                  "const": true
+                }
+              },
+              "required": [
+                "isGift"
+              ]
+            },
+            "then": {
+              "properties": {
+                "unitPriceCents": {
+                  "const": 0
+                },
+                "totalCents": {
+                  "const": 0
+                }
+              }
+            }
+          }
+        },
+        "shippingCents": {
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "laborCents": {
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "subtotalCents": {
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "totalCents": {
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "paidCents": {
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "dueCents": {
+          "$ref": "common.schema.json#/$defs/signedCents"
+        }
+      }
+    },
+    "diagnostics": {
+      "description": "Optional compact diagnostics summary (checkbox when generating).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "rows"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "single",
+            "comparison"
+          ]
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "test"
+            ],
+            "properties": {
+              "test": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "pre": {
+                "enum": [
+                  "passed",
+                  "failed",
+                  "skipped",
+                  "notApplicable"
+                ]
+              },
+              "post": {
+                "enum": [
+                  "passed",
+                  "failed",
+                  "skipped",
+                  "notApplicable"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "repairWarranty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "days",
+        "until"
+      ],
+      "properties": {
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1095
+        },
+        "until": {
+          "$ref": "common.schema.json#/$defs/date"
+        }
+      }
+    },
+    "footerNotice": {
+      "type": "string",
+      "maxLength": 200
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "serviceSummary"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "service",
+          "costs"
+        ],
+        "properties": {
+          "footerNotice": {
+            "const": "Documento informativo sem valor fiscal — não serve de fatura"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "intakeReceipt"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "intake"
+        ]
+      }
+    }
+  ]
+}

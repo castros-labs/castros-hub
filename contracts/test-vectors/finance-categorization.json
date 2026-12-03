@@ -1,0 +1,344 @@
+{
+  "description": "Categorisation precedence: neutral types → system category; L1a entity+keyword; L1b global keyword; L2 entity+type; L3 history (top category with >=2 uses and >=50% of the entity's uses of that kind) as suggestion; else uncategorized. Text normalised (NFD, no accents, lower-case, collapsed spaces); keyword must start at a word boundary. Ties: priority asc, longer keyword, id.",
+  "categoryKinds": {
+    "supermarket": "expense",
+    "vehicles": "expense",
+    "subscriptions": "expense",
+    "shopping": "expense",
+    "restaurants": "expense",
+    "education": "expense",
+    "technology": "expense",
+    "refunds": "income",
+    "cashbackInterest": "income",
+    "secondHand": "activity",
+    "gamesLeisure": "expense"
+  },
+  "rules": [
+    {
+      "id": "r01",
+      "kind": "entityKeyword",
+      "entityId": "hiperA",
+      "keyword": "gasolina",
+      "categoryId": "vehicles",
+      "priority": 10,
+      "enabled": true
+    },
+    {
+      "id": "r02",
+      "kind": "entityKeyword",
+      "entityId": "lojaOnlineA",
+      "keyword": "assinatura",
+      "categoryId": "subscriptions",
+      "priority": 10,
+      "enabled": true
+    },
+    {
+      "id": "r03",
+      "kind": "globalKeyword",
+      "keyword": "gasóleo",
+      "categoryId": "vehicles",
+      "priority": 20,
+      "enabled": true
+    },
+    {
+      "id": "r04",
+      "kind": "globalKeyword",
+      "keyword": "devolução",
+      "transactionType": "income",
+      "categoryId": "refunds",
+      "priority": 20,
+      "enabled": true
+    },
+    {
+      "id": "r05",
+      "kind": "globalKeyword",
+      "keyword": "propina",
+      "categoryId": "education",
+      "priority": 20,
+      "enabled": true
+    },
+    {
+      "id": "r06",
+      "kind": "entityType",
+      "entityId": "hiperA",
+      "transactionType": "expense",
+      "categoryId": "supermarket",
+      "priority": 50,
+      "enabled": true
+    },
+    {
+      "id": "r07",
+      "kind": "entityType",
+      "entityId": "lojaOnlineA",
+      "transactionType": "expense",
+      "categoryId": "shopping",
+      "priority": 50,
+      "enabled": true
+    },
+    {
+      "id": "r08",
+      "kind": "entityType",
+      "entityId": "cartaoA",
+      "transactionType": "income",
+      "categoryId": "cashbackInterest",
+      "priority": 50,
+      "enabled": true
+    },
+    {
+      "id": "r09",
+      "kind": "entityType",
+      "entityId": "marketplaceA",
+      "transactionType": "expense",
+      "categoryId": "secondHand",
+      "priority": 50,
+      "enabled": true
+    },
+    {
+      "id": "r10",
+      "kind": "entityType",
+      "entityId": "marketplaceA",
+      "transactionType": "income",
+      "categoryId": "secondHand",
+      "priority": 50,
+      "enabled": true
+    },
+    {
+      "id": "r11",
+      "kind": "globalKeyword",
+      "keyword": "bilhete",
+      "categoryId": "gamesLeisure",
+      "priority": 30,
+      "enabled": false
+    }
+  ],
+  "entityCategoryStats": {
+    "restauranteA": {
+      "restaurants": 5,
+      "supermarket": 1
+    },
+    "lojaC": {
+      "shopping": 1,
+      "technology": 1
+    },
+    "lojaD": {
+      "technology": 1
+    }
+  },
+  "cases": [
+    {
+      "note": "Hipermercado A simples → regra entidade+tipo",
+      "transaction": {
+        "type": "expense",
+        "entityId": "hiperA",
+        "description": "Compras"
+      },
+      "expectedCategoryId": "supermarket",
+      "expectedSource": "ruleEntity"
+    },
+    {
+      "note": "Hipermercado A + 'Gasolina' vence a regra da entidade",
+      "transaction": {
+        "type": "expense",
+        "entityId": "hiperA",
+        "description": "Gasolina 95"
+      },
+      "expectedCategoryId": "vehicles",
+      "expectedSource": "ruleCompound"
+    },
+    {
+      "note": "Acentos e maiúsculas ignorados",
+      "transaction": {
+        "type": "expense",
+        "entityId": "hiperA",
+        "description": "GASOLÍNA"
+      },
+      "expectedCategoryId": "vehicles",
+      "expectedSource": "ruleCompound"
+    },
+    {
+      "note": "Palavra-chave só no início de palavra ('megasolina' não conta)",
+      "transaction": {
+        "type": "expense",
+        "entityId": "hiperA",
+        "description": "megasolina"
+      },
+      "expectedCategoryId": "supermarket",
+      "expectedSource": "ruleEntity"
+    },
+    {
+      "note": "Loja Online A + 'assinatura' → subscrições",
+      "transaction": {
+        "type": "expense",
+        "entityId": "lojaOnlineA",
+        "description": "Assinatura anual"
+      },
+      "expectedCategoryId": "subscriptions",
+      "expectedSource": "ruleCompound"
+    },
+    {
+      "note": "Loja Online A sem palavra-chave → compras",
+      "transaction": {
+        "type": "expense",
+        "entityId": "lojaOnlineA",
+        "description": "Capa telemóvel"
+      },
+      "expectedCategoryId": "shopping",
+      "expectedSource": "ruleEntity"
+    },
+    {
+      "note": "Palavra-chave global sem entidade conhecida",
+      "transaction": {
+        "type": "expense",
+        "entityId": "postoB",
+        "description": "Gasóleo"
+      },
+      "expectedCategoryId": "vehicles",
+      "expectedSource": "ruleCompound"
+    },
+    {
+      "note": "Global filtrada por tipo: 'devolução' só em receitas",
+      "transaction": {
+        "type": "income",
+        "entityId": "lojaOnlineA",
+        "description": "Devolução sapatilhas"
+      },
+      "expectedCategoryId": "refunds",
+      "expectedSource": "ruleCompound"
+    },
+    {
+      "note": "Global filtrada por tipo: despesa com 'devolução' cai na entidade",
+      "transaction": {
+        "type": "expense",
+        "entityId": "lojaOnlineA",
+        "description": "Portes devolução"
+      },
+      "expectedCategoryId": "shopping",
+      "expectedSource": "ruleEntity"
+    },
+    {
+      "note": "Receita de entidade com regra de tipo",
+      "transaction": {
+        "type": "income",
+        "entityId": "cartaoA",
+        "description": "Cashback"
+      },
+      "expectedCategoryId": "cashbackInterest",
+      "expectedSource": "ruleEntity"
+    },
+    {
+      "note": "Atividade Segunda Mão em ambos os sentidos (venda)",
+      "transaction": {
+        "type": "income",
+        "entityId": "marketplaceA",
+        "description": "Venda placa"
+      },
+      "expectedCategoryId": "secondHand",
+      "expectedSource": "ruleEntity"
+    },
+    {
+      "note": "Histórico: ≥2 usos e ≥50% → sugestão",
+      "transaction": {
+        "type": "expense",
+        "entityId": "restauranteA",
+        "description": "Almoço"
+      },
+      "expectedCategoryId": "restaurants",
+      "expectedSource": "history"
+    },
+    {
+      "note": "Histórico empatado 1–1 → por categorizar",
+      "transaction": {
+        "type": "expense",
+        "entityId": "lojaC",
+        "description": "Coisas"
+      },
+      "expectedCategoryId": null,
+      "expectedSource": "uncategorized"
+    },
+    {
+      "note": "Histórico com 1 só uso → por categorizar",
+      "transaction": {
+        "type": "expense",
+        "entityId": "lojaD",
+        "description": "Cabo"
+      },
+      "expectedCategoryId": null,
+      "expectedSource": "uncategorized"
+    },
+    {
+      "note": "Regra desativada não conta",
+      "transaction": {
+        "type": "expense",
+        "entityId": "novaLoja",
+        "description": "Bilhete de cinema"
+      },
+      "expectedCategoryId": null,
+      "expectedSource": "uncategorized"
+    },
+    {
+      "note": "Transferência para cartão → Pagamento de Cartão",
+      "transaction": {
+        "type": "transfer",
+        "entityId": null,
+        "description": "Adiantamento Cartão B",
+        "toAccountIsCreditCard": true
+      },
+      "expectedCategoryId": "cardPayment",
+      "expectedSource": "manual"
+    },
+    {
+      "note": "Investimento → categoria neutra",
+      "transaction": {
+        "type": "investment",
+        "entityId": "corretoraC",
+        "description": "Compra ETF"
+      },
+      "expectedCategoryId": "investment",
+      "expectedSource": "manual"
+    }
+  ],
+  "keywordMatch": [
+    {
+      "keyword": "gasol",
+      "description": "Gasóleo",
+      "note": "prefixo parcial apanha a palavra (sem acentos, sem maiúsculas)",
+      "expectedMatch": true
+    },
+    {
+      "keyword": "gasoleo",
+      "description": "GASÓLEO aditivado",
+      "note": "palavra-chave sem acento apanha texto acentuado em maiúsculas",
+      "expectedMatch": true
+    },
+    {
+      "keyword": "gasóleo",
+      "description": "gasoleo",
+      "note": "palavra-chave acentuada apanha texto sem acento",
+      "expectedMatch": true
+    },
+    {
+      "keyword": "gasol",
+      "description": "Megasolina",
+      "note": "não apanha no meio de uma palavra",
+      "expectedMatch": false
+    },
+    {
+      "keyword": "propina",
+      "description": "Propina (Janeiro)",
+      "note": "pontuação conta como limite de palavra",
+      "expectedMatch": true
+    },
+    {
+      "keyword": "anual",
+      "description": "Assinatura-anual",
+      "note": "hífen conta como limite de palavra",
+      "expectedMatch": true
+    },
+    {
+      "keyword": "wo",
+      "description": "Workshop",
+      "note": "prefixo de 2 letras apanha qualquer palavra começada por 'wo' (manter palavras-chave com ≥ 3 letras)",
+      "expectedMatch": true
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+{
+  "description": "Referrals: each client records who recommended them (source client with referredByClientId, person (non-client, free-text name), socialMedia, search, walkIn, returning, other, unknown); editable later (counters move from the old referrer to the new one; history kept). Ranking counts direct referrals only (no chains): referred clients, delivered WOs, revenue and profit of those WOs; ties by revenue. Word-of-mouth share = (client + person) / clients with a known source. Self-referral is rejected.",
+  "clients": [
+    {
+      "id": "c1",
+      "name": "Cliente A",
+      "referral": {
+        "source": "socialMedia"
+      }
+    },
+    {
+      "id": "c2",
+      "name": "Cliente B",
+      "referral": {
+        "source": "client",
+        "referredByClientId": "c1"
+      }
+    },
+    {
+      "id": "c3",
+      "name": "Cliente C",
+      "referral": {
+        "source": "client",
+        "referredByClientId": "c1"
+      }
+    },
+    {
+      "id": "c4",
+      "name": "Cliente D",
+      "referral": {
+        "source": "client",
+        "referredByClientId": "c2"
+      }
+    },
+    {
+      "id": "c5",
+      "name": "Cliente E",
+      "referral": {
+        "source": "person",
+        "referredByName": "Pessoa X (não cliente)"
+      }
+    },
+    {
+      "id": "c6",
+      "name": "Cliente F",
+      "referral": {
+        "source": "unknown"
+      }
+    },
+    {
+      "id": "c7",
+      "name": "Cliente G",
+      "referral": {
+        "source": "client",
+        "referredByClientId": "c5"
+      }
+    }
+  ],
+  "workOrders": [
+    {
+      "clientId": "c2",
+      "status": "delivered",
+      "finalPriceCents": 7000,
+      "profitCents": 2900
+    },
+    {
+      "clientId": "c2",
+      "status": "delivered",
+      "finalPriceCents": 6500,
+      "profitCents": 3367
+    },
+    {
+      "clientId": "c3",
+      "status": "delivered",
+      "finalPriceCents": 12500,
+      "profitCents": 2500
+    },
+    {
+      "clientId": "c3",
+      "status": "closed",
+      "finalPriceCents": null,
+      "profitCents": -1067
+    },
+    {
+      "clientId": "c4",
+      "status": "repairing",
+      "finalPriceCents": null,
+      "profitCents": null
+    },
+    {
+      "clientId": "c7",
+      "status": "delivered",
+      "finalPriceCents": 3000,
+      "profitCents": 2300
+    },
+    {
+      "clientId": "c1",
+      "status": "delivered",
+      "finalPriceCents": 9500,
+      "profitCents": 3284
+    }
+  ],
+  "expected": {
+    "ranking": [
+      {
+        "referrerClientId": "c1",
+        "referredClients": 2,
+        "deliveredWos": 3,
+        "revenueCents": 26000,
+        "profitCents": 8767
+      },
+      {
+        "referrerClientId": "c5",
+        "referredClients": 1,
+        "deliveredWos": 1,
+        "revenueCents": 3000,
+        "profitCents": 2300
+      },
+      {
+        "referrerClientId": "c2",
+        "referredClients": 1,
+        "deliveredWos": 0,
+        "revenueCents": 0,
+        "profitCents": 0
+      }
+    ],
+    "bySource": {
+      "client": 4,
+      "person": 1,
+      "socialMedia": 1,
+      "unknown": 1
+    },
+    "wordOfMouthShareBp": 8333
+  },
+  "reattribution": {
+    "change": {
+      "clientId": "c6",
+      "from": {
+        "source": "unknown"
+      },
+      "to": {
+        "source": "client",
+        "referredByClientId": "c1"
+      }
+    },
+    "expected": {
+      "ranking": [
+        {
+          "referrerClientId": "c1",
+          "referredClients": 3,
+          "deliveredWos": 3,
+          "revenueCents": 26000,
+          "profitCents": 8767
+        },
+        {
+          "referrerClientId": "c5",
+          "referredClients": 1,
+          "deliveredWos": 1,
+          "revenueCents": 3000,
+          "profitCents": 2300
+        },
+        {
+          "referrerClientId": "c2",
+          "referredClients": 1,
+          "deliveredWos": 0,
+          "revenueCents": 0,
+          "profitCents": 0
+        }
+      ],
+      "bySource": {
+        "client": 5,
+        "person": 1,
+        "socialMedia": 1
+      },
+      "wordOfMouthShareBp": 8571
+    }
+  }
+}

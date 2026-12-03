@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/test-catalog.schema.json",
+  "title": "Castro's Test — published catalog version",
+  "description": "Immutable snapshot published to Firestore (testCatalog/published/versions/{n}) and Hosting (catalog-v{n}.json). Extra invariant checked in code: tests[i].index == i, codes unique, profile items reference existing codes whose platforms include the profile platform. checksum = SHA-256 (hex) of the canonical JSON of {catalogVersion, tests, profiles}.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "catalogVersion", "publishedAt", "checksum", "tests", "profiles"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "catalogVersion": { "type": "integer", "minimum": 1 },
+    "publishedAt": { "$ref": "common.schema.json#/$defs/instant" },
+    "checksum": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 128,
+      "items": { "$ref": "#/$defs/test" }
+    },
+    "profiles": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": { "$ref": "#/$defs/profile" }
+    }
+  },
+  "$defs": {
+    "platform": {
+      "description": "android = APK; webMobile / webLaptop = /check; tech = manual checklist run inside Castro's Tech.",
+      "enum": ["android", "webMobile", "webLaptop", "tech"]
+    },
+    "test": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "code", "name", "kind", "platforms"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 0, "maximum": 127 },
+        "code": { "$ref": "common.schema.json#/$defs/testCode" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 300 },
+        "kind": { "description": "A = automático, S = semiautomático (mede + confirma), M = manual.", "enum": ["A", "S", "M"] },
+        "platforms": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/platform" }
+        },
+        "params": {
+          "type": "object",
+          "maxProperties": 16,
+          "additionalProperties": { "type": ["number", "string", "boolean"] }
+        },
+        "steps": {
+          "description": "Checklist steps (manual tests).",
+          "type": "array",
+          "maxItems": 30,
+          "items": { "type": "string", "minLength": 2, "maxLength": 160 }
+        }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "name", "deviceCategory", "platform", "items"],
+      "properties": {
+        "code": { "$ref": "common.schema.json#/$defs/profileCode" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "deviceCategory": { "$ref": "common.schema.json#/$defs/deviceCategory" },
+        "platform": { "$ref": "#/$defs/platform" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "required", "order"],
+            "properties": {
+              "code": { "$ref": "common.schema.json#/$defs/testCode" },
+              "required": { "type": "boolean" },
+              "order": { "type": "integer", "minimum": 1, "maximum": 999 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

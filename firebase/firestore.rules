@@ -1,0 +1,335 @@
+rules_version = '2';
+
+// =============================================================================
+// castros-labs — Cloud Firestore Security Rules (DRAFT, spec phase)
+// -----------------------------------------------------------------------------
+// Identities:
+//   owner : Google Sign-In + custom claim  owner == true   (set by local Admin script)
+//   bot   : email/password + custom claim role == 'bot'    (GitHub Actions)
+// Rules separate USERS (owner / bot / anonymous). They cannot separate APPS:
+// Finance vs Tech isolation is logical (collections + CI boundary lint), see
+// docs/adr/0003-single-project-logical-isolation.md
+// Every path is covered by tests in tests/rules/*.test.ts (emulator) — RNF-12.
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------- identity
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner() {
+      return signedIn()
+        && request.auth.token.get('owner', false) == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function isBot() {
+      return signedIn()
+        && request.auth.token.get('role', '') == 'bot'
+        && request.auth.token.firebase.sign_in_provider == 'password';
+    }
+
+    // ----------------------------------------------------------------- helpers
+    function incoming() {
+      return request.resource.data;
+    }
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+    function isPositiveInt(v) {
+      return v is int && v > 0;
+    }
+    function isDate(v) {
+      return v is string
+        && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+    function isMonth(v) {
+      return v is string && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
+    }
+    function optStringMax(m, key, max) {
+      return !(key in m) || (m[key] is string && m[key].size() <= max);
+    }
+    function doc(path) {
+      return /databases/$(database)/documents/$(path);
+    }
+
+    // =====================================================================
+    // system
+    // =====================================================================
+    match /system/{docId} {
+      allow read, write: if isOwner();
+    }
+
+    // =====================================================================
+    // finance  (owner only, except market/quotes for the bot)
+    // =====================================================================
+    function validTransaction(t) {
+      return t.keys().hasAll(['type', 'status', 'transactionDate', 'accountingMonth',
+                              'description', 'categorySource', 'amountCents',
+                              'accountId', 'schemaVersion'])
+        && t.type in ['income', 'expense', 'transfer', 'investment', 'settlement']
+        && t.status in ['confirmed', 'pending', 'skipped']
+        && isDate(t.transactionDate)
+        && isMonth(t.accountingMonth)
+        && t.description is string
+        && t.description.size() > 0 && t.description.size() <= 120
+        && t.categorySource in ['ruleCompound', 'ruleEntity', 'history', 'manual', 'uncategorized']
+        && isPositiveInt(t.amountCents)
+        && t.accountId is string
+        && (t.type != 'transfer' || (t.get('toAccountId', '') is string
+                                     && t.get('toAccountId', '') != ''
+                                     && t.toAccountId != t.accountId))
+        && (!(t.type in ['investment', 'settlement']) || t.get('direction', '') in ['in', 'out'])
+        && (!('thirdParty' in t) || (t.thirdParty.sharePct is int
+                                     && t.thirdParty.sharePct >= 1
+                                     && t.thirdParty.sharePct <= 100))
+        && (!('roundUp' in t) || (t.type == 'expense' && t.roundUp.cents is int
+                                  && t.roundUp.cents >= 0))
+        && optStringMax(t, 'notes', 1000);
+    }
+
+    match /finance/main {
+      allow read, write: if isOwner();
+    }
+
+    // Transactions: validated
+    match /finance/main/transactions/{txId} {
+      allow read, delete: if isOwner();
+      allow create, update: if isOwner() && validTransaction(incoming());
+    }
+
+    // Every other finance collection (1 level) — transactions excluded above
+    match /finance/main/{collection}/{docId} {
+      allow read: if isOwner();
+      allow write: if isOwner() && collection != 'transactions';
+    }
+
+    // Nested event logs (savingsCertificates/{lot}/events, pprPlans/{id}/events)
+    match /finance/main/{collection}/{docId}/{sub}/{subId} {
+      allow read, write: if isOwner();
+    }
+
+    // Market: tickers list readable by the bot (no quantities, no amounts)
+    match /finance/market {
+      allow read: if isOwner() || isBot();
+      allow write: if isOwner()
+        && incoming().keys().hasOnly(['activeTickers', 'updatedAt', 'createdAt', 'schemaVersion'])
+        && incoming().activeTickers is list
+        && incoming().activeTickers.size() <= 50;
+    }
+
+    function validQuote(ticker, q) {
+      return q.keys().hasOnly(['ticker', 'priceMicros', 'currency', 'asOf', 'source', 'fetchedAt'])
+        && q.keys().hasAll(['ticker', 'priceMicros', 'currency', 'asOf', 'source', 'fetchedAt'])
+        && q.ticker == ticker
+        && ticker in get(doc('finance/market')).data.activeTickers
+        && isPositiveInt(q.priceMicros)
+        && q.currency is string && q.currency.size() == 3
+        && q.asOf is timestamp
+        && q.source in ['yahoo', 'fallback']
+        && q.fetchedAt == request.time;
+    }
+
+    match /finance/market/quotes/{ticker} {
+      allow read: if isOwner() || isBot();
+      allow create, update: if isBot() && validQuote(ticker, incoming());
+      allow delete: if isOwner();
+    }
+
+    // =====================================================================
+    // tech  (owner only; WO numbering and counters validated)
+    // =====================================================================
+    function counterAfter() {
+      return getAfter(doc('tech/main/counters/workOrders')).data;
+    }
+    function woNumberToInt(n) {
+      return int(n.split('-')[1]);
+    }
+    // A final number may only be written together with the counter increment
+    function finalNumberOk(w) {
+      return w.numberStatus == 'final'
+        && w.woNumber is string
+        && w.woNumber.matches('^WO-[0-9]{4,}$')
+        && counterAfter().next == woNumberToInt(w.woNumber) + 1;
+    }
+    function validWorkOrder(w) {
+      return w.keys().hasAll(['woNumber', 'provisionalNumber', 'numberStatus', 'status',
+                              'clientId', 'deviceId', 'receivedOn', 'photoCount', 'schemaVersion'])
+        && w.provisionalNumber.matches('^WO-TMP-[0-9A-Z]{4}$')
+        && w.status in ['received', 'diagnosing', 'awaitingApproval', 'awaitingParts',
+                        'awaitingRepair', 'repairing', 'ready', 'delivered', 'closed', 'inWarranty']
+        && isDate(w.receivedOn)
+        && w.photoCount is int && w.photoCount >= 0 && w.photoCount <= 20;
+    }
+
+    match /tech/main {
+      allow read, write: if isOwner();
+    }
+
+    match /tech/main/workOrders/{woId} {
+      allow read, delete: if isOwner();
+      allow create: if isOwner() && validWorkOrder(incoming())
+        && ((incoming().woNumber == null && incoming().numberStatus == 'provisional')
+            || finalNumberOk(incoming()));
+      allow update: if isOwner() && validWorkOrder(incoming())
+        && (!changedKeys().hasAny(['woNumber', 'numberStatus'])
+            || (resource.data.woNumber == null && finalNumberOk(incoming())));
+    }
+
+    match /tech/main/counters/{counterId} {
+      allow read: if isOwner();
+      allow create: if isOwner() && isPositiveInt(incoming().next);
+      allow update: if isOwner()
+        && changedKeys().hasOnly(['next', 'updatedAt'])
+        && incoming().next == resource.data.next + 1;
+      allow delete: if false;
+    }
+
+    // Every other tech collection (1 level) — workOrders and counters excluded above
+    match /tech/main/{collection}/{docId} {
+      allow read: if isOwner();
+      allow write: if isOwner() && !(collection in ['workOrders', 'counters']);
+    }
+
+    // WO subcollections (parts, payments, photos, diagnostics, documents)
+    match /tech/main/{collection}/{docId}/{sub}/{subId} {
+      allow read, write: if isOwner();
+    }
+
+    // =====================================================================
+    // testCatalog  (draft: owner; published versions: immutable)
+    // =====================================================================
+    match /testCatalog/draft {
+      allow read, write: if isOwner();
+    }
+    match /testCatalog/draft/{collection}/{docId} {
+      allow read, write: if isOwner();
+    }
+
+    // Aggregates for the Hub Test dashboard (written by the owner on import)
+    match /testCatalog/stats/{month} {
+      allow read, write: if isOwner() && month.matches('^[0-9]{4}-[0-9]{2}$');
+    }
+
+    match /testCatalog/published {
+      allow read: if isOwner() || isBot();
+      allow create: if isOwner()
+        && incoming().latestVersion == 1
+        && existsAfter(doc('testCatalog/published/versions/1'));
+      allow update: if isOwner()
+        && incoming().latestVersion == resource.data.latestVersion + 1
+        && existsAfter(doc('testCatalog/published/versions/' + string(incoming().latestVersion)));
+      allow delete: if false;
+    }
+
+    match /testCatalog/published/versions/{version} {
+      allow read: if isOwner() || isBot();
+      allow create: if isOwner()
+        && incoming().catalogVersion == int(version)
+        && getAfter(doc('testCatalog/published')).data.latestVersion == int(version)
+        && incoming().tests is list && incoming().tests.size() <= 128
+        && incoming().checksum is string && incoming().checksum.size() == 64;
+      allow update, delete: if false;
+    }
+
+    // =====================================================================
+    // bridge  (Tech produces, Finance confirms; never deleted)
+    // =====================================================================
+    function validBridgeEvent(id, e) {
+      return id.matches('^(wo-[A-Za-z0-9]+-(pay|ret|rfd)-[0-9]+|part-[A-Za-z0-9]+(-(ret|rfd|retrfd))?|ovh-[A-Za-z0-9]+|stk-[A-Za-z0-9]+)(-rev-[0-9]+)?$')
+        && e.eventId == id
+        && e.kind in ['woPayment', 'partPurchase', 'partReturnShipping', 'partRefund', 'partReturnShippingRefund', 'overheadPurchase', 'stockPurchase', 'reversal']
+        && e.direction in ['in', 'out']
+        && isPositiveInt(e.amountCents)
+        && isDate(e.occurredOn)
+        && e.fundingKey is string && e.fundingKey.matches('^[A-Za-z0-9_-]{2,32}$')
+        && e.description is string && e.description.size() <= 120
+        && e.status in ['pending', 'confirmed', 'dismissed']
+        && (e.kind != 'reversal'
+            || (e.get('reversesEventId', '') is string
+                && e.get('reversesEventId', '') != ''
+                && id.matches('^.*-rev-[0-9]+$')));
+    }
+
+    match /bridge/main {
+      allow read, write: if isOwner();
+    }
+
+    match /bridge/main/events/{eventId} {
+      allow read: if isOwner();
+      allow create: if isOwner()
+        && validBridgeEvent(eventId, incoming())
+        && incoming().status == 'pending';
+      allow update: if isOwner()
+        && validBridgeEvent(eventId, incoming())
+        && (resource.data.status == 'pending'
+            || (incoming().status == resource.data.status
+                && !changedKeys().hasAny(['amountCents', 'direction', 'fundingKey', 'kind',
+                                          'occurredOn', 'reversesEventId'])));
+      allow delete: if false;
+    }
+
+    // =====================================================================
+    // notifications  (bot reads schedule/subscriptions; writes only markers)
+    // =====================================================================
+    function validScheduleItem(s) {
+      return s.keys().hasOnly(['module', 'kind', 'dueAt', 'offsetsDays', 'active',
+                               'lastNotified', 'createdAt', 'updatedAt', 'schemaVersion'])
+        && s.module in ['finance', 'tech']
+        && s.kind is string && s.kind.size() <= 32
+        && s.dueAt is timestamp
+        && s.offsetsDays is list && s.offsetsDays.size() <= 5
+        && s.active is bool;
+    }
+
+    match /notifications/main {
+      allow read, write: if isOwner();
+    }
+
+    match /notifications/main/schedule/{itemId} {
+      allow read: if isOwner() || isBot();
+      allow create, update: if isOwner() && validScheduleItem(incoming());
+      allow update: if isBot()
+        && changedKeys().hasOnly(['lastNotified'])
+        && incoming().lastNotified.offset is int
+        && incoming().lastNotified.at == request.time;
+      allow delete: if isOwner();
+    }
+
+    match /notifications/main/pushSubscriptions/{subId} {
+      allow read: if isOwner() || isBot();
+      allow create, update, delete: if isOwner();
+      allow update: if isBot()
+        && changedKeys().hasOnly(['invalidAt'])
+        && incoming().invalidAt == request.time;
+    }
+
+    // =====================================================================
+    // audit  (append-only)
+    // =====================================================================
+    match /audit/main {
+      allow read, write: if isOwner();
+    }
+
+    match /audit/main/entries/{entryId} {
+      allow read: if isOwner();
+      allow create: if isOwner()
+        && incoming().keys().hasOnly(['at', 'app', 'action', 'targetPath', 'summary', 'schemaVersion'])
+        && incoming().at == request.time
+        && incoming().app in ['hub', 'finance', 'tech']
+        && incoming().action in ['delete', 'bridgeReversal', 'anonymize', 'catalogPublish',
+                                 'restore', 'securitySetting']
+        && incoming().targetPath is string && incoming().targetPath.size() <= 300
+        && incoming().summary is string && incoming().summary.size() <= 200;
+      allow update, delete: if false;
+    }
+
+    // =====================================================================
+    // default deny (explicit, for readability)
+    // =====================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

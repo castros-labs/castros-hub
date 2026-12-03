@@ -1,0 +1,29 @@
+{
+  "kind": "intakeReceipt",
+  "issuedAt": "2026-11-18T10:15:00Z",
+  "number": "WO-TMP-7QK2",
+  "issuer": {
+    "brandName": "Castro's Tech",
+    "logoAsset": "logo-v1"
+  },
+  "client": {
+    "name": "Cliente Exemplo",
+    "phone": "+351910000000"
+  },
+  "device": {
+    "category": "phone",
+    "brand": "Marca A",
+    "model": "Modelo X1"
+  },
+  "intake": {
+    "receivedOn": "2026-11-18",
+    "reportedProblem": "Toque não responde no canto superior direito.",
+    "visibleDamage": "Vidro rachado no canto superior direito.",
+    "unlockCodeProvided": true,
+    "conditions": [
+      "O cliente é responsável pela cópia de segurança dos seus dados.",
+      "Equipamentos não levantados em 90 dias após aviso podem ser considerados abandonados."
+    ]
+  },
+  "footerNotice": "Documento informativo sem valor fiscal."
+}

@@ -1,0 +1,363 @@
+{
+  "description": "Supplier warranty starts at the part's reception: until = receivedOn + supplier term (days, or calendar months clamped to month end). Claim eligibility on the claim date: inWarranty (<= until, starts as rmaOpen), exceptionWindow (expired 1-30 days) and expired (> 30 days) both start as an exception request (never blocked; > 30 days shows 'recusa provável'), notReceived, noWarranty. Claim money: return shipping out (part-{partId}-ret, warranty cost +), part refund in (part-{partId}-rfd, warranty cost -), and only when the fault is confirmed (replacement or refund) the shipping refund question: in (part-{partId}-retrfd) capped by the supplier's returnShippingRefundCapCents. WO status from parts: awaitingParts (or an approval) moves to awaitingRepair when no part is planned (pendente de compra) or ordered.",
+  "suppliers": {
+    "Fornecedor A": {
+      "warranty": {
+        "unit": "months",
+        "value": 12
+      },
+      "returnShippingRefundCapCents": 500
+    },
+    "Fornecedor B": {
+      "warranty": {
+        "unit": "days",
+        "value": 90
+      },
+      "returnShippingRefundCapCents": 300
+    },
+    "Fornecedor C": {
+      "warranty": {
+        "unit": "months",
+        "value": 24
+      },
+      "returnShippingRefundCapCents": null
+    },
+    "Fornecedor D": {
+      "warranty": null,
+      "returnShippingRefundCapCents": null
+    }
+  },
+  "warrantyEligibility": [
+    {
+      "note": "Fornecedor A (12 meses): rececionada a 10/01/2026, reclamação a 01/12/2026",
+      "supplier": "Fornecedor A",
+      "warranty": {
+        "unit": "months",
+        "value": 12
+      },
+      "part": {
+        "state": "installed",
+        "orderedOn": "2026-01-02",
+        "receivedOn": "2026-01-10"
+      },
+      "today": "2026-12-01",
+      "expected": {
+        "status": "inWarranty",
+        "until": "2027-01-10",
+        "startsAs": "rmaOpen"
+      }
+    },
+    {
+      "note": "A garantia conta da receção, não da encomenda",
+      "supplier": "Fornecedor B",
+      "warranty": {
+        "unit": "days",
+        "value": 90
+      },
+      "part": {
+        "state": "received",
+        "orderedOn": "2025-10-20",
+        "receivedOn": "2025-10-31"
+      },
+      "today": "2026-01-29",
+      "expected": {
+        "status": "inWarranty",
+        "until": "2026-01-29",
+        "startsAs": "rmaOpen"
+      }
+    },
+    {
+      "note": "Expirada há 22 dias: janela de exceção (até 30 dias)",
+      "supplier": "Fornecedor B",
+      "warranty": {
+        "unit": "days",
+        "value": 90
+      },
+      "part": {
+        "state": "installed",
+        "orderedOn": "2025-10-20",
+        "receivedOn": "2025-10-31"
+      },
+      "today": "2026-02-20",
+      "expected": {
+        "status": "exceptionWindow",
+        "until": "2026-01-29",
+        "daysExpired": 22,
+        "startsAs": "exceptionRequested",
+        "warning": "expiredRecently"
+      }
+    },
+    {
+      "note": "Expirada há 35 dias: pode reclamar na mesma, como pedido de exceção com aviso de recusa provável",
+      "supplier": "Fornecedor B",
+      "warranty": {
+        "unit": "days",
+        "value": 90
+      },
+      "part": {
+        "state": "installed",
+        "orderedOn": "2025-10-20",
+        "receivedOn": "2025-10-31"
+      },
+      "today": "2026-03-05",
+      "expected": {
+        "status": "expired",
+        "until": "2026-01-29",
+        "daysExpired": 35,
+        "startsAs": "exceptionRequested",
+        "warning": "refusalLikely"
+      }
+    },
+    {
+      "note": "24 meses a partir de 29/02 → 28/02 (fim do mês)",
+      "supplier": "Fornecedor C",
+      "warranty": {
+        "unit": "months",
+        "value": 24
+      },
+      "part": {
+        "state": "installed",
+        "orderedOn": "2024-02-20",
+        "receivedOn": "2024-02-29"
+      },
+      "today": "2026-02-28",
+      "expected": {
+        "status": "inWarranty",
+        "until": "2026-02-28",
+        "startsAs": "rmaOpen"
+      }
+    },
+    {
+      "note": "Ainda não rececionada: a garantia não começou",
+      "supplier": "Fornecedor A",
+      "warranty": {
+        "unit": "months",
+        "value": 12
+      },
+      "part": {
+        "state": "ordered",
+        "orderedOn": "2026-11-25"
+      },
+      "today": "2026-12-01",
+      "expected": {
+        "status": "notReceived",
+        "until": null
+      }
+    },
+    {
+      "note": "Fornecedor sem garantia",
+      "supplier": "Fornecedor D",
+      "warranty": null,
+      "part": {
+        "state": "installed",
+        "orderedOn": "2026-06-01",
+        "receivedOn": "2026-06-05"
+      },
+      "today": "2026-07-01",
+      "expected": {
+        "status": "noWarranty",
+        "until": null
+      }
+    }
+  ],
+  "claims": [
+    {
+      "note": "Avaria confirmada, substituição; portes 4,50 € reembolsados (limite 5,00 €)",
+      "supplier": "Fornecedor A",
+      "returnShippingRefundCapCents": 500,
+      "claim": {
+        "returnShippingCents": 450,
+        "shippedOn": "2026-12-02",
+        "result": "confirmedReplacement",
+        "resolvedOn": "2026-12-12",
+        "shippingRefundCents": 450,
+        "shippingRefundOn": "2026-12-15"
+      },
+      "expected": {
+        "finalStatus": "confirmedReplacement",
+        "bridge": [
+          {
+            "id": "part-{partId}-ret",
+            "direction": "out",
+            "amountCents": 450,
+            "on": "2026-12-02"
+          },
+          {
+            "id": "part-{partId}-retrfd",
+            "direction": "in",
+            "amountCents": 450,
+            "on": "2026-12-15"
+          }
+        ],
+        "warrantyCostCents": 0,
+        "shippingRefundAsked": true,
+        "shippingRefundAcceptedCents": 450
+      }
+    },
+    {
+      "note": "Avaria confirmada, reembolso da peça 38,50 €; portes 4,50 € mas limite do fornecedor 3,00 €",
+      "supplier": "Fornecedor B",
+      "returnShippingRefundCapCents": 300,
+      "claim": {
+        "returnShippingCents": 450,
+        "shippedOn": "2026-02-21",
+        "result": "confirmedRefund",
+        "partRefundCents": 3850,
+        "resolvedOn": "2026-03-02",
+        "shippingRefundCents": 450,
+        "shippingRefundOn": "2026-03-02"
+      },
+      "expected": {
+        "finalStatus": "confirmedRefund",
+        "bridge": [
+          {
+            "id": "part-{partId}-ret",
+            "direction": "out",
+            "amountCents": 450,
+            "on": "2026-02-21"
+          },
+          {
+            "id": "part-{partId}-rfd",
+            "direction": "in",
+            "amountCents": 3850,
+            "on": "2026-03-02"
+          },
+          {
+            "id": "part-{partId}-retrfd",
+            "direction": "in",
+            "amountCents": 300,
+            "on": "2026-03-02"
+          }
+        ],
+        "warrantyCostCents": -3700,
+        "shippingRefundAsked": true,
+        "shippingRefundAcceptedCents": 300
+      }
+    },
+    {
+      "note": "Avaria não confirmada: portes ficam como custo, sem pergunta de reembolso",
+      "supplier": "Fornecedor A",
+      "returnShippingRefundCapCents": 500,
+      "claim": {
+        "returnShippingCents": 450,
+        "shippedOn": "2026-12-02",
+        "result": "rejected",
+        "resolvedOn": "2026-12-10"
+      },
+      "expected": {
+        "finalStatus": "rejected",
+        "bridge": [
+          {
+            "id": "part-{partId}-ret",
+            "direction": "out",
+            "amountCents": 450,
+            "on": "2026-12-02"
+          }
+        ],
+        "warrantyCostCents": 450,
+        "shippingRefundAsked": false,
+        "shippingRefundAcceptedCents": null
+      }
+    },
+    {
+      "note": "Exceção pedida e recusada: nada enviado",
+      "supplier": "Fornecedor B",
+      "returnShippingRefundCapCents": 300,
+      "claim": {
+        "exception": "refused"
+      },
+      "expected": {
+        "finalStatus": "exceptionRefused",
+        "bridge": [],
+        "warrantyCostCents": 0,
+        "shippingRefundAsked": false
+      }
+    },
+    {
+      "note": "Exceção aceite, substituição, fornecedor não reembolsa portes",
+      "supplier": "Fornecedor B",
+      "returnShippingRefundCapCents": 300,
+      "claim": {
+        "exception": "accepted",
+        "returnShippingCents": 390,
+        "shippedOn": "2026-02-25",
+        "result": "confirmedReplacement",
+        "resolvedOn": "2026-03-06"
+      },
+      "expected": {
+        "finalStatus": "confirmedReplacement",
+        "bridge": [
+          {
+            "id": "part-{partId}-ret",
+            "direction": "out",
+            "amountCents": 390,
+            "on": "2026-02-25"
+          }
+        ],
+        "warrantyCostCents": 390,
+        "shippingRefundAsked": true,
+        "shippingRefundAcceptedCents": 0
+      }
+    }
+  ],
+  "woStatusFromParts": [
+    {
+      "note": "Uma peça rececionada e outra encomendada → continua Aguarda Peças",
+      "woStatus": "awaitingParts",
+      "parts": [
+        {
+          "state": "received"
+        },
+        {
+          "state": "ordered"
+        }
+      ],
+      "expectedWoStatus": "awaitingParts"
+    },
+    {
+      "note": "Todas rececionadas (uma do stock) → Aguarda Reparação",
+      "woStatus": "awaitingParts",
+      "parts": [
+        {
+          "state": "received"
+        },
+        {
+          "state": "received",
+          "source": "stock"
+        }
+      ],
+      "expectedWoStatus": "awaitingRepair"
+    },
+    {
+      "note": "Pendente de compra → Aguarda Peças",
+      "woStatus": "awaitingParts",
+      "parts": [
+        {
+          "state": "planned"
+        }
+      ],
+      "expectedWoStatus": "awaitingParts"
+    },
+    {
+      "note": "Orçamento aprovado só com peças do stock → Aguarda Reparação",
+      "woStatus": "awaitingApproval",
+      "parts": [
+        {
+          "state": "received",
+          "source": "stock"
+        }
+      ],
+      "expectedWoStatus": "awaitingRepair"
+    },
+    {
+      "note": "Já em reparação: não muda",
+      "woStatus": "repairing",
+      "parts": [
+        {
+          "state": "ordered"
+        }
+      ],
+      "expectedWoStatus": "repairing"
+    }
+  ]
+}

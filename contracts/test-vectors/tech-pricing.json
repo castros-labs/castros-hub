@@ -1,0 +1,1470 @@
+{
+  "description": "Quote pricing. Client unit price = ceil_to_1EUR(cost + margin); auto margin = degressive MARGINAL brackets (10% up to 50 EUR, 6% 50-150 EUR, 3% above), floor 1 EUR, optional cap; continuous and monotonic. Overrides per line: percent (bp), amount (cents), price (exact, whole euros). Gift lines show 'Oferta' at 0 and their cost joins the host line's cost base (default: dearest real line). Shipping charged = ceil_to_1EUR(shipping cost). Auto total: T0 = ceil_to_5EUR(parts client + shipping charged + labour input); competitor reference = cheapest shop whose service prices (labour included) cover every comparable non-gift line (sum of services x qty). Target = degressive MARGINAL brackets on the shop total (85% of the first 50 EUR, 80% of 50-150, 75% of 150-300, 70% above), so dearer repairs get a lower percentage; ceiling = target + 10% of the shop total. If T0 < target: add 5 EUR repeatedly until the total reaches the target, never exceeding the ceiling. If target <= T0 <= ceiling: keep. If T0 > ceiling: one -5 EUR step, only if WO profit stays >= 20 EUR. Labour shown to the client = total - parts client - shipping charged (absorbs rounding and adjustment). A typed total must be a multiple of 5 EUR and is not adjusted. Comparison status: competitive (<= ceiling), close (ceiling to 100%), aboveCompetitor (> 100%, warning); incomplete when no shop covers every comparable line. Profit = total - parts cost (incl. gifts) - shipping cost. Cancellation: loss = purchased parts cost + shipping + return shipping - refunds; stock-origin parts return to stock; parts kept in inventory enter stock with costAlreadyExpensed.",
+  "settings": {
+    "brackets": [
+      {
+        "upToCents": 5000,
+        "rateBp": 1000
+      },
+      {
+        "upToCents": 15000,
+        "rateBp": 600
+      },
+      {
+        "upToCents": null,
+        "rateBp": 300
+      }
+    ],
+    "minMarginCents": 100,
+    "maxMarginCents": null,
+    "lineRoundingStepCents": 100,
+    "totalStepCents": 500,
+    "defaultLaborCents": 2000,
+    "competitorBrackets": [
+      {
+        "upToCents": 5000,
+        "rateBp": 8500
+      },
+      {
+        "upToCents": 15000,
+        "rateBp": 8000
+      },
+      {
+        "upToCents": 30000,
+        "rateBp": 7500
+      },
+      {
+        "upToCents": null,
+        "rateBp": 7000
+      }
+    ],
+    "competitorCeilingGapBp": 1000,
+    "competitorStepCents": 500,
+    "minProfitCents": 2000,
+    "referenceShops": [
+      {
+        "id": "shopA",
+        "name": "Loja A",
+        "includesLabor": true
+      },
+      {
+        "id": "shopB",
+        "name": "Loja B",
+        "includesLabor": true
+      }
+    ],
+    "referenceStaleAfterDays": 60
+  },
+  "markup": [
+    {
+      "note": "Peça barata: margem mínima de 1,00 €",
+      "unitCostCents": 500,
+      "margin": {
+        "mode": "auto"
+      },
+      "expectedClientUnitCents": 600,
+      "expectedMarginCents": 100
+    },
+    {
+      "note": "12,40 € → 10% = 1,24 € → arredondado ao euro acima",
+      "unitCostCents": 1240,
+      "margin": {
+        "mode": "auto"
+      },
+      "expectedClientUnitCents": 1400,
+      "expectedMarginCents": 160
+    },
+    {
+      "note": "38,50 € → 10% = 3,85 € → 42,35 € → 43,00 €",
+      "unitCostCents": 3850,
+      "margin": {
+        "mode": "auto"
+      },
+      "expectedClientUnitCents": 4300,
+      "expectedMarginCents": 450
+    },
+    {
+      "note": "100,00 € → 10% nos primeiros 50 € + 6% nos seguintes (8% efetivo)",
+      "unitCostCents": 10000,
+      "margin": {
+        "mode": "auto"
+      },
+      "expectedClientUnitCents": 10800,
+      "expectedMarginCents": 800
+    },
+    {
+      "note": "250,00 € → 5,00 + 6,00 + 3,00 = 14,00 € (5,6% efetivo)",
+      "unitCostCents": 25000,
+      "margin": {
+        "mode": "auto"
+      },
+      "expectedClientUnitCents": 26400,
+      "expectedMarginCents": 1400
+    },
+    {
+      "note": "Sem saltos no limite do escalão: 50,00 €",
+      "unitCostCents": 5000,
+      "margin": {
+        "mode": "auto"
+      },
+      "expectedClientUnitCents": 5500,
+      "expectedMarginCents": 500
+    },
+    {
+      "note": "Sem saltos no limite do escalão: 50,01 €",
+      "unitCostCents": 5001,
+      "margin": {
+        "mode": "auto"
+      },
+      "expectedClientUnitCents": 5600,
+      "expectedMarginCents": 599
+    },
+    {
+      "note": "Margem manual em %: ecrã aftermarket 20,00 € a 150%",
+      "unitCostCents": 2000,
+      "margin": {
+        "mode": "percent",
+        "value": 15000
+      },
+      "expectedClientUnitCents": 5000,
+      "expectedMarginCents": 3000
+    },
+    {
+      "note": "Margem manual em valor: +15,00 €",
+      "unitCostCents": 8000,
+      "margin": {
+        "mode": "amount",
+        "value": 1500
+      },
+      "expectedClientUnitCents": 9500,
+      "expectedMarginCents": 1500
+    },
+    {
+      "note": "Preço exato pretendido: 80,00 € (tem de ser em euros inteiros)",
+      "unitCostCents": 6000,
+      "margin": {
+        "mode": "price",
+        "value": 8000
+      },
+      "expectedClientUnitCents": 8000,
+      "expectedMarginCents": 2000
+    }
+  ],
+  "competitorTargets": [
+    {
+      "competitorTotalCents": 3000,
+      "expectedTargetCents": 2550,
+      "expectedCeilingCents": 2850,
+      "expectedTargetBp": 8500
+    },
+    {
+      "competitorTotalCents": 7990,
+      "expectedTargetCents": 6642,
+      "expectedCeilingCents": 7441,
+      "expectedTargetBp": 8313
+    },
+    {
+      "competitorTotalCents": 10000,
+      "expectedTargetCents": 8250,
+      "expectedCeilingCents": 9250,
+      "expectedTargetBp": 8250
+    },
+    {
+      "competitorTotalCents": 15000,
+      "expectedTargetCents": 12250,
+      "expectedCeilingCents": 13750,
+      "expectedTargetBp": 8167
+    },
+    {
+      "competitorTotalCents": 17899,
+      "expectedTargetCents": 14424,
+      "expectedCeilingCents": 16214,
+      "expectedTargetBp": 8059
+    },
+    {
+      "competitorTotalCents": 30000,
+      "expectedTargetCents": 23500,
+      "expectedCeilingCents": 26500,
+      "expectedTargetBp": 7833
+    },
+    {
+      "competitorTotalCents": 50000,
+      "expectedTargetCents": 37500,
+      "expectedCeilingCents": 42500,
+      "expectedTargetBp": 7500
+    }
+  ],
+  "quotes": [
+    {
+      "note": "Ecrã + película oferecida; Loja B 79,90 € → alvo 66,42 €, teto 74,41 €; 70 € está entre os dois → mantém",
+      "lines": [
+        {
+          "id": "p1",
+          "description": "Ecrã Modelo X1",
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "priceRef": {
+            "comparable": true,
+            "competitors": {
+              "shopA": 8999,
+              "shopB": 7990
+            }
+          }
+        },
+        {
+          "id": "p2",
+          "description": "Película de vidro",
+          "quantity": 1,
+          "unitCostCents": 250,
+          "isGift": true
+        }
+      ],
+      "shippingCents": 0,
+      "laborCents": null,
+      "totalOverrideCents": null,
+      "expected": {
+        "mode": "auto",
+        "lines": [
+          {
+            "id": "p1",
+            "costBaseUnitCents": 4100,
+            "clientUnitCents": 4600,
+            "clientTotalCents": 4600
+          },
+          {
+            "id": "p2",
+            "clientUnitCents": 0,
+            "clientTotalCents": 0,
+            "label": "Oferta"
+          }
+        ],
+        "giftHostId": "p1",
+        "partsClientCents": 4600,
+        "partsCostCents": 4100,
+        "shippingCostCents": 0,
+        "shippingClientCents": 0,
+        "laborInputCents": 2000,
+        "roundedTotalCents": 7000,
+        "adjustments": [
+          {
+            "step": "roundUpTo5",
+            "totalCents": 7000
+          },
+          {
+            "step": "keep",
+            "totalCents": 7000,
+            "reason": "betweenTargetAndCeiling"
+          }
+        ],
+        "totalCents": 7000,
+        "laborCents": 2400,
+        "profitCents": 2900,
+        "comparison": {
+          "cheapestShopId": "shopB",
+          "competitorTotalCents": 7990,
+          "perShopCents": {
+            "shopA": 8999,
+            "shopB": 7990
+          },
+          "targetCents": 6642,
+          "targetBp": 8313,
+          "ceilingCents": 7441,
+          "ratioBp": 8761,
+          "status": "competitive"
+        },
+        "warnings": []
+      }
+    },
+    {
+      "note": "Bateria + adesivo (não comparável) + portes; Loja B 79 € → alvo 65,70 €; 60 € → 65 € → 70 € (88,6%)",
+      "lines": [
+        {
+          "id": "p1",
+          "description": "Bateria Modelo X1",
+          "quantity": 1,
+          "unitCostCents": 2366,
+          "priceRef": {
+            "comparable": true,
+            "competitors": {
+              "shopA": 8900,
+              "shopB": 7900
+            }
+          }
+        },
+        {
+          "id": "p2",
+          "description": "Adesivo da bateria",
+          "quantity": 1,
+          "unitCostCents": 150,
+          "priceRef": {
+            "comparable": false
+          }
+        }
+      ],
+      "shippingCents": 617,
+      "laborCents": null,
+      "totalOverrideCents": null,
+      "expected": {
+        "mode": "auto",
+        "lines": [
+          {
+            "id": "p1",
+            "costBaseUnitCents": 2366,
+            "clientUnitCents": 2700,
+            "clientTotalCents": 2700
+          },
+          {
+            "id": "p2",
+            "costBaseUnitCents": 150,
+            "clientUnitCents": 300,
+            "clientTotalCents": 300
+          }
+        ],
+        "giftHostId": null,
+        "partsClientCents": 3000,
+        "partsCostCents": 2516,
+        "shippingCostCents": 617,
+        "shippingClientCents": 700,
+        "laborInputCents": 2000,
+        "roundedTotalCents": 6000,
+        "adjustments": [
+          {
+            "step": "roundUpTo5",
+            "totalCents": 6000
+          },
+          {
+            "step": "plus5",
+            "totalCents": 6500,
+            "reason": "belowTarget"
+          },
+          {
+            "step": "plus5",
+            "totalCents": 7000,
+            "reason": "belowTarget"
+          }
+        ],
+        "totalCents": 7000,
+        "laborCents": 3300,
+        "profitCents": 3867,
+        "comparison": {
+          "cheapestShopId": "shopB",
+          "competitorTotalCents": 7900,
+          "perShopCents": {
+            "shopA": 8900,
+            "shopB": 7900
+          },
+          "targetCents": 6570,
+          "targetBp": 8316,
+          "ceilingCents": 7360,
+          "ratioBp": 8861,
+          "status": "competitive"
+        },
+        "warnings": []
+      }
+    },
+    {
+      "note": "Ecrã de 100 €; Loja A 139 € → teto 127,60 €; 130 € acima → −5 = 125 € (lucro 25 € ≥ 20 €)",
+      "lines": [
+        {
+          "id": "p1",
+          "description": "Ecrã Modelo X2",
+          "quantity": 1,
+          "unitCostCents": 10000,
+          "priceRef": {
+            "comparable": true,
+            "competitors": {
+              "shopA": 13900,
+              "shopB": 14500
+            }
+          }
+        }
+      ],
+      "shippingCents": 0,
+      "laborCents": null,
+      "totalOverrideCents": null,
+      "expected": {
+        "mode": "auto",
+        "lines": [
+          {
+            "id": "p1",
+            "costBaseUnitCents": 10000,
+            "clientUnitCents": 10800,
+            "clientTotalCents": 10800
+          }
+        ],
+        "giftHostId": null,
+        "partsClientCents": 10800,
+        "partsCostCents": 10000,
+        "shippingCostCents": 0,
+        "shippingClientCents": 0,
+        "laborInputCents": 2000,
+        "roundedTotalCents": 13000,
+        "adjustments": [
+          {
+            "step": "roundUpTo5",
+            "totalCents": 13000
+          },
+          {
+            "step": "minus5",
+            "totalCents": 12500,
+            "reason": "aboveTarget"
+          }
+        ],
+        "totalCents": 12500,
+        "laborCents": 1700,
+        "profitCents": 2500,
+        "comparison": {
+          "cheapestShopId": "shopA",
+          "competitorTotalCents": 13900,
+          "perShopCents": {
+            "shopA": 13900,
+            "shopB": 14500
+          },
+          "targetCents": 11370,
+          "targetBp": 8180,
+          "ceilingCents": 12760,
+          "ratioBp": 8993,
+          "status": "competitive"
+        },
+        "warnings": []
+      }
+    },
+    {
+      "note": "Conector de carga; Loja B 29,99 € → teto 28,49 €; −5 deixaria o lucro em 18 € → mantém 30 € e alerta acima da concorrência",
+      "lines": [
+        {
+          "id": "p1",
+          "description": "Conector de carga Modelo X1",
+          "quantity": 1,
+          "unitCostCents": 700,
+          "priceRef": {
+            "comparable": true,
+            "competitors": {
+              "shopB": 2999
+            }
+          }
+        }
+      ],
+      "shippingCents": 0,
+      "laborCents": null,
+      "totalOverrideCents": null,
+      "expected": {
+        "mode": "auto",
+        "lines": [
+          {
+            "id": "p1",
+            "costBaseUnitCents": 700,
+            "clientUnitCents": 800,
+            "clientTotalCents": 800
+          }
+        ],
+        "giftHostId": null,
+        "partsClientCents": 800,
+        "partsCostCents": 700,
+        "shippingCostCents": 0,
+        "shippingClientCents": 0,
+        "laborInputCents": 2000,
+        "roundedTotalCents": 3000,
+        "adjustments": [
+          {
+            "step": "roundUpTo5",
+            "totalCents": 3000
+          },
+          {
+            "step": "keep",
+            "totalCents": 3000,
+            "reason": "minProfitFloor"
+          }
+        ],
+        "totalCents": 3000,
+        "laborCents": 2200,
+        "profitCents": 2300,
+        "comparison": {
+          "cheapestShopId": "shopB",
+          "competitorTotalCents": 2999,
+          "perShopCents": {
+            "shopA": null,
+            "shopB": 2999
+          },
+          "targetCents": 2549,
+          "targetBp": 8499,
+          "ceilingCents": 2849,
+          "ratioBp": 10003,
+          "status": "aboveCompetitor"
+        },
+        "warnings": [
+          "aboveCompetitor"
+        ]
+      }
+    },
+    {
+      "note": "Reparação barata: Loja B 38 € → alvo 32,30 € (85%), teto 36,10 €; 30 € → 35 € (92,1%)",
+      "lines": [
+        {
+          "id": "p1",
+          "description": "Altifalante Modelo X1",
+          "quantity": 1,
+          "unitCostCents": 500,
+          "priceRef": {
+            "comparable": true,
+            "competitors": {
+              "shopB": 3800
+            }
+          }
+        }
+      ],
+      "shippingCents": 0,
+      "laborCents": null,
+      "totalOverrideCents": null,
+      "expected": {
+        "mode": "auto",
+        "lines": [
+          {
+            "id": "p1",
+            "costBaseUnitCents": 500,
+            "clientUnitCents": 600,
+            "clientTotalCents": 600
+          }
+        ],
+        "giftHostId": null,
+        "partsClientCents": 600,
+        "partsCostCents": 500,
+        "shippingCostCents": 0,
+        "shippingClientCents": 0,
+        "laborInputCents": 2000,
+        "roundedTotalCents": 3000,
+        "adjustments": [
+          {
+            "step": "roundUpTo5",
+            "totalCents": 3000
+          },
+          {
+            "step": "plus5",
+            "totalCents": 3500,
+            "reason": "belowTarget"
+          }
+        ],
+        "totalCents": 3500,
+        "laborCents": 2900,
+        "profitCents": 3000,
+        "comparison": {
+          "cheapestShopId": "shopB",
+          "competitorTotalCents": 3800,
+          "perShopCents": {
+            "shopA": null,
+            "shopB": 3800
+          },
+          "targetCents": 3230,
+          "targetBp": 8500,
+          "ceilingCents": 3610,
+          "ratioBp": 9211,
+          "status": "competitive"
+        },
+        "warnings": []
+      }
+    },
+    {
+      "note": "Muito barata: Loja B 30 € → alvo 25,50 €, teto 28,50 €; 25 € está abaixo do alvo mas 30 € passaria o teto → fica 25 €",
+      "lines": [
+        {
+          "id": "p1",
+          "description": "Botão de volume Modelo X1",
+          "quantity": 1,
+          "unitCostCents": 300,
+          "priceRef": {
+            "comparable": true,
+            "competitors": {
+              "shopB": 3000
+            }
+          }
+        }
+      ],
+      "shippingCents": 0,
+      "laborCents": null,
+      "totalOverrideCents": null,
+      "expected": {
+        "mode": "auto",
+        "lines": [
+          {
+            "id": "p1",
+            "costBaseUnitCents": 300,
+            "clientUnitCents": 400,
+            "clientTotalCents": 400
+          }
+        ],
+        "giftHostId": null,
+        "partsClientCents": 400,
+        "partsCostCents": 300,
+        "shippingCostCents": 0,
+        "shippingClientCents": 0,
+        "laborInputCents": 2000,
+        "roundedTotalCents": 2500,
+        "adjustments": [
+          {
+            "step": "roundUpTo5",
+            "totalCents": 2500
+          },
+          {
+            "step": "stop",
+            "totalCents": 2500,
+            "reason": "plus5WouldExceedCeiling"
+          }
+        ],
+        "totalCents": 2500,
+        "laborCents": 2100,
+        "profitCents": 2200,
+        "comparison": {
+          "cheapestShopId": "shopB",
+          "competitorTotalCents": 3000,
+          "perShopCents": {
+            "shopA": null,
+            "shopB": 3000
+          },
+          "targetCents": 2550,
+          "targetBp": 8500,
+          "ceilingCents": 2850,
+          "ratioBp": 8333,
+          "status": "competitive"
+        },
+        "warnings": []
+      }
+    },
+    {
+      "note": "Duas reparações: só a Loja A tem as duas (178,99 €) → alvo 144,24 € (80,6%); 90 € sobe de 5 em 5 até 145 €",
+      "lines": [
+        {
+          "id": "p1",
+          "description": "Ecrã Modelo X1",
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "priceRef": {
+            "comparable": true,
+            "competitors": {
+              "shopA": 8999,
+              "shopB": 7990
+            }
+          }
+        },
+        {
+          "id": "p2",
+          "description": "Bateria Modelo X1",
+          "quantity": 1,
+          "unitCostCents": 2366,
+          "priceRef": {
+            "comparable": true,
+            "competitors": {
+              "shopA": 8900
+            }
+          }
+        }
+      ],
+      "shippingCents": 0,
+      "laborCents": null,
+      "totalOverrideCents": null,
+      "expected": {
+        "mode": "auto",
+        "lines": [
+          {
+            "id": "p1",
+            "costBaseUnitCents": 3850,
+            "clientUnitCents": 4300,
+            "clientTotalCents": 4300
+          },
+          {
+            "id": "p2",
+            "costBaseUnitCents": 2366,
+            "clientUnitCents": 2700,
+            "clientTotalCents": 2700
+          }
+        ],
+        "giftHostId": null,
+        "partsClientCents": 7000,
+        "partsCostCents": 6216,
+        "shippingCostCents": 0,
+        "shippingClientCents": 0,
+        "laborInputCents": 2000,
+        "roundedTotalCents": 9000,
+        "adjustments": [
+          {
+            "step": "roundUpTo5",
+            "totalCents": 9000
+          },
+          {
+            "step": "plus5",
+            "totalCents": 9500,
+            "reason": "belowTarget"
+          },
+          {
+            "step": "plus5",
+            "totalCents": 10000,
+            "reason": "belowTarget"
+          },
+          {
+            "step": "plus5",
+            "totalCents": 10500,
+            "reason": "belowTarget"
+          },
+          {
+            "step": "plus5",
+            "totalCents": 11000,
+            "reason": "belowTarget"
+          },
+          {
+            "step": "plus5",
+            "totalCents": 11500,
+            "reason": "belowTarget"
+          },
+          {
+            "step": "plus5",
+            "totalCents": 12000,
+            "reason": "belowTarget"
+          },
+          {
+            "step": "plus5",
+            "totalCents": 12500,
+            "reason": "belowTarget"
+          },
+          {
+            "step": "plus5",
+            "totalCents": 13000,
+            "reason": "belowTarget"
+          },
+          {
+            "step": "plus5",
+            "totalCents": 13500,
+            "reason": "belowTarget"
+          },
+          {
+            "step": "plus5",
+            "totalCents": 14000,
+            "reason": "belowTarget"
+          },
+          {
+            "step": "plus5",
+            "totalCents": 14500,
+            "reason": "belowTarget"
+          }
+        ],
+        "totalCents": 14500,
+        "laborCents": 7500,
+        "profitCents": 8284,
+        "comparison": {
+          "cheapestShopId": "shopA",
+          "competitorTotalCents": 17899,
+          "perShopCents": {
+            "shopA": 17899,
+            "shopB": null
+          },
+          "targetCents": 14424,
+          "targetBp": 8059,
+          "ceilingCents": 16214,
+          "ratioBp": 8101,
+          "status": "competitive"
+        },
+        "warnings": []
+      }
+    },
+    {
+      "note": "Sem preços de referência → comparação incompleta, só arredonda a 5 €",
+      "lines": [
+        {
+          "id": "p1",
+          "description": "Ventoinha Modelo Y1",
+          "quantity": 1,
+          "unitCostCents": 1290,
+          "priceRef": {
+            "comparable": true,
+            "competitors": {}
+          }
+        }
+      ],
+      "shippingCents": 0,
+      "laborCents": null,
+      "totalOverrideCents": null,
+      "expected": {
+        "mode": "auto",
+        "lines": [
+          {
+            "id": "p1",
+            "costBaseUnitCents": 1290,
+            "clientUnitCents": 1500,
+            "clientTotalCents": 1500
+          }
+        ],
+        "giftHostId": null,
+        "partsClientCents": 1500,
+        "partsCostCents": 1290,
+        "shippingCostCents": 0,
+        "shippingClientCents": 0,
+        "laborInputCents": 2000,
+        "roundedTotalCents": 3500,
+        "adjustments": [
+          {
+            "step": "roundUpTo5",
+            "totalCents": 3500
+          }
+        ],
+        "totalCents": 3500,
+        "laborCents": 2000,
+        "profitCents": 2210,
+        "comparison": {
+          "cheapestShopId": null,
+          "competitorTotalCents": null,
+          "perShopCents": {
+            "shopA": null,
+            "shopB": null
+          },
+          "targetCents": null,
+          "targetBp": null,
+          "ceilingCents": null,
+          "ratioBp": null,
+          "status": "incomplete"
+        },
+        "warnings": [
+          "referenceMissing"
+        ]
+      }
+    },
+    {
+      "note": "Mão de obra base editada para 30 € (serviço delicado)",
+      "lines": [
+        {
+          "id": "p1",
+          "description": "Ecrã Modelo X1",
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "priceRef": {
+            "comparable": true,
+            "competitors": {
+              "shopA": 8999,
+              "shopB": 7990
+            }
+          }
+        },
+        {
+          "id": "p2",
+          "description": "Película de vidro",
+          "quantity": 1,
+          "unitCostCents": 250,
+          "isGift": true
+        }
+      ],
+      "shippingCents": 0,
+      "laborCents": 3000,
+      "totalOverrideCents": null,
+      "expected": {
+        "mode": "auto",
+        "lines": [
+          {
+            "id": "p1",
+            "costBaseUnitCents": 4100,
+            "clientUnitCents": 4600,
+            "clientTotalCents": 4600
+          },
+          {
+            "id": "p2",
+            "clientUnitCents": 0,
+            "clientTotalCents": 0,
+            "label": "Oferta"
+          }
+        ],
+        "giftHostId": "p1",
+        "partsClientCents": 4600,
+        "partsCostCents": 4100,
+        "shippingCostCents": 0,
+        "shippingClientCents": 0,
+        "laborInputCents": 3000,
+        "roundedTotalCents": 8000,
+        "adjustments": [
+          {
+            "step": "roundUpTo5",
+            "totalCents": 8000
+          },
+          {
+            "step": "minus5",
+            "totalCents": 7500,
+            "reason": "aboveTarget"
+          }
+        ],
+        "totalCents": 7500,
+        "laborCents": 2900,
+        "profitCents": 3400,
+        "comparison": {
+          "cheapestShopId": "shopB",
+          "competitorTotalCents": 7990,
+          "perShopCents": {
+            "shopA": 8999,
+            "shopB": 7990
+          },
+          "targetCents": 6642,
+          "targetBp": 8313,
+          "ceilingCents": 7441,
+          "ratioBp": 9387,
+          "status": "close"
+        },
+        "warnings": []
+      }
+    },
+    {
+      "note": "Total escrito à mão 80 € → mão de obra recalculada; acima da Loja B (79,90 €) → alerta",
+      "lines": [
+        {
+          "id": "p1",
+          "description": "Ecrã Modelo X1",
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "priceRef": {
+            "comparable": true,
+            "competitors": {
+              "shopA": 8999,
+              "shopB": 7990
+            }
+          }
+        },
+        {
+          "id": "p2",
+          "description": "Película de vidro",
+          "quantity": 1,
+          "unitCostCents": 250,
+          "isGift": true
+        }
+      ],
+      "shippingCents": 0,
+      "laborCents": null,
+      "totalOverrideCents": 8000,
+      "expected": {
+        "mode": "manual",
+        "lines": [
+          {
+            "id": "p1",
+            "costBaseUnitCents": 4100,
+            "clientUnitCents": 4600,
+            "clientTotalCents": 4600
+          },
+          {
+            "id": "p2",
+            "clientUnitCents": 0,
+            "clientTotalCents": 0,
+            "label": "Oferta"
+          }
+        ],
+        "giftHostId": "p1",
+        "partsClientCents": 4600,
+        "partsCostCents": 4100,
+        "shippingCostCents": 0,
+        "shippingClientCents": 0,
+        "laborInputCents": 2000,
+        "roundedTotalCents": null,
+        "adjustments": [],
+        "totalCents": 8000,
+        "laborCents": 3400,
+        "profitCents": 3900,
+        "comparison": {
+          "cheapestShopId": "shopB",
+          "competitorTotalCents": 7990,
+          "perShopCents": {
+            "shopA": 8999,
+            "shopB": 7990
+          },
+          "targetCents": 6642,
+          "targetBp": 8313,
+          "ceilingCents": 7441,
+          "ratioBp": 10013,
+          "status": "aboveCompetitor"
+        },
+        "warnings": [
+          "aboveCompetitor"
+        ]
+      }
+    },
+    {
+      "note": "Ecrã aftermarket com margem manual de 150%",
+      "lines": [
+        {
+          "id": "p1",
+          "description": "Ecrã aftermarket Modelo X3",
+          "quantity": 1,
+          "unitCostCents": 2000,
+          "margin": {
+            "mode": "percent",
+            "value": 15000
+          }
+        }
+      ],
+      "shippingCents": 0,
+      "laborCents": null,
+      "totalOverrideCents": null,
+      "expected": {
+        "mode": "auto",
+        "lines": [
+          {
+            "id": "p1",
+            "costBaseUnitCents": 2000,
+            "clientUnitCents": 5000,
+            "clientTotalCents": 5000
+          }
+        ],
+        "giftHostId": null,
+        "partsClientCents": 5000,
+        "partsCostCents": 2000,
+        "shippingCostCents": 0,
+        "shippingClientCents": 0,
+        "laborInputCents": 2000,
+        "roundedTotalCents": 7000,
+        "adjustments": [
+          {
+            "step": "roundUpTo5",
+            "totalCents": 7000
+          }
+        ],
+        "totalCents": 7000,
+        "laborCents": 2000,
+        "profitCents": 5000,
+        "comparison": {
+          "cheapestShopId": null,
+          "competitorTotalCents": null,
+          "perShopCents": {
+            "shopA": null,
+            "shopB": null
+          },
+          "targetCents": null,
+          "targetBp": null,
+          "ceilingCents": null,
+          "ratioBp": null,
+          "status": "incomplete"
+        },
+        "warnings": [
+          "referenceMissing"
+        ]
+      }
+    },
+    {
+      "note": "Só mão de obra (limpeza / software): sem comparação",
+      "lines": [],
+      "shippingCents": 0,
+      "laborCents": null,
+      "totalOverrideCents": null,
+      "expected": {
+        "mode": "auto",
+        "lines": [],
+        "giftHostId": null,
+        "partsClientCents": 0,
+        "partsCostCents": 0,
+        "shippingCostCents": 0,
+        "shippingClientCents": 0,
+        "laborInputCents": 2000,
+        "roundedTotalCents": 2000,
+        "adjustments": [
+          {
+            "step": "roundUpTo5",
+            "totalCents": 2000
+          }
+        ],
+        "totalCents": 2000,
+        "laborCents": 2000,
+        "profitCents": 2000,
+        "comparison": null,
+        "warnings": []
+      }
+    },
+    {
+      "note": "Oferta sem peça anfitriã → oferta real (custo reduz o lucro)",
+      "lines": [
+        {
+          "id": "p1",
+          "description": "Película de vidro",
+          "quantity": 1,
+          "unitCostCents": 250,
+          "isGift": true
+        }
+      ],
+      "shippingCents": 0,
+      "laborCents": null,
+      "totalOverrideCents": null,
+      "expected": {
+        "mode": "auto",
+        "lines": [
+          {
+            "id": "p1",
+            "clientUnitCents": 0,
+            "clientTotalCents": 0,
+            "label": "Oferta"
+          }
+        ],
+        "giftHostId": null,
+        "partsClientCents": 0,
+        "partsCostCents": 250,
+        "shippingCostCents": 0,
+        "shippingClientCents": 0,
+        "laborInputCents": 2000,
+        "roundedTotalCents": 2000,
+        "adjustments": [
+          {
+            "step": "roundUpTo5",
+            "totalCents": 2000
+          }
+        ],
+        "totalCents": 2000,
+        "laborCents": 2000,
+        "profitCents": 1750,
+        "comparison": null,
+        "warnings": [
+          "belowMinProfit"
+        ]
+      }
+    }
+  ],
+  "paymentStatus": [
+    {
+      "note": "Sem pagamentos",
+      "finalPriceCents": 7000,
+      "closedCancelled": false,
+      "payments": [],
+      "expected": {
+        "paidCents": 0,
+        "dueCents": 7000,
+        "status": "unpaid"
+      }
+    },
+    {
+      "note": "Sinal antes do orçamento aprovado",
+      "finalPriceCents": null,
+      "closedCancelled": false,
+      "payments": [
+        {
+          "kind": "deposit",
+          "amountCents": 2000
+        }
+      ],
+      "expected": {
+        "paidCents": 2000,
+        "dueCents": null,
+        "status": "partial"
+      }
+    },
+    {
+      "note": "Sinal + pagamento parcial",
+      "finalPriceCents": 7000,
+      "closedCancelled": false,
+      "payments": [
+        {
+          "kind": "deposit",
+          "amountCents": 2000
+        },
+        {
+          "kind": "payment",
+          "amountCents": 3000
+        }
+      ],
+      "expected": {
+        "paidCents": 5000,
+        "dueCents": 2000,
+        "status": "partial"
+      }
+    },
+    {
+      "note": "Pago na totalidade",
+      "finalPriceCents": 7000,
+      "closedCancelled": false,
+      "payments": [
+        {
+          "kind": "deposit",
+          "amountCents": 2000
+        },
+        {
+          "kind": "payment",
+          "amountCents": 5000
+        }
+      ],
+      "expected": {
+        "paidCents": 7000,
+        "dueCents": 0,
+        "status": "paid"
+      }
+    },
+    {
+      "note": "Pagamento a mais e reembolso",
+      "finalPriceCents": 7000,
+      "closedCancelled": false,
+      "payments": [
+        {
+          "kind": "payment",
+          "amountCents": 7500
+        },
+        {
+          "kind": "refund",
+          "amountCents": 500
+        }
+      ],
+      "expected": {
+        "paidCents": 7000,
+        "dueCents": 0,
+        "status": "paid"
+      }
+    },
+    {
+      "note": "WO concluída (cancelada) com sinal ainda por devolver",
+      "finalPriceCents": null,
+      "closedCancelled": true,
+      "payments": [
+        {
+          "kind": "deposit",
+          "amountCents": 2000
+        }
+      ],
+      "expected": {
+        "paidCents": 2000,
+        "dueCents": null,
+        "status": "depositToRefund"
+      }
+    },
+    {
+      "note": "WO concluída (cancelada) com sinal devolvido",
+      "finalPriceCents": null,
+      "closedCancelled": true,
+      "payments": [
+        {
+          "kind": "deposit",
+          "amountCents": 2000
+        },
+        {
+          "kind": "refund",
+          "amountCents": 2000
+        }
+      ],
+      "expected": {
+        "paidCents": 0,
+        "dueCents": null,
+        "status": "settled"
+      }
+    }
+  ],
+  "cancellation": [
+    {
+      "note": "Guardar em inventário: ecrã comprado + portes; adesivo já era de stock (não conta)",
+      "parts": [
+        {
+          "id": "p1",
+          "description": "Ecrã",
+          "origin": "purchased",
+          "costCents": 3850,
+          "action": "keepInInventory"
+        },
+        {
+          "id": "p2",
+          "description": "Adesivo",
+          "origin": "stock",
+          "costCents": 150,
+          "action": null
+        }
+      ],
+      "shippingCents": 617,
+      "returns": [],
+      "expected": {
+        "purchasedPartsCents": 3850,
+        "shippingCents": 617,
+        "returnShippingCents": 0,
+        "refundCents": 0,
+        "lossCents": 4467,
+        "profitCents": -4467,
+        "stockMovements": [
+          {
+            "partId": "p1",
+            "kind": "in",
+            "costAlreadyExpensed": true
+          },
+          {
+            "partId": "p2",
+            "kind": "in",
+            "costAlreadyExpensed": false
+          }
+        ],
+        "breakdown": "3850 + 617 + 0 - 0 = 4467"
+      }
+    },
+    {
+      "note": "Devolver ao fornecedor: duas peças do mesmo fornecedor, um envio de devolução",
+      "parts": [
+        {
+          "id": "p1",
+          "description": "Ecrã",
+          "origin": "purchased",
+          "costCents": 3850,
+          "action": "returnToSupplier"
+        },
+        {
+          "id": "p2",
+          "description": "Bateria",
+          "origin": "purchased",
+          "costCents": 2366,
+          "action": "returnToSupplier"
+        }
+      ],
+      "shippingCents": 617,
+      "returns": [
+        {
+          "supplier": "Fornecedor A",
+          "partIds": [
+            "p1",
+            "p2"
+          ],
+          "shippingCents": 450,
+          "refundCents": 6216
+        }
+      ],
+      "expected": {
+        "purchasedPartsCents": 6216,
+        "shippingCents": 617,
+        "returnShippingCents": 450,
+        "refundCents": 6216,
+        "lossCents": 1067,
+        "profitCents": -1067,
+        "stockMovements": [],
+        "breakdown": "6216 + 617 + 450 - 6216 = 1067"
+      }
+    },
+    {
+      "note": "Devolver ao fornecedor: fornecedores diferentes, dois envios de devolução",
+      "parts": [
+        {
+          "id": "p1",
+          "description": "Ecrã",
+          "origin": "purchased",
+          "costCents": 3850,
+          "action": "returnToSupplier"
+        },
+        {
+          "id": "p2",
+          "description": "Bateria",
+          "origin": "purchased",
+          "costCents": 2366,
+          "action": "returnToSupplier"
+        }
+      ],
+      "shippingCents": 1016,
+      "returns": [
+        {
+          "supplier": "Fornecedor A",
+          "partIds": [
+            "p1"
+          ],
+          "shippingCents": 450,
+          "refundCents": 3850
+        },
+        {
+          "supplier": "Fornecedor B",
+          "partIds": [
+            "p2"
+          ],
+          "shippingCents": 390,
+          "refundCents": 2366
+        }
+      ],
+      "expected": {
+        "purchasedPartsCents": 6216,
+        "shippingCents": 1016,
+        "returnShippingCents": 840,
+        "refundCents": 6216,
+        "lossCents": 1856,
+        "profitCents": -1856,
+        "stockMovements": [],
+        "breakdown": "6216 + 1016 + 840 - 6216 = 1856"
+      }
+    },
+    {
+      "note": "Misto: bateria fica em inventário, ecrã é devolvido",
+      "parts": [
+        {
+          "id": "p1",
+          "description": "Ecrã",
+          "origin": "purchased",
+          "costCents": 3850,
+          "action": "returnToSupplier"
+        },
+        {
+          "id": "p2",
+          "description": "Bateria",
+          "origin": "purchased",
+          "costCents": 2366,
+          "action": "keepInInventory"
+        }
+      ],
+      "shippingCents": 617,
+      "returns": [
+        {
+          "supplier": "Fornecedor A",
+          "partIds": [
+            "p1"
+          ],
+          "shippingCents": 450,
+          "refundCents": 3850
+        }
+      ],
+      "expected": {
+        "purchasedPartsCents": 6216,
+        "shippingCents": 617,
+        "returnShippingCents": 450,
+        "refundCents": 3850,
+        "lossCents": 3433,
+        "profitCents": -3433,
+        "stockMovements": [
+          {
+            "partId": "p2",
+            "kind": "in",
+            "costAlreadyExpensed": true
+          }
+        ],
+        "breakdown": "6216 + 617 + 450 - 3850 = 3433"
+      }
+    },
+    {
+      "note": "Devolução com reembolso parcial (taxa de reposição de 10%)",
+      "parts": [
+        {
+          "id": "p1",
+          "description": "Ecrã",
+          "origin": "purchased",
+          "costCents": 3850,
+          "action": "returnToSupplier"
+        }
+      ],
+      "shippingCents": 617,
+      "returns": [
+        {
+          "supplier": "Fornecedor A",
+          "partIds": [
+            "p1"
+          ],
+          "shippingCents": 450,
+          "refundCents": 3465
+        }
+      ],
+      "expected": {
+        "purchasedPartsCents": 3850,
+        "shippingCents": 617,
+        "returnShippingCents": 450,
+        "refundCents": 3465,
+        "lossCents": 1452,
+        "profitCents": -1452,
+        "stockMovements": [],
+        "breakdown": "3850 + 617 + 450 - 3465 = 1452"
+      }
+    },
+    {
+      "note": "Só diagnóstico, nenhuma peça comprada → sem custos",
+      "parts": [],
+      "shippingCents": 0,
+      "returns": [],
+      "expected": {
+        "purchasedPartsCents": 0,
+        "shippingCents": 0,
+        "returnShippingCents": 0,
+        "refundCents": 0,
+        "lossCents": 0,
+        "profitCents": 0,
+        "stockMovements": [],
+        "breakdown": "0 + 0 + 0 - 0 = 0"
+      }
+    }
+  ]
+}

@@ -1,0 +1,876 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": 1,
+  "publishedAt": "2026-11-25T18:00:00Z",
+  "checksum": "fce57fc3ebf920849c1cf8547184dbb35a7ddb72e943776c86a1cc4f785aaa32",
+  "tests": [
+    {
+      "index": 0,
+      "code": "DSP_COLOR",
+      "name": "Cores sólidas e píxeis mortos",
+      "kind": "S",
+      "platforms": [
+        "android",
+        "webMobile",
+        "webLaptop"
+      ],
+      "description": "Ecrãs vermelho, verde, azul, branco e preto; o técnico confirma."
+    },
+    {
+      "index": 1,
+      "code": "DSP_TOUCH",
+      "name": "Grelha de toque",
+      "kind": "A",
+      "platforms": [
+        "android",
+        "webMobile"
+      ],
+      "params": {
+        "gridCols": 12,
+        "gridRows": 20,
+        "timeoutSec": 60
+      }
+    },
+    {
+      "index": 2,
+      "code": "DSP_MTOUCH",
+      "name": "Multitoque",
+      "kind": "A",
+      "platforms": [
+        "android",
+        "webMobile"
+      ],
+      "params": {
+        "minPointers": 5
+      }
+    },
+    {
+      "index": 3,
+      "code": "DSP_BURNIN",
+      "name": "Cinzentos (burn-in OLED)",
+      "kind": "M",
+      "platforms": [
+        "android",
+        "webMobile"
+      ]
+    },
+    {
+      "index": 4,
+      "code": "DSP_BRIGHT",
+      "name": "Brilho",
+      "kind": "M",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "index": 5,
+      "code": "AUD_SPK",
+      "name": "Altifalante inferior",
+      "kind": "S",
+      "platforms": [
+        "android",
+        "webMobile"
+      ]
+    },
+    {
+      "index": 6,
+      "code": "AUD_EAR",
+      "name": "Auricular superior",
+      "kind": "S",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "index": 7,
+      "code": "AUD_MIC",
+      "name": "Microfone (gravar e reproduzir)",
+      "kind": "S",
+      "platforms": [
+        "android",
+        "webMobile",
+        "webLaptop"
+      ],
+      "params": {
+        "recordSec": 4
+      }
+    },
+    {
+      "index": 8,
+      "code": "AUD_JACK",
+      "name": "Deteção de jack",
+      "kind": "A",
+      "platforms": [
+        "android"
+      ],
+      "description": "Marca Não aplicável se o modelo não tiver jack."
+    },
+    {
+      "index": 9,
+      "code": "CAM_REAR",
+      "name": "Câmara traseira",
+      "kind": "S",
+      "platforms": [
+        "android",
+        "webMobile"
+      ]
+    },
+    {
+      "index": 10,
+      "code": "CAM_FRONT",
+      "name": "Câmara frontal / webcam",
+      "kind": "S",
+      "platforms": [
+        "android",
+        "webMobile",
+        "webLaptop"
+      ]
+    },
+    {
+      "index": 11,
+      "code": "CAM_FLASH",
+      "name": "Flash / lanterna",
+      "kind": "S",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "index": 12,
+      "code": "CAM_FOCUS",
+      "name": "Autofoco",
+      "kind": "M",
+      "platforms": [
+        "android"
+      ],
+      "description": "Integrado no ecrã da câmara traseira."
+    },
+    {
+      "index": 13,
+      "code": "SNS_ACCEL",
+      "name": "Acelerómetro",
+      "kind": "A",
+      "platforms": [
+        "android",
+        "webMobile"
+      ]
+    },
+    {
+      "index": 14,
+      "code": "SNS_GYRO",
+      "name": "Giroscópio",
+      "kind": "A",
+      "platforms": [
+        "android",
+        "webMobile"
+      ]
+    },
+    {
+      "index": 15,
+      "code": "SNS_PROX",
+      "name": "Proximidade",
+      "kind": "A",
+      "platforms": [
+        "android"
+      ],
+      "description": "Crítico após troca de ecrã."
+    },
+    {
+      "index": 16,
+      "code": "SNS_LIGHT",
+      "name": "Luz ambiente",
+      "kind": "A",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "index": 17,
+      "code": "HW_VIBRA",
+      "name": "Vibração",
+      "kind": "S",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "index": 18,
+      "code": "HW_VOLKEYS",
+      "name": "Botões de volume",
+      "kind": "A",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "index": 19,
+      "code": "HW_CHARGE",
+      "name": "Porta de carga",
+      "kind": "A",
+      "platforms": [
+        "android"
+      ],
+      "description": "Deteção de ligação; corrente apenas indicativa."
+    },
+    {
+      "index": 20,
+      "code": "HW_NFC",
+      "name": "NFC (tag de bancada)",
+      "kind": "A",
+      "platforms": [
+        "android"
+      ],
+      "description": "Pede ativação se estiver desligado; Não aplicável se não existir.",
+      "params": {
+        "timeoutSec": 20
+      }
+    },
+    {
+      "index": 21,
+      "code": "HW_WIFI",
+      "name": "Wi-Fi (scan)",
+      "kind": "A",
+      "platforms": [
+        "android"
+      ],
+      "params": {
+        "timeoutSec": 15
+      }
+    },
+    {
+      "index": 22,
+      "code": "HW_BT",
+      "name": "Bluetooth (scan)",
+      "kind": "A",
+      "platforms": [
+        "android"
+      ],
+      "params": {
+        "timeoutSec": 15
+      }
+    },
+    {
+      "index": 23,
+      "code": "HW_BIO",
+      "name": "Biometria",
+      "kind": "S",
+      "platforms": [
+        "android"
+      ],
+      "description": "Se não houver biometria registada, verifica só a presença do sensor."
+    },
+    {
+      "index": 24,
+      "code": "BAT_INFO",
+      "name": "Bateria (nível, tensão, temperatura, estado, ciclos)",
+      "kind": "A",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "index": 25,
+      "code": "LOC_GEO",
+      "name": "Localização",
+      "kind": "A",
+      "platforms": [
+        "webMobile"
+      ],
+      "params": {
+        "timeoutSec": 30
+      }
+    },
+    {
+      "index": 26,
+      "code": "AUD_STEREO",
+      "name": "Colunas esquerda / direita",
+      "kind": "S",
+      "platforms": [
+        "webLaptop"
+      ]
+    },
+    {
+      "index": 27,
+      "code": "LAP_KEYS",
+      "name": "Teclado (layout PT)",
+      "kind": "A",
+      "platforms": [
+        "webLaptop"
+      ],
+      "description": "Teclas intercetadas pelo sistema são marcadas como não testáveis."
+    },
+    {
+      "index": 28,
+      "code": "LAP_TOUCHPAD",
+      "name": "Touchpad e cliques",
+      "kind": "S",
+      "platforms": [
+        "webLaptop"
+      ]
+    },
+    {
+      "index": 29,
+      "code": "LAP_BATTERY",
+      "name": "Bateria (Chromium)",
+      "kind": "A",
+      "platforms": [
+        "webLaptop"
+      ],
+      "description": "Não aplicável fora de browsers Chromium."
+    },
+    {
+      "index": 30,
+      "code": "LAP_PORTS",
+      "name": "Portas",
+      "kind": "M",
+      "platforms": [
+        "webLaptop"
+      ],
+      "steps": [
+        "USB-A",
+        "USB-C",
+        "HDMI",
+        "Jack de áudio",
+        "Leitor de cartões"
+      ]
+    },
+    {
+      "index": 31,
+      "code": "CHK_CONSOLE",
+      "name": "Checklist consola",
+      "kind": "M",
+      "platforms": [
+        "tech"
+      ],
+      "steps": [
+        "Liga e arranca",
+        "Saída de vídeo (HDMI)",
+        "Comandos emparelham",
+        "Leitura de disco/cartucho",
+        "Portas USB",
+        "Ventoinha e ruído",
+        "Wi-Fi / rede"
+      ]
+    },
+    {
+      "index": 32,
+      "code": "CHK_DESKTOP",
+      "name": "Checklist desktop",
+      "kind": "M",
+      "platforms": [
+        "tech"
+      ],
+      "steps": [
+        "POST / BIOS",
+        "Arranque do sistema operativo",
+        "RAM (teste de memória)",
+        "Armazenamento (SMART)",
+        "Temperaturas sob carga",
+        "Portas USB",
+        "Rede"
+      ]
+    },
+    {
+      "index": 33,
+      "code": "CHK_WATCH",
+      "name": "Checklist smartwatch",
+      "kind": "M",
+      "platforms": [
+        "tech"
+      ],
+      "steps": [
+        "Ecrã e toque",
+        "Botões / coroa",
+        "Carregamento",
+        "Emparelhamento",
+        "Sensor cardíaco",
+        "Vibração"
+      ]
+    },
+    {
+      "index": 34,
+      "code": "CHK_OTHER",
+      "name": "Checklist genérica",
+      "kind": "M",
+      "platforms": [
+        "tech"
+      ],
+      "steps": [
+        "Inspeção visual",
+        "Alimentação",
+        "Função principal",
+        "Segurança elétrica"
+      ]
+    }
+  ],
+  "profiles": [
+    {
+      "code": "PHONE",
+      "name": "Telemóvel",
+      "deviceCategory": "phone",
+      "platform": "android",
+      "items": [
+        {
+          "code": "DSP_COLOR",
+          "required": true,
+          "order": 1
+        },
+        {
+          "code": "DSP_TOUCH",
+          "required": true,
+          "order": 2
+        },
+        {
+          "code": "DSP_MTOUCH",
+          "required": true,
+          "order": 3
+        },
+        {
+          "code": "DSP_BURNIN",
+          "required": false,
+          "order": 4
+        },
+        {
+          "code": "DSP_BRIGHT",
+          "required": false,
+          "order": 5
+        },
+        {
+          "code": "AUD_SPK",
+          "required": true,
+          "order": 6
+        },
+        {
+          "code": "AUD_EAR",
+          "required": true,
+          "order": 7
+        },
+        {
+          "code": "AUD_MIC",
+          "required": true,
+          "order": 8
+        },
+        {
+          "code": "AUD_JACK",
+          "required": false,
+          "order": 9
+        },
+        {
+          "code": "CAM_REAR",
+          "required": true,
+          "order": 10
+        },
+        {
+          "code": "CAM_FRONT",
+          "required": true,
+          "order": 11
+        },
+        {
+          "code": "CAM_FLASH",
+          "required": false,
+          "order": 12
+        },
+        {
+          "code": "CAM_FOCUS",
+          "required": false,
+          "order": 13
+        },
+        {
+          "code": "SNS_ACCEL",
+          "required": false,
+          "order": 14
+        },
+        {
+          "code": "SNS_GYRO",
+          "required": false,
+          "order": 15
+        },
+        {
+          "code": "SNS_PROX",
+          "required": true,
+          "order": 16
+        },
+        {
+          "code": "SNS_LIGHT",
+          "required": false,
+          "order": 17
+        },
+        {
+          "code": "HW_VIBRA",
+          "required": true,
+          "order": 18
+        },
+        {
+          "code": "HW_VOLKEYS",
+          "required": true,
+          "order": 19
+        },
+        {
+          "code": "HW_CHARGE",
+          "required": true,
+          "order": 20
+        },
+        {
+          "code": "HW_NFC",
+          "required": false,
+          "order": 21
+        },
+        {
+          "code": "HW_WIFI",
+          "required": true,
+          "order": 22
+        },
+        {
+          "code": "HW_BT",
+          "required": false,
+          "order": 23
+        },
+        {
+          "code": "HW_BIO",
+          "required": false,
+          "order": 24
+        },
+        {
+          "code": "BAT_INFO",
+          "required": true,
+          "order": 25
+        }
+      ]
+    },
+    {
+      "code": "TABLET",
+      "name": "Tablet",
+      "deviceCategory": "tablet",
+      "platform": "android",
+      "items": [
+        {
+          "code": "DSP_COLOR",
+          "required": true,
+          "order": 1
+        },
+        {
+          "code": "DSP_TOUCH",
+          "required": true,
+          "order": 2
+        },
+        {
+          "code": "DSP_MTOUCH",
+          "required": true,
+          "order": 3
+        },
+        {
+          "code": "DSP_BURNIN",
+          "required": false,
+          "order": 4
+        },
+        {
+          "code": "DSP_BRIGHT",
+          "required": false,
+          "order": 5
+        },
+        {
+          "code": "AUD_SPK",
+          "required": true,
+          "order": 6
+        },
+        {
+          "code": "AUD_MIC",
+          "required": true,
+          "order": 7
+        },
+        {
+          "code": "AUD_JACK",
+          "required": false,
+          "order": 8
+        },
+        {
+          "code": "CAM_REAR",
+          "required": true,
+          "order": 9
+        },
+        {
+          "code": "CAM_FRONT",
+          "required": true,
+          "order": 10
+        },
+        {
+          "code": "CAM_FLASH",
+          "required": false,
+          "order": 11
+        },
+        {
+          "code": "CAM_FOCUS",
+          "required": false,
+          "order": 12
+        },
+        {
+          "code": "SNS_ACCEL",
+          "required": false,
+          "order": 13
+        },
+        {
+          "code": "SNS_GYRO",
+          "required": false,
+          "order": 14
+        },
+        {
+          "code": "SNS_LIGHT",
+          "required": false,
+          "order": 15
+        },
+        {
+          "code": "HW_VOLKEYS",
+          "required": true,
+          "order": 16
+        },
+        {
+          "code": "HW_CHARGE",
+          "required": true,
+          "order": 17
+        },
+        {
+          "code": "HW_NFC",
+          "required": false,
+          "order": 18
+        },
+        {
+          "code": "HW_WIFI",
+          "required": true,
+          "order": 19
+        },
+        {
+          "code": "HW_BT",
+          "required": false,
+          "order": 20
+        },
+        {
+          "code": "HW_BIO",
+          "required": false,
+          "order": 21
+        },
+        {
+          "code": "BAT_INFO",
+          "required": true,
+          "order": 22
+        }
+      ]
+    },
+    {
+      "code": "PHONE_WEB",
+      "name": "Telemóvel (web)",
+      "deviceCategory": "phone",
+      "platform": "webMobile",
+      "items": [
+        {
+          "code": "DSP_COLOR",
+          "required": true,
+          "order": 1
+        },
+        {
+          "code": "DSP_TOUCH",
+          "required": true,
+          "order": 2
+        },
+        {
+          "code": "DSP_MTOUCH",
+          "required": false,
+          "order": 3
+        },
+        {
+          "code": "DSP_BURNIN",
+          "required": false,
+          "order": 4
+        },
+        {
+          "code": "AUD_SPK",
+          "required": true,
+          "order": 5
+        },
+        {
+          "code": "AUD_MIC",
+          "required": true,
+          "order": 6
+        },
+        {
+          "code": "CAM_REAR",
+          "required": true,
+          "order": 7
+        },
+        {
+          "code": "CAM_FRONT",
+          "required": true,
+          "order": 8
+        },
+        {
+          "code": "SNS_ACCEL",
+          "required": false,
+          "order": 9
+        },
+        {
+          "code": "SNS_GYRO",
+          "required": false,
+          "order": 10
+        },
+        {
+          "code": "LOC_GEO",
+          "required": false,
+          "order": 11
+        }
+      ]
+    },
+    {
+      "code": "TABLET_WEB",
+      "name": "Tablet (web)",
+      "deviceCategory": "tablet",
+      "platform": "webMobile",
+      "items": [
+        {
+          "code": "DSP_COLOR",
+          "required": true,
+          "order": 1
+        },
+        {
+          "code": "DSP_TOUCH",
+          "required": true,
+          "order": 2
+        },
+        {
+          "code": "DSP_MTOUCH",
+          "required": false,
+          "order": 3
+        },
+        {
+          "code": "AUD_SPK",
+          "required": true,
+          "order": 4
+        },
+        {
+          "code": "AUD_MIC",
+          "required": false,
+          "order": 5
+        },
+        {
+          "code": "CAM_REAR",
+          "required": false,
+          "order": 6
+        },
+        {
+          "code": "CAM_FRONT",
+          "required": false,
+          "order": 7
+        },
+        {
+          "code": "SNS_ACCEL",
+          "required": false,
+          "order": 8
+        },
+        {
+          "code": "SNS_GYRO",
+          "required": false,
+          "order": 9
+        }
+      ]
+    },
+    {
+      "code": "LAPTOP_WEB",
+      "name": "Portátil",
+      "deviceCategory": "laptop",
+      "platform": "webLaptop",
+      "items": [
+        {
+          "code": "DSP_COLOR",
+          "required": true,
+          "order": 1
+        },
+        {
+          "code": "LAP_KEYS",
+          "required": true,
+          "order": 2
+        },
+        {
+          "code": "LAP_TOUCHPAD",
+          "required": true,
+          "order": 3
+        },
+        {
+          "code": "AUD_STEREO",
+          "required": false,
+          "order": 4
+        },
+        {
+          "code": "AUD_MIC",
+          "required": false,
+          "order": 5
+        },
+        {
+          "code": "CAM_FRONT",
+          "required": false,
+          "order": 6
+        },
+        {
+          "code": "LAP_BATTERY",
+          "required": false,
+          "order": 7
+        },
+        {
+          "code": "LAP_PORTS",
+          "required": false,
+          "order": 8
+        }
+      ]
+    },
+    {
+      "code": "CONSOLE",
+      "name": "Consola",
+      "deviceCategory": "console",
+      "platform": "tech",
+      "items": [
+        {
+          "code": "CHK_CONSOLE",
+          "required": true,
+          "order": 1
+        }
+      ]
+    },
+    {
+      "code": "DESKTOP",
+      "name": "Desktop",
+      "deviceCategory": "desktop",
+      "platform": "tech",
+      "items": [
+        {
+          "code": "CHK_DESKTOP",
+          "required": true,
+          "order": 1
+        }
+      ]
+    },
+    {
+      "code": "SMARTWATCH",
+      "name": "Smartwatch",
+      "deviceCategory": "smartwatch",
+      "platform": "tech",
+      "items": [
+        {
+          "code": "CHK_WATCH",
+          "required": true,
+          "order": 1
+        }
+      ]
+    },
+    {
+      "code": "OTHER",
+      "name": "Outros",
+      "deviceCategory": "other",
+      "platform": "tech",
+      "items": [
+        {
+          "code": "CHK_OTHER",
+          "required": true,
+          "order": 1
+        }
+      ]
+    }
+  ]
+}

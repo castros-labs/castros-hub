@@ -1,0 +1,75 @@
+# Flow — Bridge Tech → Finance
+
+> Keeps personal account balances correct when hobby money moves through personal accounts, **without** mixing the hobby's P&L into personal reports. Contract: [`bridge-event.schema.json`](../../contracts/bridge-event.schema.json) · Decision: [ADR-0003](../adr/0003-single-project-logical-isolation.md).
+
+## Sequence — WO payment, confirmation and later reversal
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor O as Owner
+  participant TA as Castro's Tech
+  participant FS as Firestore
+  participant FA as castros-finance (or Hub Finance)
+
+  O->>TA: Register payment WO-0042: 70,00 € · MB Way → fundingKey "mbPersonal"
+  TA->>FS: batch (works offline):<br/>• workOrders/{wo}/payments/{p} {amountCents: 7000, …}<br/>• workOrders/{wo}.payment.{paidCents,status}<br/>• bridge/main/events/wo-{wo}-pay-1 {direction: in, status: pending}
+  Note over TA,FS: Deterministic ID: re-sending the same write cannot create duplicates
+
+  FS-->>FA: Snapshot listener on events where status == pending
+  FA-->>O: Badge "1 movimento do Castro's Tech por confirmar"
+  O->>FA: Open pending item
+  FA->>FA: accountId = finance/main.fundingKeyMap["mbPersonal"]
+  alt Mapping missing
+    FA-->>O: Ask for the account and offer to save the mapping
+  end
+  O->>FA: Confirm (1 tap)
+  FA->>FS: batch:<br/>• transactions/{tx} {type: income, categoryId: castrosTech (neutral), bridgeEventId}<br/>• accounts/{acc}.balanceCents += 7000<br/>• summaries/2026-11.neutralCents += 7000<br/>• events/{id} {status: confirmed, financeTransactionId, confirmedAt}
+
+  Note over O,TA: Days later the payment is corrected (it was 65,00 €)
+  O->>TA: Edit payment → 65,00 €
+  TA->>FS: get events/wo-{wo}-pay-1 → status confirmed
+  TA->>FS: batch:<br/>• events/wo-{wo}-pay-1-rev-1 {kind: reversal, direction: out, 7000, reversesEventId}<br/>• events/wo-{wo}-pay-2 {direction: in, 6500, pending}<br/>• payments/{p} updated + audit entry
+  FA-->>O: 2 pending items (reversal + new payment) → confirm both
+```
+
+## State — bridge event
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending: Tech creates (deterministic id)
+  pending --> pending: Tech rewrites while pending (idempotent)
+  pending --> confirmed: Finance confirms (creates neutral transaction)
+  pending --> dismissed: Finance ignores (e.g. already registered manually)
+  confirmed --> [*]
+  dismissed --> [*]
+  note right of confirmed
+    Frozen by rules: status, amountCents,
+    direction, fundingKey, kind, occurredOn.
+    Corrections = new reversal event.
+  end note
+```
+
+## Producer rules (Castro's Tech)
+
+| Tech action | Event ID | `kind` | `direction` |
+|---|---|---|---|
+| WO payment or deposit received | `wo-{woId}-pay-{n}` | `woPayment` | `in` |
+| WO refund to the client | `wo-{woId}-pay-{n}` | `woPayment` | `out` |
+| Part bought with personal money | `part-{partId}` | `partPurchase` | `out` |
+| Return shipping when a cancelled WO's parts go back to the supplier | `wo-{woId}-ret-{n}` | `partReturnShipping` | `out` |
+| Supplier refund for those parts | `wo-{woId}-rfd-{n}` | `partRefund` | `in` |
+| RMA: return shipping paid | `part-{partId}-ret` | `partReturnShipping` | `out` |
+| RMA: part refunded (fault confirmed) | `part-{partId}-rfd` | `partRefund` | `in` |
+| RMA: return shipping refunded by the supplier | `part-{partId}-retrfd` | `partReturnShippingRefund` | `in` |
+| Stock lot bought | `stk-{movementId}` | `stockPurchase` | `out` |
+| Tools or consumables | `ovh-{expenseId}` | `overheadPurchase` | `out` |
+| Change or cancellation after confirmation | `{originalId}-rev-{k}` | `reversal` | inverse of the original |
+
+`description` is generic (`"WO-0042 · pagamento"`). It never contains client names.
+
+## Consumer rules (castros-finance)
+
+- `in` → `income` transaction; `out` → `expense` transaction. Both use the neutral system category **"Castro's Tech"**, so they affect balances and net worth but not "Rendimentos vs. Gastos" or the savings rate (RF-HUB-22).
+- If the money moved through a **credit card** (e.g. `fundingKey: cardB`), the transaction follows the normal card rules: statement, `accountingMonth` and day-16 cycle.
+- "Ignorar" (`dismissed`) is for movements already registered by hand. It never deletes anything.

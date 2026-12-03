@@ -1,0 +1,29 @@
+{
+  "projects": {
+    "default": "castros-labs-dev",
+    "dev": "castros-labs-dev",
+    "prod": "castros-labs-prod"
+  },
+  "targets": {
+    "castros-labs-dev": {
+      "hosting": {
+        "hub": [
+          "castros-hub-dev"
+        ],
+        "check": [
+          "castros-check-dev"
+        ]
+      }
+    },
+    "castros-labs-prod": {
+      "hosting": {
+        "hub": [
+          "castros-hub"
+        ],
+        "check": [
+          "castros-check"
+        ]
+      }
+    }
+  }
+}

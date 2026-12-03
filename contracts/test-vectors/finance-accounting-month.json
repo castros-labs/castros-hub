@@ -1,0 +1,94 @@
+{
+  "description": "Credit-card accounting month: closingMonth = month(date) if day <= closingDay else next month; accountingMonth = closingMonth if paymentDay > closingDay else the month after. Non-card transactions use month(date).",
+  "accountingMonth": [
+    {
+      "note": "último dia do ciclo → extrato de janeiro",
+      "transactionDate": "2026-01-15",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "expectedAccountingMonth": "2026-01"
+    },
+    {
+      "note": "primeiro dia do novo ciclo → fevereiro",
+      "transactionDate": "2026-01-16",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "expectedAccountingMonth": "2026-02"
+    },
+    {
+      "note": "compra de dezembro paga a 16 de janeiro",
+      "transactionDate": "2025-12-18",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "expectedAccountingMonth": "2026-01"
+    },
+    {
+      "note": "viragem de ano",
+      "transactionDate": "2026-12-31",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "expectedAccountingMonth": "2027-01"
+    },
+    {
+      "note": "28 de fevereiro (depois do dia 15) → extrato de março",
+      "transactionDate": "2026-02-28",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "expectedAccountingMonth": "2026-03"
+    },
+    {
+      "note": "conta não-cartão: mês da data",
+      "transactionDate": "2026-01-16",
+      "creditCard": null,
+      "expectedAccountingMonth": "2026-01"
+    },
+    {
+      "note": "fecho 20, pagamento 5 do mês seguinte",
+      "transactionDate": "2026-03-21",
+      "creditCard": {
+        "closingDay": 20,
+        "paymentDay": 5
+      },
+      "expectedAccountingMonth": "2026-05"
+    },
+    {
+      "note": "dia do fecho com pagamento no mês seguinte",
+      "transactionDate": "2026-03-20",
+      "creditCard": {
+        "closingDay": 20,
+        "paymentDay": 5
+      },
+      "expectedAccountingMonth": "2026-04"
+    }
+  ],
+  "statementPeriod": [
+    {
+      "closingMonth": "2026-01",
+      "closingDay": 15,
+      "expectedPeriodStart": "2025-12-16",
+      "expectedPeriodEnd": "2026-01-15"
+    },
+    {
+      "closingMonth": "2026-03",
+      "closingDay": 15,
+      "expectedPeriodStart": "2026-02-16",
+      "expectedPeriodEnd": "2026-03-15"
+    },
+    {
+      "closingMonth": "2027-01",
+      "closingDay": 15,
+      "expectedPeriodStart": "2026-12-16",
+      "expectedPeriodEnd": "2027-01-15"
+    }
+  ]
+}

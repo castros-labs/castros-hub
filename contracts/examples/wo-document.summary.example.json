@@ -1,0 +1,71 @@
+{
+  "kind": "serviceSummary",
+  "issuedAt": "2026-11-20T15:05:00Z",
+  "number": "WO-0042",
+  "issuer": {
+    "brandName": "Castro's Tech",
+    "logoAsset": "logo-v1"
+  },
+  "client": {
+    "name": "Cliente Exemplo",
+    "phone": "+351910000000"
+  },
+  "device": {
+    "category": "phone",
+    "brand": "Marca A",
+    "model": "Modelo X1"
+  },
+  "service": {
+    "diagnosis": "Digitalizador danificado.",
+    "resolution": "Substituição do display com película.",
+    "deliveredOn": "2026-11-20"
+  },
+  "costs": {
+    "parts": [
+      {
+        "description": "Display com moldura",
+        "quantity": 1,
+        "unitPriceCents": 4550,
+        "totalCents": 4550
+      },
+      {
+        "description": "Película de vidro",
+        "quantity": 1,
+        "unitPriceCents": 0,
+        "totalCents": 0,
+        "isGift": true
+      }
+    ],
+    "shippingCents": 0,
+    "laborCents": 2000,
+    "subtotalCents": 4550,
+    "totalCents": 6550,
+    "paidCents": 6550,
+    "dueCents": 0
+  },
+  "diagnostics": {
+    "mode": "comparison",
+    "rows": [
+      {
+        "test": "Grelha de toque",
+        "pre": "failed",
+        "post": "passed"
+      },
+      {
+        "test": "Proximidade",
+        "pre": "failed",
+        "post": "passed"
+      },
+      {
+        "test": "Altifalante inferior",
+        "pre": "passed",
+        "post": "passed"
+      }
+    ]
+  },
+  "repairWarranty": {
+    "days": 90,
+    "until": "2027-02-18"
+  },
+  "footerNotice": "Documento informativo sem valor fiscal — não serve de fatura"
+}

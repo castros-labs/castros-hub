@@ -1,0 +1,71 @@
+# Runbooks
+
+> Short, repeatable procedures. Admin SDK scripts live in `scripts/admin/` (added in R0) and **only run on the owner's PC**.
+
+## RB-01 — Grant the owner claim (one-time)
+
+1. In the Google Cloud console of the target project, create a temporary service-account key with the role *Firebase Authentication Admin*, and download it to an encrypted folder.
+2. Set `GOOGLE_APPLICATION_CREDENTIALS=<path>` and run `npx tsx scripts/admin/set-owner-claim.ts --project castros-labs-prod --email <owner@gmail.com>`.
+3. The script sets `{owner: true}` and writes the audit entry `ownerClaim`.
+4. **Delete the key** in the console and on disk.
+5. In the Hub, sign out and back in, then confirm access.
+
+## RB-02 — Create or recreate the bot user
+
+1. Firebase console → Authentication → add user `bot+<env>@<owner-domain-or-gmail-alias>` with a 64-char random password.
+2. Run `set-owner-claim.ts --bot --email …` (sets `{role: "bot"}`), following the same key procedure as RB-01.
+3. Save `BOT_EMAIL` / `BOT_PASSWORD` in the GitHub environment (`dev` or `production`).
+4. Run `update-quotes` manually and check the rules allow only the expected paths (job log).
+
+## RB-03 — Revoke all sessions
+
+1. Temporary key as in RB-01 → `npx tsx scripts/admin/revoke-sessions.ts --project castros-labs-prod`.
+2. Within about 1 h, every device must sign in again. Mobile apps wipe their local cache when they detect the revocation.
+3. Change the Google account password and review Google's security page (devices, third-party access).
+4. Delete the key.
+
+## RB-04 — Rotate CI credentials
+
+| Credential | Steps |
+|---|---|
+| Bot password | Console → reset password → update the GitHub Secret → run each scheduled workflow once |
+| Hosting SA | Console IAM → create a new key for the SA → update the secret → run `deploy`/`publish-catalog` → delete the old key |
+| VAPID keys | Generate a new pair → update the secret and `VITE_VAPID_PUBLIC_KEY` → deploy the Hub → every device re-subscribes (Settings → Notificações) |
+
+## RB-05 — Quarterly restore drill
+
+1. Hub → Settings → "Backup agora" (production).
+2. Hub → "Verificar backup" on that file. The counts must match.
+3. Check that `castros-labs-dev` is empty (or reset it with `firebase firestore:delete --all-collections --project dev`).
+4. `npx tsx scripts/admin/restore-backup.ts --file <file> --project castros-labs-dev` (temporary dev key).
+5. Open the Hub pointed at dev. Spot-check: account balances, the latest 5 transactions, one WO with diagnostics, the latest catalog version.
+6. Record the date and duration in `docs/06-operations/restore-log.md`. The target is under 4 h (RNF-30).
+
+## RB-06 — Scheduled workflows keepalive
+
+GitHub disables cron workflows in public repositories after 60 days without repository activity.
+
+- `keepalive.yml` runs weekly and calls the GitHub REST API `PUT /repos/{owner}/{repo}/actions/workflows/{id}/enable` for each scheduled workflow. It uses the default `GITHUB_TOKEN` with `actions: write`, and makes no commits.
+- Monthly check: Actions tab, no workflow marked "disabled".
+- If one is disabled anyway: Actions → workflow → "Enable workflow", then run it manually.
+
+## RB-07 — Android signing keystore
+
+- Generated once per app (`keytool -genkeypair … -keyalg RSA -keysize 4096 -validity 10000`).
+- Stored as `ANDROID_KEYSTORE_B64` + passwords in GitHub Secrets **and** in an encrypted offline backup (password manager attachment + USB key).
+- Once a year, check that the backup decrypts and that its SHA-1 fingerprint matches the one in the Google Cloud API key restrictions.
+- If it is lost, updates of installed APKs are impossible. Users would have to uninstall and reinstall.
+
+## RB-08 — Publish the test catalog immediately
+
+1. Hub → Test → "Publicar versão" (creates version *n*).
+2. "Publicar agora" opens the `publish-catalog` workflow. Click "Run workflow".
+3. Check `https://castros-check.web.app/catalog/catalog-latest.json` shows `catalogVersion: n`.
+
+## RB-09 — A Spark quota is exhausted
+
+1. Symptom: Firestore errors `resource-exhausted`. Apps keep working offline from the cache.
+2. Firebase console → Usage: identify the product and the time of the spike.
+3. Look for a runaway listener or loop (Hub debug panel, Crashlytics). Hotfix and deploy.
+4. The service recovers at the daily reset. Pending offline writes sync automatically.
+5. **Do not** link billing to "fix" it (RNF-01).

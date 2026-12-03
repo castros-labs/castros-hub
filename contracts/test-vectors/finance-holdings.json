@@ -1,0 +1,62 @@
+{
+  "description": "Holdings by average cost. trade value cents = round_half_even(qtyMicros*unitPriceMicros/10^10); buys add value+fees to cost; sells remove round_half_even(cost*sellQty/qty) and realise proceeds - fees - removed.",
+  "cases": [
+    {
+      "note": "Duas compras VWCE + cotação",
+      "trades": [
+        {
+          "tradeDate": "2026-01-02",
+          "side": "buy",
+          "quantityMicros": 2500000,
+          "unitPriceMicros": 134560000,
+          "feesCents": 0
+        },
+        {
+          "tradeDate": "2026-02-16",
+          "side": "buy",
+          "quantityMicros": 1200000,
+          "unitPriceMicros": 138120000,
+          "feesCents": 100
+        }
+      ],
+      "quotePriceMicros": 141250000,
+      "expectedQuantityMicros": 3700000,
+      "expectedCostBasisCents": 50314,
+      "expectedRealizedGainCents": 0,
+      "expectedMarketValueCents": 52262,
+      "expectedUnrealizedGainCents": 1948
+    },
+    {
+      "note": "Compra fracionária do Desafio + venda parcial",
+      "trades": [
+        {
+          "tradeDate": "2026-01-02",
+          "side": "buy",
+          "quantityMicros": 355000,
+          "unitPriceMicros": 2960000,
+          "feesCents": 0
+        },
+        {
+          "tradeDate": "2026-03-02",
+          "side": "buy",
+          "quantityMicros": 300000,
+          "unitPriceMicros": 3120000,
+          "feesCents": 0
+        },
+        {
+          "tradeDate": "2026-06-01",
+          "side": "sell",
+          "quantityMicros": 155000,
+          "unitPriceMicros": 3400000,
+          "feesCents": 0
+        }
+      ],
+      "quotePriceMicros": 3500000,
+      "expectedQuantityMicros": 500000,
+      "expectedCostBasisCents": 152,
+      "expectedRealizedGainCents": 6,
+      "expectedMarketValueCents": 175,
+      "expectedUnrealizedGainCents": 23
+    }
+  ]
+}

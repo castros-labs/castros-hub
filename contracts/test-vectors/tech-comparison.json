@@ -1,0 +1,83 @@
+{
+  "description": "Pre/post comparison by test code: improved (failed→passed, green), regressed (passed→failed, red), unchangedPass, unchangedFail, newInPost, missingInPost, other (skipped / not applicable combinations).",
+  "cases": [
+    {
+      "pre": {
+        "DSP_TOUCH": "failed",
+        "SNS_PROX": "failed",
+        "AUD_SPK": "passed",
+        "CAM_REAR": "passed",
+        "HW_NFC": "notApplicable",
+        "BAT_INFO": "passed",
+        "HW_BT": "skipped"
+      },
+      "post": {
+        "DSP_TOUCH": "passed",
+        "SNS_PROX": "passed",
+        "AUD_SPK": "passed",
+        "CAM_REAR": "failed",
+        "HW_NFC": "notApplicable",
+        "BAT_INFO": "passed",
+        "HW_WIFI": "passed"
+      },
+      "expectedRows": [
+        {
+          "code": "DSP_TOUCH",
+          "pre": "failed",
+          "post": "passed",
+          "class": "improved"
+        },
+        {
+          "code": "SNS_PROX",
+          "pre": "failed",
+          "post": "passed",
+          "class": "improved"
+        },
+        {
+          "code": "AUD_SPK",
+          "pre": "passed",
+          "post": "passed",
+          "class": "unchangedPass"
+        },
+        {
+          "code": "CAM_REAR",
+          "pre": "passed",
+          "post": "failed",
+          "class": "regressed"
+        },
+        {
+          "code": "HW_NFC",
+          "pre": "notApplicable",
+          "post": "notApplicable",
+          "class": "other"
+        },
+        {
+          "code": "BAT_INFO",
+          "pre": "passed",
+          "post": "passed",
+          "class": "unchangedPass"
+        },
+        {
+          "code": "HW_BT",
+          "pre": "skipped",
+          "post": null,
+          "class": "missingInPost"
+        },
+        {
+          "code": "HW_WIFI",
+          "pre": null,
+          "post": "passed",
+          "class": "newInPost"
+        }
+      ],
+      "expectedSummary": {
+        "improved": 2,
+        "unchangedPass": 2,
+        "regressed": 1,
+        "other": 1,
+        "missingInPost": 1,
+        "newInPost": 1
+      }
+    }
+  ]
+}

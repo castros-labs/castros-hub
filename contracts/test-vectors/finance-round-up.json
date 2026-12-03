@@ -1,0 +1,123 @@
+{
+  "description": "Round Up = (ceil(amount/step)*step - amount) * multiplier, expenses only, 0 when exact multiple, disabled or skipped. Account is debited amount + roundUp; roundUp is neutral (invested).",
+  "cases": [
+    {
+      "note": "6,20 € → 0,80 €",
+      "amountCents": 620,
+      "type": "expense",
+      "roundUp": {
+        "enabled": true,
+        "stepCents": 100,
+        "multiplier": 1
+      },
+      "skipped": false,
+      "expectedRoundUpCents": 80
+    },
+    {
+      "note": "valor redondo → 0",
+      "amountCents": 1000,
+      "type": "expense",
+      "roundUp": {
+        "enabled": true,
+        "stepCents": 100,
+        "multiplier": 1
+      },
+      "skipped": false,
+      "expectedRoundUpCents": 0
+    },
+    {
+      "note": "0,01 € → 0,99 €",
+      "amountCents": 1,
+      "type": "expense",
+      "roundUp": {
+        "enabled": true,
+        "stepCents": 100,
+        "multiplier": 1
+      },
+      "skipped": false,
+      "expectedRoundUpCents": 99
+    },
+    {
+      "note": "43,74 € → 0,26 €",
+      "amountCents": 4374,
+      "type": "expense",
+      "roundUp": {
+        "enabled": true,
+        "stepCents": 100,
+        "multiplier": 1
+      },
+      "skipped": false,
+      "expectedRoundUpCents": 26
+    },
+    {
+      "note": "receitas nunca",
+      "amountCents": 1499,
+      "type": "income",
+      "roundUp": {
+        "enabled": true,
+        "stepCents": 100,
+        "multiplier": 1
+      },
+      "skipped": false,
+      "expectedRoundUpCents": 0
+    },
+    {
+      "note": "transferências/levantamentos nunca",
+      "amountCents": 5000,
+      "type": "transfer",
+      "roundUp": {
+        "enabled": true,
+        "stepCents": 100,
+        "multiplier": 1
+      },
+      "skipped": false,
+      "expectedRoundUpCents": 0
+    },
+    {
+      "note": "desativado pontualmente na transação",
+      "amountCents": 620,
+      "type": "expense",
+      "roundUp": {
+        "enabled": true,
+        "stepCents": 100,
+        "multiplier": 1
+      },
+      "skipped": true,
+      "expectedRoundUpCents": 0
+    },
+    {
+      "note": "método sem Round Up",
+      "amountCents": 620,
+      "type": "expense",
+      "roundUp": {
+        "enabled": false
+      },
+      "skipped": false,
+      "expectedRoundUpCents": 0
+    },
+    {
+      "note": "múltiplos de 2 € (futuro)",
+      "amountCents": 620,
+      "type": "expense",
+      "roundUp": {
+        "enabled": true,
+        "stepCents": 200,
+        "multiplier": 1
+      },
+      "skipped": false,
+      "expectedRoundUpCents": 180
+    },
+    {
+      "note": "multiplicador ×3 (futuro)",
+      "amountCents": 620,
+      "type": "expense",
+      "roundUp": {
+        "enabled": true,
+        "stepCents": 100,
+        "multiplier": 3
+      },
+      "skipped": false,
+      "expectedRoundUpCents": 240
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/bridge-event.schema.json",
+  "title": "Bridge event (Castro's Tech -> castros-finance)",
+  "description": "Stored at bridge/main/events/{eventId}. Produced by Castro's Tech when personal money is used for or received from the hobby; confirmed (or dismissed) in castros-finance. Never deleted; changes after confirmation are expressed as reversal events. direction is relative to the OWNER'S PERSONAL accounts: in = money enters a personal account (WO payment, supplier refund), out = money leaves (part purchase, return shipping).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "kind",
+    "direction",
+    "amountCents",
+    "occurredOn",
+    "fundingKey",
+    "description",
+    "reference",
+    "status",
+    "schemaVersion"
+  ],
+  "properties": {
+    "eventId": {
+      "description": "Deterministic id: wo-{woId}-pay-{n} | wo-{woId}-ret-{n} (return shipping of a cancelled WO) | wo-{woId}-rfd-{n} (supplier refund of a cancelled WO) | part-{partId} | part-{partId}-ret (RMA return shipping) | part-{partId}-rfd (RMA part refund) | part-{partId}-retrfd (RMA return-shipping refund) | ovh-{expenseId} | stk-{movementId}, optionally suffixed -rev-{k}.",
+      "type": "string",
+      "pattern": "^(wo-[A-Za-z0-9]+-(pay|ret|rfd)-[0-9]+|part-[A-Za-z0-9]+(-(ret|rfd|retrfd))?|ovh-[A-Za-z0-9]+|stk-[A-Za-z0-9]+)(-rev-[0-9]+)?$"
+    },
+    "kind": {
+      "enum": [
+        "woPayment",
+        "partPurchase",
+        "partReturnShipping",
+        "partRefund",
+        "partReturnShippingRefund",
+        "overheadPurchase",
+        "stockPurchase",
+        "reversal"
+      ]
+    },
+    "direction": {
+      "enum": [
+        "in",
+        "out"
+      ]
+    },
+    "amountCents": {
+      "$ref": "common.schema.json#/$defs/positiveCents"
+    },
+    "occurredOn": {
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "fundingKey": {
+      "$ref": "common.schema.json#/$defs/fundingKey"
+    },
+    "description": {
+      "description": "Generic label shown in Finance, e.g. 'WO-0042 · pagamento'. No client names.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "woId": {
+          "type": "string"
+        },
+        "woNumber": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/woNumber"
+            },
+            {
+              "$ref": "common.schema.json#/$defs/provisionalWoNumber"
+            }
+          ]
+        },
+        "partId": {
+          "type": "string"
+        },
+        "expenseId": {
+          "type": "string"
+        },
+        "movementId": {
+          "type": "string"
+        },
+        "paymentId": {
+          "type": "string"
+        }
+      }
+    },
+    "reversesEventId": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "pending",
+        "confirmed",
+        "dismissed"
+      ]
+    },
+    "financeTransactionId": {
+      "type": "string"
+    },
+    "confirmedAt": {
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "createdAt": {
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "updatedAt": {
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "schemaVersion": {
+      "const": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "reversal"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "reversesEventId"
+        ],
+        "properties": {
+          "eventId": {
+            "pattern": "-rev-[0-9]+$"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "confirmed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "financeTransactionId",
+          "confirmedAt"
+        ]
+      }
+    }
+  ]
+}

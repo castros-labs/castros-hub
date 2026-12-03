@@ -1,0 +1,154 @@
+{
+  "description": "QR codec test vectors. Encoders must produce 'canonicalJson' from 'payload'; decoders must accept 'envelopes' (from any compliant deflate implementation) and return 'payload'.",
+  "cases": [
+    {
+      "name": "android-phone-complete-pre",
+      "payload": {
+        "v": 1,
+        "cv": 1,
+        "p": "a",
+        "pf": "PHONE",
+        "m": "c",
+        "d": {
+          "mf": "Fabricante A",
+          "md": "Modelo X1 4G",
+          "os": "Android 14"
+        },
+        "t": 1764086400,
+        "du": 742,
+        "ap": "1.0.0",
+        "pt": "k3J9xQ2mLp_A",
+        "r": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            3
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            7,
+            0
+          ],
+          [
+            8,
+            3
+          ],
+          [
+            9,
+            0
+          ],
+          [
+            10,
+            0
+          ],
+          [
+            11,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            13,
+            0
+          ],
+          [
+            14,
+            0
+          ],
+          [
+            15,
+            1
+          ],
+          [
+            16,
+            0,
+            212
+          ],
+          [
+            17,
+            0
+          ],
+          [
+            18,
+            0
+          ],
+          [
+            19,
+            0
+          ],
+          [
+            20,
+            0
+          ],
+          [
+            21,
+            0
+          ],
+          [
+            22,
+            0
+          ],
+          [
+            23,
+            2
+          ],
+          [
+            24,
+            0
+          ]
+        ],
+        "n": [
+          [
+            1,
+            "3 zonas mortas no canto superior direito"
+          ],
+          [
+            15,
+            "Ecrã não apaga em chamada"
+          ]
+        ],
+        "b": {
+          "l": 87,
+          "mv": 4123,
+          "tc": 312,
+          "h": 2,
+          "cy": null,
+          "cs": 3
+        }
+      },
+      "canonicalJson": "{\"v\":1,\"cv\":1,\"p\":\"a\",\"pf\":\"PHONE\",\"m\":\"c\",\"d\":{\"mf\":\"Fabricante A\",\"md\":\"Modelo X1 4G\",\"os\":\"Android 14\"},\"t\":1764086400,\"du\":742,\"ap\":\"1.0.0\",\"pt\":\"k3J9xQ2mLp_A\",\"r\":[[0,0],[1,1,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,3],[9,0],[10,0],[11,0],[12,0],[13,0],[14,0],[15,1],[16,0,212],[17,0],[18,0],[19,0],[20,0],[21,0],[22,0],[23,2],[24,0]],\"n\":[[1,\"3 zonas mortas no canto superior direito\"],[15,\"Ecrã não apaga em chamada\"]],\"b\":{\"l\":87,\"mv\":4123,\"tc\":312,\"h\":2,\"cy\":null,\"cs\":3}}",
+      "jsonBytes": 484,
+      "deflateBytes": 306,
+      "crc32": "51788BC5",
+      "sessionId": "A7K2QX",
+      "envelopes": [
+        "CT1:1/1:A7K2QX:51788BC5:AY5F9QIUOUR1$4C:RUDQJ0ZKWXN$-EI64A9SRRQK8A3$2$JQE%A*94*TRH*TT6VZ37 5H 7K9FRIAL/A2H8AO78R DC$HKOR.B7$PNHWFQYU5JS%NM-DL.77ARIRSMF*J6/DDCCRN23S0 +F65V.*BOQPF8SUTF QBV-4+:LDJ5DR48QSF0RUR595W22P27A5*K$8DG3BKX22G4J4TL+VQAN.BU7E7R*HQFIQ7A7+6T45V/O/M0X-O0WQMV4%UIDRIMMINF93 I6%PYFW/WI*5JQ3M$Q10LNY9DC427TC6N6RST9GJYL6N/CF P.HLNS5EKIPI5/+O/YUKJ5G3VX*TMHU3KCV+3:TKMERR2PDVEZ88U+G5SJ-8T FNOMSZ 00C7V66RMVRDQZ8CF-CJ-HVHPR1P$-U/YT%:3Z/4SD2*5PNNKC+VBDNQ/PC4GEUN8BS7 O$8A2VQ"
+      ]
+    }
+  ]
+}

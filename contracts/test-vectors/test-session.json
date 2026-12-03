@@ -1,0 +1,1152 @@
+{
+  "description": "Castro's Test session engine (APK and /check must agree). Plan: profile items sorted by 'order'; mode q = required items only, c = all items, f = owner-picked items (must belong to the profile, at least one) kept in profile order; the profile platform must match the running platform. Runners reporting 'unavailable' are recorded as Não aplicável (3) before the session. Each result event replaces the previous one for that test (re-runs: last wins). Finishing early marks planned tests without a result as Ignorado (2). Report: r sorted by catalog index, value only when present; notes only for Falhou (1), whitespace runs (incl. newlines and tabs) collapsed to one space, remaining control characters removed, trimmed, cut to 40 code points. du = finish - start. A pairing token (12 chars) is required to start: every session belongs to a WO test session. Cancelling: x = {rc 1-5, rt?}; rt cleaned like notes but cut to 60 code points; rc 5 (other) needs a non-empty rt; planned tests without a result become Ignorado. Summary verdict: cancelled / requiredFailed / optionalFailed / noFailures.",
+  "catalogVersion": 1,
+  "plans": [
+    {
+      "name": "phone-quick",
+      "profile": "PHONE",
+      "platform": "android",
+      "mode": "q",
+      "picks": null,
+      "expected": {
+        "codes": [
+          "DSP_COLOR",
+          "DSP_TOUCH",
+          "DSP_MTOUCH",
+          "AUD_SPK",
+          "AUD_EAR",
+          "AUD_MIC",
+          "CAM_REAR",
+          "CAM_FRONT",
+          "SNS_PROX",
+          "HW_VIBRA",
+          "HW_VOLKEYS",
+          "HW_CHARGE",
+          "HW_WIFI",
+          "BAT_INFO"
+        ],
+        "count": 14
+      }
+    },
+    {
+      "name": "phone-complete",
+      "profile": "PHONE",
+      "platform": "android",
+      "mode": "c",
+      "picks": null,
+      "expected": {
+        "codes": [
+          "DSP_COLOR",
+          "DSP_TOUCH",
+          "DSP_MTOUCH",
+          "DSP_BURNIN",
+          "DSP_BRIGHT",
+          "AUD_SPK",
+          "AUD_EAR",
+          "AUD_MIC",
+          "AUD_JACK",
+          "CAM_REAR",
+          "CAM_FRONT",
+          "CAM_FLASH",
+          "CAM_FOCUS",
+          "SNS_ACCEL",
+          "SNS_GYRO",
+          "SNS_PROX",
+          "SNS_LIGHT",
+          "HW_VIBRA",
+          "HW_VOLKEYS",
+          "HW_CHARGE",
+          "HW_NFC",
+          "HW_WIFI",
+          "HW_BT",
+          "HW_BIO",
+          "BAT_INFO"
+        ],
+        "count": 25
+      }
+    },
+    {
+      "name": "phone-free-picks-reordered",
+      "profile": "PHONE",
+      "platform": "android",
+      "mode": "f",
+      "picks": [
+        "BAT_INFO",
+        "CAM_REAR",
+        "DSP_TOUCH"
+      ],
+      "expected": {
+        "codes": [
+          "DSP_TOUCH",
+          "CAM_REAR",
+          "BAT_INFO"
+        ],
+        "count": 3
+      }
+    },
+    {
+      "name": "tablet-quick",
+      "profile": "TABLET",
+      "platform": "android",
+      "mode": "q",
+      "picks": null,
+      "expected": {
+        "codes": [
+          "DSP_COLOR",
+          "DSP_TOUCH",
+          "DSP_MTOUCH",
+          "AUD_SPK",
+          "AUD_MIC",
+          "CAM_REAR",
+          "CAM_FRONT",
+          "HW_VOLKEYS",
+          "HW_CHARGE",
+          "HW_WIFI",
+          "BAT_INFO"
+        ],
+        "count": 11
+      }
+    },
+    {
+      "name": "phone-web-quick",
+      "profile": "PHONE_WEB",
+      "platform": "webMobile",
+      "mode": "q",
+      "picks": null,
+      "expected": {
+        "codes": [
+          "DSP_COLOR",
+          "DSP_TOUCH",
+          "AUD_SPK",
+          "AUD_MIC",
+          "CAM_REAR",
+          "CAM_FRONT"
+        ],
+        "count": 6
+      }
+    },
+    {
+      "name": "laptop-web-complete",
+      "profile": "LAPTOP_WEB",
+      "platform": "webLaptop",
+      "mode": "c",
+      "picks": null,
+      "expected": {
+        "codes": [
+          "DSP_COLOR",
+          "LAP_KEYS",
+          "LAP_TOUCHPAD",
+          "AUD_STEREO",
+          "AUD_MIC",
+          "CAM_FRONT",
+          "LAP_BATTERY",
+          "LAP_PORTS"
+        ],
+        "count": 8
+      }
+    },
+    {
+      "name": "error-profile-on-wrong-platform",
+      "profile": "PHONE",
+      "platform": "webMobile",
+      "mode": "c",
+      "picks": null,
+      "expected": {
+        "error": "profilePlatformMismatch"
+      }
+    },
+    {
+      "name": "error-free-pick-outside-profile",
+      "profile": "PHONE",
+      "platform": "android",
+      "mode": "f",
+      "picks": [
+        "LAP_KEYS"
+      ],
+      "expected": {
+        "error": "pickNotInProfile",
+        "codes": [
+          "LAP_KEYS"
+        ]
+      }
+    },
+    {
+      "name": "error-free-empty",
+      "profile": "PHONE",
+      "platform": "android",
+      "mode": "f",
+      "picks": [],
+      "expected": {
+        "error": "emptyFreeSelection"
+      }
+    }
+  ],
+  "sessions": [
+    {
+      "name": "phone-complete-reproduces-qr-codec-example",
+      "profile": "PHONE",
+      "platform": "android",
+      "mode": "c",
+      "unavailable": [
+        "AUD_JACK"
+      ],
+      "events": [
+        {
+          "code": "DSP_COLOR",
+          "result": "passed"
+        },
+        {
+          "code": "DSP_TOUCH",
+          "result": "failed",
+          "value": 3,
+          "note": "  3 zonas mortas no canto superior direito  "
+        },
+        {
+          "code": "DSP_MTOUCH",
+          "result": "passed"
+        },
+        {
+          "code": "DSP_BURNIN",
+          "result": "passed"
+        },
+        {
+          "code": "DSP_BRIGHT",
+          "result": "passed"
+        },
+        {
+          "code": "AUD_SPK",
+          "result": "passed"
+        },
+        {
+          "code": "AUD_EAR",
+          "result": "passed"
+        },
+        {
+          "code": "AUD_MIC",
+          "result": "passed"
+        },
+        {
+          "code": "CAM_REAR",
+          "result": "passed"
+        },
+        {
+          "code": "CAM_FRONT",
+          "result": "passed"
+        },
+        {
+          "code": "CAM_FLASH",
+          "result": "passed"
+        },
+        {
+          "code": "CAM_FOCUS",
+          "result": "passed"
+        },
+        {
+          "code": "SNS_ACCEL",
+          "result": "passed"
+        },
+        {
+          "code": "SNS_GYRO",
+          "result": "passed"
+        },
+        {
+          "code": "SNS_PROX",
+          "result": "failed",
+          "note": "Ecrã não apaga em chamada"
+        },
+        {
+          "code": "SNS_LIGHT",
+          "result": "passed",
+          "value": 212
+        },
+        {
+          "code": "HW_VIBRA",
+          "result": "passed"
+        },
+        {
+          "code": "HW_VOLKEYS",
+          "result": "passed"
+        },
+        {
+          "code": "HW_CHARGE",
+          "result": "passed"
+        },
+        {
+          "code": "HW_NFC",
+          "result": "passed"
+        },
+        {
+          "code": "HW_WIFI",
+          "result": "passed"
+        },
+        {
+          "code": "HW_BT",
+          "result": "passed"
+        },
+        {
+          "code": "BAT_INFO",
+          "result": "passed"
+        },
+        {
+          "code": "HW_BIO",
+          "result": "skipped"
+        }
+      ],
+      "start": 1764086400,
+      "finish": 1764087142,
+      "device": {
+        "mf": "Fabricante A",
+        "md": "Modelo X1 4G",
+        "os": "Android 14"
+      },
+      "app": "1.0.0",
+      "pairing": "k3J9xQ2mLp_A",
+      "battery": {
+        "l": 87,
+        "mv": 4123,
+        "tc": 312,
+        "h": 2,
+        "cy": null,
+        "cs": 3
+      },
+      "expected": {
+        "payload": {
+          "v": 1,
+          "cv": 1,
+          "p": "a",
+          "pf": "PHONE",
+          "m": "c",
+          "d": {
+            "mf": "Fabricante A",
+            "md": "Modelo X1 4G",
+            "os": "Android 14"
+          },
+          "t": 1764086400,
+          "du": 742,
+          "ap": "1.0.0",
+          "pt": "k3J9xQ2mLp_A",
+          "r": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              3
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              5,
+              0
+            ],
+            [
+              6,
+              0
+            ],
+            [
+              7,
+              0
+            ],
+            [
+              8,
+              3
+            ],
+            [
+              9,
+              0
+            ],
+            [
+              10,
+              0
+            ],
+            [
+              11,
+              0
+            ],
+            [
+              12,
+              0
+            ],
+            [
+              13,
+              0
+            ],
+            [
+              14,
+              0
+            ],
+            [
+              15,
+              1
+            ],
+            [
+              16,
+              0,
+              212
+            ],
+            [
+              17,
+              0
+            ],
+            [
+              18,
+              0
+            ],
+            [
+              19,
+              0
+            ],
+            [
+              20,
+              0
+            ],
+            [
+              21,
+              0
+            ],
+            [
+              22,
+              0
+            ],
+            [
+              23,
+              2
+            ],
+            [
+              24,
+              0
+            ]
+          ],
+          "n": [
+            [
+              1,
+              "3 zonas mortas no canto superior direito"
+            ],
+            [
+              15,
+              "Ecrã não apaga em chamada"
+            ]
+          ],
+          "b": {
+            "l": 87,
+            "mv": 4123,
+            "tc": 312,
+            "h": 2,
+            "cy": null,
+            "cs": 3
+          }
+        },
+        "canonicalJson": "{\"v\":1,\"cv\":1,\"p\":\"a\",\"pf\":\"PHONE\",\"m\":\"c\",\"d\":{\"mf\":\"Fabricante A\",\"md\":\"Modelo X1 4G\",\"os\":\"Android 14\"},\"t\":1764086400,\"du\":742,\"ap\":\"1.0.0\",\"pt\":\"k3J9xQ2mLp_A\",\"r\":[[0,0],[1,1,3],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,3],[9,0],[10,0],[11,0],[12,0],[13,0],[14,0],[15,1],[16,0,212],[17,0],[18,0],[19,0],[20,0],[21,0],[22,0],[23,2],[24,0]],\"n\":[[1,\"3 zonas mortas no canto superior direito\"],[15,\"Ecrã não apaga em chamada\"]],\"b\":{\"l\":87,\"mv\":4123,\"tc\":312,\"h\":2,\"cy\":null,\"cs\":3}}",
+        "summary": {
+          "passed": 21,
+          "failed": 2,
+          "skipped": 1,
+          "notApplicable": 1,
+          "total": 25,
+          "failedRequired": [
+            "DSP_TOUCH",
+            "SNS_PROX"
+          ],
+          "failedOptional": [],
+          "verdict": "requiredFailed"
+        }
+      }
+    },
+    {
+      "name": "phone-quick-rerun-last-wins-finish-early",
+      "profile": "PHONE",
+      "platform": "android",
+      "mode": "q",
+      "unavailable": [],
+      "start": 1764090000,
+      "finish": 1764090311,
+      "device": {
+        "mf": "Fabricante B",
+        "md": "Modelo Y2",
+        "os": "Android 13"
+      },
+      "app": "1.0.0",
+      "pairing": "Vb2_Lr8sQe4N",
+      "battery": {
+        "l": 54,
+        "mv": 3890,
+        "tc": 298,
+        "h": 2,
+        "cy": 412,
+        "cs": 3
+      },
+      "events": [
+        {
+          "code": "DSP_COLOR",
+          "result": "passed"
+        },
+        {
+          "code": "DSP_TOUCH",
+          "result": "failed",
+          "value": 2,
+          "note": "zona inferior"
+        },
+        {
+          "code": "DSP_TOUCH",
+          "result": "passed",
+          "value": 0,
+          "note": "nota ignorada porque passou"
+        },
+        {
+          "code": "DSP_MTOUCH",
+          "result": "passed",
+          "value": 5
+        },
+        {
+          "code": "AUD_SPK",
+          "result": "failed",
+          "note": "Som\u0007 distorcido\tno volume máximo, com estalidos fortes e intermitentes"
+        },
+        {
+          "code": "AUD_EAR",
+          "result": "passed"
+        }
+      ],
+      "expected": {
+        "payload": {
+          "v": 1,
+          "cv": 1,
+          "p": "a",
+          "pf": "PHONE",
+          "m": "q",
+          "d": {
+            "mf": "Fabricante B",
+            "md": "Modelo Y2",
+            "os": "Android 13"
+          },
+          "t": 1764090000,
+          "du": 311,
+          "ap": "1.0.0",
+          "pt": "Vb2_Lr8sQe4N",
+          "r": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              5
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              0
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              9,
+              2
+            ],
+            [
+              10,
+              2
+            ],
+            [
+              15,
+              2
+            ],
+            [
+              17,
+              2
+            ],
+            [
+              18,
+              2
+            ],
+            [
+              19,
+              2
+            ],
+            [
+              21,
+              2
+            ],
+            [
+              24,
+              2
+            ]
+          ],
+          "n": [
+            [
+              5,
+              "Som distorcido no volume máximo, com est"
+            ]
+          ],
+          "b": {
+            "l": 54,
+            "mv": 3890,
+            "tc": 298,
+            "h": 2,
+            "cy": 412,
+            "cs": 3
+          }
+        },
+        "canonicalJson": "{\"v\":1,\"cv\":1,\"p\":\"a\",\"pf\":\"PHONE\",\"m\":\"q\",\"d\":{\"mf\":\"Fabricante B\",\"md\":\"Modelo Y2\",\"os\":\"Android 13\"},\"t\":1764090000,\"du\":311,\"ap\":\"1.0.0\",\"pt\":\"Vb2_Lr8sQe4N\",\"r\":[[0,0],[1,0,0],[2,0,5],[5,1],[6,0],[7,2],[9,2],[10,2],[15,2],[17,2],[18,2],[19,2],[21,2],[24,2]],\"n\":[[5,\"Som distorcido no volume máximo, com est\"]],\"b\":{\"l\":54,\"mv\":3890,\"tc\":298,\"h\":2,\"cy\":412,\"cs\":3}}",
+        "summary": {
+          "passed": 4,
+          "failed": 1,
+          "skipped": 9,
+          "notApplicable": 0,
+          "total": 14,
+          "failedRequired": [
+            "AUD_SPK"
+          ],
+          "failedOptional": [],
+          "verdict": "requiredFailed"
+        }
+      }
+    },
+    {
+      "name": "phone-free-selection-two-tests",
+      "profile": "PHONE",
+      "platform": "android",
+      "mode": "f",
+      "picks": [
+        "HW_CHARGE",
+        "BAT_INFO"
+      ],
+      "unavailable": [],
+      "start": 1764093600,
+      "finish": 1764093690,
+      "device": {
+        "mf": "Fabricante A",
+        "md": "Modelo X1 4G",
+        "os": "Android 14"
+      },
+      "app": "1.0.0",
+      "pairing": "Zq8_wP3nR1tY",
+      "battery": {
+        "l": 12,
+        "mv": 3610,
+        "tc": 355,
+        "h": 3,
+        "cy": null,
+        "cs": 2
+      },
+      "events": [
+        {
+          "code": "BAT_INFO",
+          "result": "failed",
+          "note": "Sobreaquecimento a carregar"
+        },
+        {
+          "code": "HW_CHARGE",
+          "result": "passed"
+        }
+      ],
+      "expected": {
+        "payload": {
+          "v": 1,
+          "cv": 1,
+          "p": "a",
+          "pf": "PHONE",
+          "m": "f",
+          "d": {
+            "mf": "Fabricante A",
+            "md": "Modelo X1 4G",
+            "os": "Android 14"
+          },
+          "t": 1764093600,
+          "du": 90,
+          "ap": "1.0.0",
+          "pt": "Zq8_wP3nR1tY",
+          "r": [
+            [
+              19,
+              0
+            ],
+            [
+              24,
+              1
+            ]
+          ],
+          "n": [
+            [
+              24,
+              "Sobreaquecimento a carregar"
+            ]
+          ],
+          "b": {
+            "l": 12,
+            "mv": 3610,
+            "tc": 355,
+            "h": 3,
+            "cy": null,
+            "cs": 2
+          }
+        },
+        "canonicalJson": "{\"v\":1,\"cv\":1,\"p\":\"a\",\"pf\":\"PHONE\",\"m\":\"f\",\"d\":{\"mf\":\"Fabricante A\",\"md\":\"Modelo X1 4G\",\"os\":\"Android 14\"},\"t\":1764093600,\"du\":90,\"ap\":\"1.0.0\",\"pt\":\"Zq8_wP3nR1tY\",\"r\":[[19,0],[24,1]],\"n\":[[24,\"Sobreaquecimento a carregar\"]],\"b\":{\"l\":12,\"mv\":3610,\"tc\":355,\"h\":3,\"cy\":null,\"cs\":2}}",
+        "summary": {
+          "passed": 1,
+          "failed": 1,
+          "skipped": 0,
+          "notApplicable": 0,
+          "total": 2,
+          "failedRequired": [
+            "BAT_INFO"
+          ],
+          "failedOptional": [],
+          "verdict": "requiredFailed"
+        }
+      }
+    },
+    {
+      "name": "laptop-web-optional-failure-only",
+      "profile": "LAPTOP_WEB",
+      "platform": "webLaptop",
+      "mode": "c",
+      "unavailable": [
+        "LAP_BATTERY"
+      ],
+      "start": 1764097200,
+      "finish": 1764097680,
+      "device": {
+        "mf": "Fabricante C",
+        "md": "Portátil",
+        "os": "Windows 11"
+      },
+      "app": "1.0.0",
+      "pairing": "Hn5-Tq1wXz7K",
+      "battery": null,
+      "events": [
+        {
+          "code": "DSP_COLOR",
+          "result": "passed"
+        },
+        {
+          "code": "LAP_KEYS",
+          "result": "passed",
+          "value": 0
+        },
+        {
+          "code": "LAP_TOUCHPAD",
+          "result": "passed"
+        },
+        {
+          "code": "AUD_STEREO",
+          "result": "failed",
+          "note": "Coluna direita muda"
+        },
+        {
+          "code": "AUD_MIC",
+          "result": "passed"
+        },
+        {
+          "code": "CAM_FRONT",
+          "result": "passed"
+        },
+        {
+          "code": "LAP_PORTS",
+          "result": "skipped"
+        }
+      ],
+      "expected": {
+        "payload": {
+          "v": 1,
+          "cv": 1,
+          "p": "wl",
+          "pf": "LAPTOP_WEB",
+          "m": "c",
+          "d": {
+            "mf": "Fabricante C",
+            "md": "Portátil",
+            "os": "Windows 11"
+          },
+          "t": 1764097200,
+          "du": 480,
+          "ap": "1.0.0",
+          "pt": "Hn5-Tq1wXz7K",
+          "r": [
+            [
+              0,
+              0
+            ],
+            [
+              7,
+              0
+            ],
+            [
+              10,
+              0
+            ],
+            [
+              26,
+              1
+            ],
+            [
+              27,
+              0,
+              0
+            ],
+            [
+              28,
+              0
+            ],
+            [
+              29,
+              3
+            ],
+            [
+              30,
+              2
+            ]
+          ],
+          "n": [
+            [
+              26,
+              "Coluna direita muda"
+            ]
+          ]
+        },
+        "canonicalJson": "{\"v\":1,\"cv\":1,\"p\":\"wl\",\"pf\":\"LAPTOP_WEB\",\"m\":\"c\",\"d\":{\"mf\":\"Fabricante C\",\"md\":\"Portátil\",\"os\":\"Windows 11\"},\"t\":1764097200,\"du\":480,\"ap\":\"1.0.0\",\"pt\":\"Hn5-Tq1wXz7K\",\"r\":[[0,0],[7,0],[10,0],[26,1],[27,0,0],[28,0],[29,3],[30,2]],\"n\":[[26,\"Coluna direita muda\"]]}",
+        "summary": {
+          "passed": 5,
+          "failed": 1,
+          "skipped": 1,
+          "notApplicable": 1,
+          "total": 8,
+          "failedRequired": [],
+          "failedOptional": [
+            "AUD_STEREO"
+          ],
+          "verdict": "optionalFailed"
+        }
+      }
+    },
+    {
+      "name": "error-event-outside-plan",
+      "profile": "PHONE",
+      "platform": "android",
+      "mode": "q",
+      "unavailable": [],
+      "start": 1764100000,
+      "finish": 1764100010,
+      "device": {
+        "mf": "Fabricante A",
+        "md": "Modelo X1",
+        "os": "Android 14"
+      },
+      "app": "1.0.0",
+      "pairing": "Pm4_Rt9uYb2C",
+      "battery": null,
+      "events": [
+        {
+          "code": "DSP_BURNIN",
+          "result": "passed"
+        }
+      ],
+      "expected": {
+        "error": "eventOutsidePlan",
+        "code": "DSP_BURNIN"
+      }
+    },
+    {
+      "name": "phone-complete-cancelled-device-off",
+      "profile": "PHONE",
+      "platform": "android",
+      "mode": "c",
+      "unavailable": [],
+      "start": 1764104400,
+      "finish": 1764104590,
+      "device": {
+        "mf": "Fabricante B",
+        "md": "Modelo Y2",
+        "os": "Android 13"
+      },
+      "app": "1.0.0",
+      "pairing": "Cw7_Ka3pLm0D",
+      "battery": {
+        "l": 1,
+        "mv": 3310,
+        "tc": 301,
+        "h": 2,
+        "cy": null,
+        "cs": 3
+      },
+      "events": [
+        {
+          "code": "DSP_COLOR",
+          "result": "passed"
+        },
+        {
+          "code": "DSP_TOUCH",
+          "result": "passed",
+          "value": 0
+        },
+        {
+          "code": "DSP_MTOUCH",
+          "result": "passed",
+          "value": 10
+        },
+        {
+          "code": "AUD_SPK",
+          "result": "failed",
+          "note": "Sem som"
+        }
+      ],
+      "cancel": {
+        "rc": 2,
+        "text": "  Bateria a 1%,\n desligou-se  "
+      },
+      "expected": {
+        "payload": {
+          "v": 1,
+          "cv": 1,
+          "p": "a",
+          "pf": "PHONE",
+          "m": "c",
+          "d": {
+            "mf": "Fabricante B",
+            "md": "Modelo Y2",
+            "os": "Android 13"
+          },
+          "t": 1764104400,
+          "du": 190,
+          "ap": "1.0.0",
+          "pt": "Cw7_Ka3pLm0D",
+          "r": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              10
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              7,
+              2
+            ],
+            [
+              8,
+              2
+            ],
+            [
+              9,
+              2
+            ],
+            [
+              10,
+              2
+            ],
+            [
+              11,
+              2
+            ],
+            [
+              12,
+              2
+            ],
+            [
+              13,
+              2
+            ],
+            [
+              14,
+              2
+            ],
+            [
+              15,
+              2
+            ],
+            [
+              16,
+              2
+            ],
+            [
+              17,
+              2
+            ],
+            [
+              18,
+              2
+            ],
+            [
+              19,
+              2
+            ],
+            [
+              20,
+              2
+            ],
+            [
+              21,
+              2
+            ],
+            [
+              22,
+              2
+            ],
+            [
+              23,
+              2
+            ],
+            [
+              24,
+              2
+            ]
+          ],
+          "n": [
+            [
+              5,
+              "Sem som"
+            ]
+          ],
+          "b": {
+            "l": 1,
+            "mv": 3310,
+            "tc": 301,
+            "h": 2,
+            "cy": null,
+            "cs": 3
+          },
+          "x": {
+            "rc": 2,
+            "rt": "Bateria a 1%, desligou-se"
+          }
+        },
+        "canonicalJson": "{\"v\":1,\"cv\":1,\"p\":\"a\",\"pf\":\"PHONE\",\"m\":\"c\",\"d\":{\"mf\":\"Fabricante B\",\"md\":\"Modelo Y2\",\"os\":\"Android 13\"},\"t\":1764104400,\"du\":190,\"ap\":\"1.0.0\",\"pt\":\"Cw7_Ka3pLm0D\",\"r\":[[0,0],[1,0,0],[2,0,10],[3,2],[4,2],[5,1],[6,2],[7,2],[8,2],[9,2],[10,2],[11,2],[12,2],[13,2],[14,2],[15,2],[16,2],[17,2],[18,2],[19,2],[20,2],[21,2],[22,2],[23,2],[24,2]],\"n\":[[5,\"Sem som\"]],\"b\":{\"l\":1,\"mv\":3310,\"tc\":301,\"h\":2,\"cy\":null,\"cs\":3},\"x\":{\"rc\":2,\"rt\":\"Bateria a 1%, desligou-se\"}}",
+        "summary": {
+          "passed": 3,
+          "failed": 1,
+          "skipped": 21,
+          "notApplicable": 0,
+          "total": 25,
+          "failedRequired": [
+            "AUD_SPK"
+          ],
+          "failedOptional": [],
+          "verdict": "cancelled"
+        }
+      }
+    },
+    {
+      "name": "error-cancel-other-without-text",
+      "profile": "PHONE",
+      "platform": "android",
+      "mode": "q",
+      "unavailable": [],
+      "start": 1764108000,
+      "finish": 1764108030,
+      "device": {
+        "mf": "Fabricante A",
+        "md": "Modelo X1",
+        "os": "Android 14"
+      },
+      "app": "1.0.0",
+      "pairing": "Pm4_Rt9uYb2C",
+      "battery": null,
+      "events": [],
+      "cancel": {
+        "rc": 5,
+        "text": "   "
+      },
+      "expected": {
+        "error": "cancelReasonTextRequired"
+      }
+    },
+    {
+      "name": "error-not-paired",
+      "profile": "PHONE",
+      "platform": "android",
+      "mode": "q",
+      "unavailable": [],
+      "start": 1764111600,
+      "finish": 1764111700,
+      "device": {
+        "mf": "Fabricante A",
+        "md": "Modelo X1",
+        "os": "Android 14"
+      },
+      "app": "1.0.0",
+      "pairing": null,
+      "battery": null,
+      "events": [
+        {
+          "code": "DSP_COLOR",
+          "result": "passed"
+        }
+      ],
+      "expected": {
+        "error": "pairingRequired"
+      }
+    }
+  ],
+  "noteCleaning": [
+    {
+      "raw": "  3 zonas mortas  ",
+      "expected": "3 zonas mortas"
+    },
+    {
+      "raw": "Linha\nnova",
+      "expected": "Linha nova"
+    },
+    {
+      "raw": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "raw": "Ecrã com manchas amareladas no canto superior esquerdo",
+      "expected": "Ecrã com manchas amareladas no canto sup"
+    },
+    {
+      "raw": "\u0000\u0007",
+      "expected": null
+    },
+    {
+      "raw": "   ",
+      "expected": null
+    }
+  ]
+}

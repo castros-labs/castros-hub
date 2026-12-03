@@ -1,0 +1,120 @@
+{
+  "description": "Calculadora de Alocação: per account surplus = balance - buffer (may be negative); available for ETFs = sum(surplus) - sum(commitments); negative = défice.",
+  "cases": [
+    {
+      "note": "Excedente positivo para ETFs",
+      "accounts": [
+        {
+          "accountId": "bankA",
+          "balanceCents": 96775,
+          "bufferCents": 50000
+        },
+        {
+          "accountId": "brokerB",
+          "balanceCents": 62000,
+          "bufferCents": 50000
+        },
+        {
+          "accountId": "brokerA",
+          "balanceCents": 55000,
+          "bufferCents": 50000
+        }
+      ],
+      "commitments": [
+        {
+          "name": "Desafio (mês corrente)",
+          "kind": "challenge",
+          "amountCents": 1814
+        },
+        {
+          "name": "Fundo de Emergência",
+          "kind": "emergencyFund",
+          "amountCents": 10000
+        },
+        {
+          "name": "PPR",
+          "kind": "ppr",
+          "amountCents": 0
+        }
+      ],
+      "expectedLines": [
+        {
+          "accountId": "bankA",
+          "surplusCents": 46775
+        },
+        {
+          "accountId": "brokerB",
+          "surplusCents": 12000
+        },
+        {
+          "accountId": "brokerA",
+          "surplusCents": 5000
+        }
+      ],
+      "expectedGrossSurplusCents": 63775,
+      "expectedCommitmentsCents": 11814,
+      "expectedAvailableForEtfCents": 51961
+    },
+    {
+      "note": "Conta abaixo do buffer reduz o excedente (sem mínimo a zero, como no Excel)",
+      "accounts": [
+        {
+          "accountId": "bankA",
+          "balanceCents": 42000,
+          "bufferCents": 50000
+        },
+        {
+          "accountId": "brokerB",
+          "balanceCents": 70000,
+          "bufferCents": 50000
+        }
+      ],
+      "commitments": [
+        {
+          "name": "Fundo de Emergência",
+          "kind": "emergencyFund",
+          "amountCents": 5000
+        }
+      ],
+      "expectedLines": [
+        {
+          "accountId": "bankA",
+          "surplusCents": -8000
+        },
+        {
+          "accountId": "brokerB",
+          "surplusCents": 20000
+        }
+      ],
+      "expectedGrossSurplusCents": 12000,
+      "expectedCommitmentsCents": 5000,
+      "expectedAvailableForEtfCents": 7000
+    },
+    {
+      "note": "Défice: compromissos acima do excedente",
+      "accounts": [
+        {
+          "accountId": "bankA",
+          "balanceCents": 55000,
+          "bufferCents": 50000
+        }
+      ],
+      "commitments": [
+        {
+          "name": "Certificados de Aforro",
+          "kind": "savingsCertificates",
+          "amountCents": 10000
+        }
+      ],
+      "expectedLines": [
+        {
+          "accountId": "bankA",
+          "surplusCents": 5000
+        }
+      ],
+      "expectedGrossSurplusCents": 5000,
+      "expectedCommitmentsCents": 10000,
+      "expectedAvailableForEtfCents": -5000
+    }
+  ]
+}

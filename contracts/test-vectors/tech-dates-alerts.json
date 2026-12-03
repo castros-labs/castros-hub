@@ -1,0 +1,215 @@
+{
+  "description": "Repair warranty until = deliveredOn + days; WO alerts: woStalled (status other than ready/delivered/closed unchanged >= stalledDays, includes awaitingRepair), woReadyNotPicked (ready >= readyDays), woDeliveredUnpaid (delivered and payment != paid), woClosedDepositToRefund (closed/cancelled with a deposit not refunded); part alerts: partOrderLate (ordered and today > expectedOn, or no expectedOn and today - orderedOn >= partLateDays).",
+  "repairWarranty": [
+    {
+      "deliveredOn": "2026-11-20",
+      "days": 90,
+      "expectedUntil": "2027-02-18"
+    },
+    {
+      "deliveredOn": "2026-12-15",
+      "days": 90,
+      "expectedUntil": "2027-03-15"
+    },
+    {
+      "deliveredOn": "2026-02-01",
+      "days": 30,
+      "expectedUntil": "2026-03-03"
+    }
+  ],
+  "alerts": [
+    {
+      "workOrder": {
+        "status": "awaitingParts",
+        "lastStatusChangeOn": "2026-11-01",
+        "paymentStatus": "partial"
+      },
+      "today": "2026-11-15",
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7
+      },
+      "expectedAlerts": [
+        "woStalled"
+      ]
+    },
+    {
+      "workOrder": {
+        "status": "awaitingParts",
+        "lastStatusChangeOn": "2026-11-01",
+        "paymentStatus": "partial"
+      },
+      "today": "2026-11-14",
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7
+      },
+      "expectedAlerts": []
+    },
+    {
+      "workOrder": {
+        "status": "awaitingRepair",
+        "lastStatusChangeOn": "2026-11-01",
+        "paymentStatus": "partial"
+      },
+      "today": "2026-11-15",
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7
+      },
+      "expectedAlerts": [
+        "woStalled"
+      ]
+    },
+    {
+      "workOrder": {
+        "status": "ready",
+        "lastStatusChangeOn": "2026-11-10",
+        "paymentStatus": "unpaid"
+      },
+      "today": "2026-11-17",
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7
+      },
+      "expectedAlerts": [
+        "woReadyNotPicked"
+      ]
+    },
+    {
+      "workOrder": {
+        "status": "ready",
+        "lastStatusChangeOn": "2026-11-01",
+        "paymentStatus": "unpaid"
+      },
+      "today": "2026-11-20",
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7
+      },
+      "expectedAlerts": [
+        "woReadyNotPicked"
+      ]
+    },
+    {
+      "workOrder": {
+        "status": "delivered",
+        "lastStatusChangeOn": "2026-10-01",
+        "paymentStatus": "partial"
+      },
+      "today": "2026-11-20",
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7
+      },
+      "expectedAlerts": [
+        "woDeliveredUnpaid"
+      ]
+    },
+    {
+      "workOrder": {
+        "status": "delivered",
+        "lastStatusChangeOn": "2026-10-01",
+        "paymentStatus": "paid"
+      },
+      "today": "2026-11-20",
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7
+      },
+      "expectedAlerts": []
+    },
+    {
+      "workOrder": {
+        "status": "closed",
+        "lastStatusChangeOn": "2026-01-01",
+        "paymentStatus": "settled"
+      },
+      "today": "2026-11-20",
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7
+      },
+      "expectedAlerts": []
+    },
+    {
+      "workOrder": {
+        "status": "closed",
+        "lastStatusChangeOn": "2026-11-18",
+        "paymentStatus": "depositToRefund"
+      },
+      "today": "2026-11-20",
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7
+      },
+      "expectedAlerts": [
+        "woClosedDepositToRefund"
+      ]
+    }
+  ],
+  "partAlerts": [
+    {
+      "part": {
+        "state": "ordered",
+        "orderedOn": "2026-11-01"
+      },
+      "today": "2026-11-15",
+      "thresholds": {
+        "partLateDays": 14
+      },
+      "expectedAlerts": [
+        "partOrderLate"
+      ]
+    },
+    {
+      "part": {
+        "state": "ordered",
+        "orderedOn": "2026-11-01"
+      },
+      "today": "2026-11-14",
+      "thresholds": {
+        "partLateDays": 14
+      },
+      "expectedAlerts": []
+    },
+    {
+      "part": {
+        "state": "ordered",
+        "orderedOn": "2026-11-01",
+        "expectedOn": "2026-11-05"
+      },
+      "today": "2026-11-06",
+      "thresholds": {
+        "partLateDays": 14
+      },
+      "expectedAlerts": [
+        "partOrderLate"
+      ]
+    },
+    {
+      "part": {
+        "state": "ordered",
+        "orderedOn": "2026-11-01",
+        "expectedOn": "2026-11-05"
+      },
+      "today": "2026-11-05",
+      "thresholds": {
+        "partLateDays": 14
+      },
+      "expectedAlerts": []
+    },
+    {
+      "part": {
+        "state": "received",
+        "orderedOn": "2026-11-01",
+        "receivedOn": "2026-11-20"
+      },
+      "today": "2026-12-01",
+      "thresholds": {
+        "partLateDays": 14
+      },
+      "expectedAlerts": []
+    }
+  ]
+}

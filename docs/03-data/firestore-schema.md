@@ -1,0 +1,335 @@
+# Firestore schema
+
+> Physical data layout of the production database. The same structure is used in `castros-labs-dev`. Rules: [security-rules.md](security-rules.md) · Indexes: [indexes.md](indexes.md) · Implementation: [`firebase/`](../../firebase/).
+
+## Conventions
+
+| Topic | Rule |
+|---|---|
+| Naming | English `camelCase` for collections and fields; IDs are Firestore auto-IDs unless stated |
+| Root layout | Each domain has a **root collection** with an **anchor document** (`main`) that holds the domain settings; data lives in subcollections. Rules can therefore protect whole domains with one match |
+| Money | `*Cents`: `int`, euros × 100. No floats |
+| Fractions | `*Micros`: `int`, × 10⁶ (ETF quantities, unit prices, weekly factor) |
+| Calendar dates | `string` `YYYY-MM-DD` (`*Date`, `*On`) |
+| Months | `string` `YYYY-MM` (`accountingMonth`, summary IDs) |
+| Instants | `timestamp` (`*At`), written with `serverTimestamp()` when possible |
+| Common fields | Every mutable document has `createdAt`, `updatedAt` (`timestamp`) and `schemaVersion` (`int`, starts at `1`) |
+| Soft delete | `deletedAt: timestamp \| null` on transactions, trades, warranties, work orders, parts, payments and overhead expenses. Physical deletes are rare and always audited |
+| Optional fields | Written as absent (not `null`) unless `null` carries meaning (`woNumber`, `deletedAt`) |
+| Text limits | `description` ≤ 120 chars, `notes` ≤ 1000 chars, `summary` ≤ 200 chars (validated in rules for critical paths) |
+
+## Tree
+
+```mermaid
+flowchart LR
+  root(("(default)"))
+  root --> F["finance"]
+  root --> T["tech"]
+  root --> C["testCatalog"]
+  root --> B["bridge"]
+  root --> N["notifications"]
+  root --> A["audit"]
+  root --> S["system"]
+
+  F --> Fm["main 📄"]
+  Fm --> F1["accounts"] & F2["paymentMethods"] & F3["transactions"] & F4["categories"] & F5["categoryRules"] & F6["entities"] & F7["thirdParties"] & F8["recurring"] & F9["cardStatements"] & F10["summaries"] & F11["netWorthSnapshots"]
+  Fm --> F12["portfolios"] & F13["instruments"] & F14["trades"] & F15["savingsCertificates"] & F16["pprPlans"] & F17["challenges"] & F18["allocation"] & F19["warranties"] & F20["vehicles"] & F21["vehicleDeadlines"]
+  F15 --> F15e["events"]
+  F16 --> F16e["events"]
+  F --> Fk["market 📄"] --> Fq["quotes"]
+
+  T --> Tm["main 📄"]
+  Tm --> T1["clients"] & T2["devices"] & T3["workOrders"] & T4["stockItems"] & T5["stockMovements"] & T6["overheadExpenses"] & T7["counters"] & T8["testSessions"] & T9["monthlyStats"] & T10["priceBook"] & T11["suppliers"]
+  T3 --> T3a["parts"] & T3b["payments"] & T3c["photos"] & T3d["diagnostics"] & T3e["documents"]
+  T10 --> T10a["observations"]
+
+  C --> Cd["draft 📄"] --> Cd1["tests"] & Cd2["profiles"]
+  C --> Cp["published 📄"] --> Cv["versions"]
+
+  B --> Bm["main 📄"] --> Be["events"]
+  N --> Nm["main 📄"] --> N1["schedule"] & N2["pushSubscriptions"]
+  A --> Am["main 📄"] --> Ae["entries"]
+  S --> Ss["settings 📄"]
+```
+
+📄 = document (anchor). Every other box is a collection.
+
+---
+
+## `system/settings` (document)
+
+| Field | Type | Notes |
+|---|---|---|
+| `driveFolders` | map | `{ root, finance, warrantiesByYear: {"2026": id}, tech, techWo, backups }`: Drive folder IDs (never searched by name) |
+| `lastBackupAt` | timestamp | Drives the weekly auto-backup |
+| `lastBackupFile` | map `DriveFileRef` | Last backup written |
+| `backupEncryptionEnabled` | bool | Passphrase is **never** stored |
+| `idleLockMinutes` | int | Default 30 (5–120) |
+| `dashboards` | map | Per app `{hub, finance, tech, test}`: `{hiddenCards: [], order: []}` for the "Hoje" screens ([08-daily-dashboards](../08-daily-dashboards.md)); the "Atenção" card is always shown |
+| `testApp` | map | `{ apkVersion, apkSha256, versionJsonDeployedAt }`, written by the owner identity after a release check (shown in the Hub Test dashboard) |
+
+## `finance` domain
+
+### `finance/main` (document): finance settings
+
+| Field | Type | Notes |
+|---|---|---|
+| `onboardingCompletedAt` | timestamp | Opening balances done |
+| `fundingKeyMap` | map `{fundingKey: accountId}` | Maps Tech `fundingKey`s to finance accounts (bridge) |
+| `alerts` | map | `{ warrantyDays: 30, vehicleOffsetsDays: [30,15,7], vehicleCountdownDays: 90, cardReminderDay: 16, pprReminderDay: 28 }` |
+| `defaultPaymentMethodId` | string | Pre-selected in quick add |
+| `netWorthGoals` | map `{"2027": cents}` | Annual net worth goals |
+
+### `finance/main/accounts/{accountId}`
+
+| Field | Type | Req. | Notes |
+|---|---|---|---|
+| `name` | string | ✔ | e.g. "Numerário", "Conta à ordem", "Corretora A" |
+| `type` | string enum | ✔ | `cash`, `checking`, `broker`, `savings`, `emergencyFund`, `savingsCertificates`, `ppr`, `creditCard` |
+| `institution` | string | | Bank or broker |
+| `openingBalanceCents` | int | ✔ | Opening balance at `openingDate` (credit cards: negative = debt) |
+| `openingDate` | string date | ✔ | |
+| `balanceCents` | int | ✔ | Maintained with `increment()` in the same batch as each transaction |
+| `operationalBufferCents` | int | | For the Calculadora (e.g. 50000) |
+| `includeInNetWorth` | bool | ✔ | |
+| `creditCard` | map | | Only for `creditCard`: `{ limitCents, closingDay: 15, paymentDay: 16, paymentAccountId }` |
+| `order`, `color`, `archived` | int, string, bool | | UI |
+
+### `finance/main/paymentMethods/{methodId}`
+
+| Field | Type | Notes |
+|---|---|---|
+| `name` | string | "Multibanco", "Cartão Corretora A", "MB Way"… |
+| `accountId` | string | Account debited |
+| `kind` | enum | `cash`, `debitCard`, `creditCard`, `mbway`, `transfer`, `directDebit` |
+| `roundUp` | map | `{ enabled, stepCents: 100, multiplier: 1, destinationPortfolioId }` |
+| `archived` | bool | |
+
+### `finance/main/transactions/{txId}`
+
+| Field | Type | Req. | Notes |
+|---|---|---|---|
+| `type` | enum | ✔ | `income`, `expense`, `transfer`, `investment`, `settlement` |
+| `status` | enum | ✔ | `confirmed`, `pending` (recurring or bridge awaiting 1-tap confirmation), `skipped` (recurring month skipped, no effects) |
+| `transactionDate` | string date | ✔ | Real date |
+| `accountingMonth` | string month | ✔ | Report month (credit card rule) |
+| `description` | string ≤120 | ✔ | |
+| `entityId` / `entityName` | string | | Denormalised name for lists |
+| `categoryId` | string | | Absent = "Por categorizar" |
+| `categorySource` | enum | ✔ | `ruleCompound`, `ruleEntity`, `history`, `manual`, `uncategorized` |
+| `amountCents` | int > 0 | ✔ | Always positive |
+| `accountId` | string | ✔ | Source account |
+| `paymentMethodId` | string | | |
+| `toAccountId` | string | | Destination for `transfer`, and for `investment` into CA/PPR accounts |
+| `direction` | enum | | `in` / `out`: required for `investment` (out = buy/contribution, in = sale/redemption) and `settlement` (in = third party pays me) |
+| `statementId` | string | | Credit-card statement (`{accountId}_{closingMonth}`) |
+| `roundUp` | map | | `{ cents, skipped, portfolioId }` (expenses only) |
+| `thirdParty` | map | | `{ thirdPartyId, sharePct (1–100), shareCents }` |
+| `recurringId` | string | | |
+| `bridgeEventId` | string | | Set when created from the bridge (makes the transaction neutral) |
+| `warrantyId` | string | | Link to warranty |
+| `tradeId` | string | | Link to investment trade |
+| `notes` | string ≤1000 | | Not indexed |
+| `deletedAt` | timestamp \| null | | Soft delete; summaries are decremented |
+
+**Write pattern (one atomic batch):** transaction + `accounts/{id}.balanceCents` (and `toAccountId`) + `summaries/{accountingMonth}` + `cardStatements/{id}` (if card) + `entities/{id}.categoryStats.{cat}` + `thirdParties/{id}.balanceCents`, all with `increment()`, so the batch works offline.
+
+### `finance/main/categories/{categoryId}`
+
+| Field | Type | Notes |
+|---|---|---|
+| `name` | string | PT-PT label |
+| `group` | enum | `essentials`, `lifestyle`, `activities`, `income`, `neutral` |
+| `kind` | enum | `expense`, `income`, `activity` (both directions, e.g. Segunda Mão: reported apart from income/expense), `neutral` |
+| `system` | bool | Neutral system categories ("Transferência", "Pagamento de Cartão", "Investimento", "Acerto Terceiros", "Castro's Tech") cannot be deleted |
+| `icon`, `color`, `order`, `archived` | | UI |
+
+Seeded on onboarding with 23 categories: the 22 agreed in Phase 3 plus the neutral "Castro's Tech" used by the bridge (see `castros-finance/docs`).
+
+### `finance/main/categoryRules/{ruleId}`
+
+| Field | Type | Notes |
+|---|---|---|
+| `kind` | enum | `entityKeyword` (entity + keyword), `globalKeyword`, `entityType` (entity + transaction type) |
+| `entityId` | string | Required for `entityKeyword` and `entityType` |
+| `keyword` | string | Lower-case, without accents (normalised) |
+| `transactionType` | enum | For `entityType` |
+| `categoryId` | string | Result |
+| `priority` | int | Lower = evaluated first (within the same level) |
+| `enabled` | bool | |
+| `source` | enum | `manual`, `learned` (created from a correction) |
+| `hits`, `lastHitAt` | int, timestamp | Statistics |
+
+### `finance/main/entities/{entityId}`
+
+`name`, `normalizedName` (search, dedupe), `categoryStats: map<categoryId, int>` (history level of the algorithm, via `increment`), `lastUsedAt`, `defaultPaymentMethodId`.
+
+### `finance/main/thirdParties/{id}`
+
+`name`, `balanceCents` (positive = they owe the owner), `archived`.
+
+### `finance/main/recurring/{id}`
+
+`template` (map with the transaction fields), `dayOfMonth` (1–28), `nextDueDate`, `lastGeneratedMonth`, `active`. When due, the app creates a `pending` transaction.
+
+### `finance/main/cardStatements/{accountId}_{YYYY-MM}`
+
+`accountId`, `accountingMonth`, `periodStart` (day 16 of the previous month), `periodEnd` (day 15), `totalCents`, `paidCents` (both via `increment`), `status` (`open` → `closed` → `paid`), `closedAt`, `paidAt`.
+
+### `finance/main/summaries/{YYYY-MM}`
+
+| Field | Type | Notes |
+|---|---|---|
+| `incomeCents`, `expenseCents` | int | Excludes neutral and activity categories, third-party shares and bridge transactions |
+| `activityInCents`, `activityOutCents` | int | Categories of kind `activity` (Segunda Mão) |
+| `neutralCents` | int | Transfers, card payments, investments, settlements, bridge |
+| `investedCents`, `roundUpCents` | int | |
+| `byCategory` | map `<categoryId, int>` | |
+| `byGroup` | map `<group, int>` | |
+| `txCount` | int | |
+
+### `finance/main/netWorthSnapshots/{YYYY-MM}`
+
+Written by the app at the first open of a new month: `liquidityCents`, `emergencyFundCents`, `etfCents`, `savingsCertificatesCents`, `pprCents`, `creditCardDebtCents`, `totalCents`, `goalCents`, `createdAt`.
+
+### Wealth collections
+
+| Collection | Key fields |
+|---|---|
+| `portfolios/{id}` | `name`, `platformLabel` (free text, e.g. "Corretora A"), `accountId`, `kind` (`etf`, `challenge`, `investedCashback`, `pie`, `roundUp`), `archived`; managed plans (`pie`, `investedCashback`, `roundUp`) also keep `contributedCents` (increment), `currentValueCents`, `lastValueUpdateOn` |
+| `instruments/{id}` | ID = ticker with `.` kept (e.g. `VWCE.DE`). `ticker`, `name`, `isin`, `exchange`, `currency` (`EUR`), `quoteSource` (`yahoo`), `active` |
+| `trades/{id}` | `portfolioId`, `instrumentId`, `tradeDate`, `side` (`buy`, `sell`), `quantityMicros`, `unitPriceMicros`, `feesCents`, `totalCents`, `source` (`manual`, `challenge`, `opening`: no cash movement), `challengeMonth`, `transactionId`, `notes`, `deletedAt` |
+| `savingsCertificates/{lotId}` | `series` (`F`), `subscriptionDate`, `principalCents`, `units`, `gracePeriodEndsOn`, `accumulatedNetInterestCents`, `currentBalanceCents`, `nextCapitalizationOn`, `status` (`active`, `redeemed`), `accountId` |
+| `savingsCertificates/{lotId}/events/{id}` | `date`, `kind` (`capitalization`, `redemption`, `balanceUpdate`), `netInterestCents`, `balanceAfterCents` |
+| `pprPlans/{id}` | `name`, `holder` (`self`, `other`), `holderLabel` (free text, e.g. "Familiar A"), `trackingOnly`, `monthlyContributionCents`, `interestReminderDay` (28), `investedCents`, `currentValueCents`, `lastValueUpdateOn`, `accountId` |
+| `pprPlans/{id}/events/{id}` | `date`, `kind` (`contribution`, `interest`, `valueUpdate`), `amountCents`, `valueAfterCents` |
+| `challenges/{YYYY}` | `annualGoalCents`, `weeklyFactorMicros`, `months: {"01": {weeks, targetCents, done, doneOn, tradeIds}}`, `currentValueCents`, `lastValueUpdateOn` |
+| `allocation/settings` | `buffers: {accountId: cents}`, `commitments: [{name, amountCents, kind, destinationAccountId}]` |
+| `warranties/{id}` | `product`, `store`, `purchaseDate`, `warrantyMonths` (default 36), `expiresOn` (stored for queries), `priceCents`, `owner` (free text, e.g. "Eu", "Familiar A"), `transactionId`, `invoice` (`DriveFileRef`), `invoicePending`, `notes`, `deletedAt` |
+| `vehicles/{id}` | `name` (alias, e.g. "Viatura A"), `owner` (`self`, `other`), `ownerLabel` (free text), `plate` (optional), `archived` |
+| `vehicleDeadlines/{id}` | `vehicleId`, `kind` (`iuc`, `insurance`, `inspection`, `maintenance`), `dueDate`, `recurrenceMonths` (12), `lastDoneOn`, `odometerKm`, `notes` |
+
+### `finance/market` (document) and `finance/market/quotes/{ticker}`
+
+| Path | Field | Type | Writer |
+|---|---|---|---|
+| `finance/market` | `activeTickers` | array<string> | Owner apps (tickers with quantity > 0, **no quantities**) |
+| `quotes/{ticker}` | `ticker` | string (= doc ID) | **bot** |
+| | `priceMicros` | int > 0 | bot |
+| | `currency` | string (`EUR`) | bot |
+| | `asOf` | timestamp | bot (market time of the price) |
+| | `source` | enum `yahoo`, `fallback` | bot |
+| | `fetchedAt` | timestamp | bot |
+
+## `tech` domain
+
+### `tech/main` (document): Tech settings
+
+| Field | Type | Notes |
+|---|---|---|
+| `fundingSources` | array `[{key, label}]` | e.g. `cash` "Numerário", `checking` "Conta à ordem", `cardB` "Cartão B". Keys travel in bridge events |
+| `paymentMethodFunding` | map | WO payment method → funding key, e.g. `{cash: "cash", mbway: "checking", transfer: "checking"}` |
+| `alerts` | map | `{ stalledDays: 14, readyDays: 7, testSessionOpenHours: 24, partLateDays: 14, claimStalledDays: 14, claimExceptionWindowDays: 30 }` |
+| `carriers` | array | `[{name: "Correio registado", trackingUrlTemplate: "…{tracking}…"}]` |
+| `pricing` | map | `{ brackets: [{upToCents: 5000, rateBp: 1000}, {upToCents: 15000, rateBp: 600}, {upToCents: null, rateBp: 300}], minMarginCents: 100, maxMarginCents: null, lineRoundingStepCents: 100, totalStepCents: 500, defaultLaborCents: 2000, competitorBrackets: [{upToCents: 5000, rateBp: 8500}, {upToCents: 15000, rateBp: 8000}, {upToCents: 30000, rateBp: 7500}, {upToCents: null, rateBp: 7000}], competitorCeilingGapBp: 1000, competitorStepCents: 500, minProfitCents: 2000, referenceShops: [{id, name, includesLabor, active}], referenceStaleAfterDays: 60, marginProfiles: [{id, name, mode, value}] }`. Shop names live only here (real data). Internal only |
+| `defaultRepairWarrantyDays` | int | 90 |
+| `security` | map | `{ biometricLock: false, flagSecure: false }` |
+| `uploads` | map | `{ videosWifiOnly: true }` |
+| `intakeConditions` | array<string> | Printed on the intake receipt |
+| `branding` | map | `{ name: "Castro's Tech", logoAsset: "logo-v1" }` |
+
+### `tech/main/clients/{clientId}`
+
+`name`, `nameNormalized` (lower-case, no accents: search and dedupe), `phoneE164`, `email`, `notes`, `woCount` (`increment`), `lastWorkOrderAt`, `anonymizedAt`, `referral {source: client|person|socialMedia|search|walkIn|returning|other|unknown, referredByClientId, referredByName, note, recordedAt, history: [{at, from, to}]}`, `referralCount` (`increment`, clients this one recommended), `referralRewards [{on, note}]`. Anonymisation replaces `name` with "Cliente anonimizado", deletes `phoneE164`, `email`, `notes`, `referral.referredByName`, `referral.note` and `referralRewards`, keeps referral links between clients for statistics, and propagates to `clientSnapshot` in the WOs.
+
+### `tech/main/devices/{deviceId}`
+
+`clientId`, `category` (`accessory`, `phone`, `laptop`, `desktop`, `tablet`, `smartwatch`, `console`, `other`), `brand`, `model`, `serialOrImei`, `notes`, `unlockCode {type: pin|password|pattern, value, updatedAt, updatedInWo}` (hobby scope, owner-only, hidden in the UI until "Mostrar", never in documents or exports; deleted on anonymisation, [ADR-0010](../adr/0010-device-unlock-code-hobby-scope.md)).
+
+### `tech/main/suppliers/{supplierId}`
+
+`name`, `website`, `contact`, `notes`, `warranty {unit: days|months, value}` (null = no warranty), `returnShippingRefundCapCents` (null = no known limit), `defaultCarrier`, `active`, `partCount`, `openClaimCount`, `claimsConfirmed`, `claimsClosed` (counters via `increment()`).
+
+### `tech/main/workOrders/{woId}`
+
+| Field | Type | Req. | Notes |
+|---|---|---|---|
+| `woNumber` | string \| null | ✔ | `WO-0001`… `null` while provisional |
+| `provisionalNumber` | string | ✔ | `WO-TMP-XXXX` (4 random base-32 chars) |
+| `numberStatus` | enum | ✔ | `provisional`, `final` |
+| `clientId`, `deviceId` | string | ✔ | |
+| `clientSnapshot` | map | ✔ | `{ name, phoneE164 }` for PDFs (cleared on anonymisation) |
+| `deviceSnapshot` | map | ✔ | `{ category, brand, model, serialOrImei }` |
+| `status` | enum | ✔ | `received`, `diagnosing`, `awaitingApproval`, `awaitingParts`, `awaitingRepair`, `repairing`, `ready`, `delivered`, `closed` (Concluída: cancelled, with reason), `inWarranty` |
+| `statusHistory` | array `[{status, at}]` | ✔ | ≤ 50 entries; not indexed |
+| `lastStatusChangeAt` | timestamp | ✔ | Stalled/ready alerts |
+| `receivedOn` | date | ✔ | |
+| `reportedProblem`, `visibleDamage`, `diagnosis`, `resolution` | string | | |
+| `quote` | map | | Snapshot when sent: `{ lines: [{partId, description, quantity, clientUnitCents, isGift}], laborCents, shippingCents, totalCents, sentOn, approvedOn, channel: whatsapp\|call\|inPerson }` (client prices only, whole euros; total multiple of 5 €) |
+| `quoteInternal` | map | | Owner-only result of the pricing engine at send time: `{ mode: auto\|manual, roundedTotalCents, adjustments: [{step: plus5\|minus5\|keep\|stop, totalCents, reason}], comparison: {cheapestShopId, competitorTotalCents, targetCents, ceilingCents, ratioBp, status: competitive\|close\|aboveCompetitor\|incomplete}, profitCents, warnings[] }` |
+| `finalPriceCents`, `laborCents`, `shippingClientCents` | int | | Total (multiple of 5 €) = Σ client part prices + shipping charged (cost rounded up to the euro) + labour. Labour starts at 20,00 € and absorbs rounding and the competitor adjustment. `laborEdited` = true when the total was typed and labour recalculated |
+| `partsCostCents`, `partsClientCents`, `shippingCostCents` | int | ✔ | Maintained with `increment()` by parts (cost includes gifts; client excludes them) |
+| `payment` | map | ✔ | `{ status: unpaid\|partial\|paid, paidCents, depositCents }` |
+| `deliveredOn` | date | | Profit date |
+| `repairWarranty` | map | | `{ enabled, days, until }` |
+| `closure` | map | | Status `closed`: `{ outcome: "cancelled", reason, closedOn, partsDisposition: [{partId, origin: stock\|purchased, action: backToStock\|keepInInventory\|returnToSupplier, costCents}], returnShipments: [{id, supplier, partIds, shippingCents, refundCents, refundedOn, bridgeEventIds}], lossCents }`. `lossCents` = purchased parts + shipping + return shipping − refunds (WO profit = −lossCents) |
+| `warrantyReopenCount` | int | | Number of `inWarranty` cycles |
+| `driveFolderId` | string | | Created only after the final number |
+| `photoCount` | int | ✔ | ≤ 20 |
+| `activeDiagnostics` | map | | `{ pre: diagnosticId, post: diagnosticId }` (latest **completed** by default; cancelled reports never become active) |
+| `testSessionCount` | int | | Next test session number (`increment()`); sessions are `#1`, `#2`… |
+| `deletedAt` | timestamp \| null | | |
+
+### Work order subcollections
+
+| Path | Key fields |
+|---|---|
+| `…/parts/{partId}` | `source` (`purchase`, `stock`), `stockItemId`, `supplierId`, `supplierName`, `description`, `partType`, `priceBookId`, `quantity`, `unitCostCents` (base cost, may be 0), `shippingCents`, `margin` (`{mode: auto\|percent\|amount\|price, value, profileId}`, internal), `clientUnitCents` (frozen at approval, whole euros), `isGift`, `giftHostPartId`, `state` (`planned` pendente de compra, `ordered`, `received`, `installed`, `keptInInventory`, `returnedToSupplier`, `backToStock`), `orderedOn`, `orderRef`, `trackingNumber`, `expectedOn`, `receivedOn` (starts the supplier warranty), `installedOn`, `warranty` (`{unit: days\|months, value}` from the supplier, editable), `warrantyUntil`, `warrantyClaim` (`{status: exceptionRequested\|exceptionRefused\|rmaOpen\|shipped\|confirmedReplacement\|confirmedRefund\|rejected, openedOn, description, videoId (required), exception {requestedOn, decidedOn}, rmaNumber, rmaOpenedOn, shipment {shippedOn, carrier, trackingNumber, costCents, proofId}, resolvedOn, partRefundCents, shippingRefund {asked, cents, receivedOn}, lastStepAt}`), `replacesPartId`, `expensedUnits` (stock units whose cost was already booked by a cancelled WO: count 0 in this WO's cost), `invoice` (`DriveFileRef`), `fundingKey`, `bridgeEventId`, `deletedAt` |
+| `…/payments/{paymentId}` | `kind` (`deposit`, `payment`, `refund`), `amountCents`, `method` (`cash`, `mbway`, `transfer`), `receivedOn`, `fundingKey`, `bridgeEventId`, `reversedAt`, `reversalEventId` |
+| `…/photos/{photoId}` | `kind` (`intake`, `during`, `output`, `supplierInvoice`, `warrantyVideo`), `file` (`DriveFileRef` or absent while queued; `mimeType` `image/jpeg` or `video/mp4`), `takenAt`, `durationSec` (videos). Max 20 photos and 5 videos (≤ 200 MB each) per WO |
+| `…/diagnostics/{diagId}` | `source` (`qr`, `checklist`), `outcome` (`completed`, `cancelled`), `testSessionId`, `cancellation {reasonCode, reasonText}` (from the QR `x` block), `phase` (`pre`, `post`), `importedAt`, `importedVia` (`tech`, `hub`), `sha256` (of `rawQr`, duplicate detection), `catalogVersion`, `platform`, `profileCode`, `mode`, `device {manufacturer, model, os}`, `startedAt`, `durationSec`, `results [{index, code, status, value, note}]`, `battery {…}`, `summary {passed, failed, skipped, notApplicable}`, `rawQr` (≤ 5000 chars, not indexed), `supersedesId` |
+| `…/documents/{docId}` | `kind` (`intakeReceipt`, `serviceSummary`), `version`, `generatedAt`, `numberAtGeneration`, `includesDiagnostics`, `inputHash` (detects "desatualizado"), `file` (`DriveFileRef`), `regenerateOnFinalNumber`, `deletedForGdprAt` |
+
+### Other Tech collections
+
+| Collection | Key fields |
+|---|---|
+| `stockItems/{id}` | `description`, `category`, `partType`, `priceBookId`, `quantityOnHand` (`increment`), `avgUnitCostCents` (pricing cost), `expensedQuantity` (units kept from cancelled WOs, consumed first at cost 0), `lowStockThreshold`, `archived` |
+| `stockMovements/{id}` | `itemId`, `kind` (`in`, `out`, `adjust`), `quantity` (signed), `unitCostCents`, `costAlreadyExpensed` (bool, `in` from a cancelled WO), `expensedUnits` (`out`), `movedOn`, `woId`, `partId`, `store`, `invoice`, `fundingKey`, `bridgeEventId` |
+| `priceBook/{entryId}` | Price book fed by every quote line: `partKey` (normalised `category\|model\|partType` or description), `deviceCategory`, `model`, `partType`, `description`, `comparable` (bool), `competitors` (map `shopId → {priceCents, observedOn, note}`: service prices, labour included), `lastCostCents`, `lastClientUnitCents`, `lastMarginProfileId`, `lastQuotedOn`, `quoteCount` (`increment`), `updatedAt`. Internal only |
+| `priceBook/{entryId}/observations/{id}` | Append-only history: `kind` (`competitor`, `cost`), `shopId`, `priceCents`, `observedOn`, `woId` |
+| `overheadExpenses/{id}` | "Consumíveis & Ferramentas" tab (never linked to a WO): `kind` (`consumable`, `tool`), `spentOn`, `store`, `description`, `quantity`, `totalCents`, `fundingKey`, `bridgeEventId`, `invoice`, `notes`, `deletedAt` |
+| `counters/workOrders` | `next` (int), `prefix` (`WO-`), `padding` (4) |
+| `testSessions/{token}` | ID = token (12 chars `[A-Za-z0-9_-]`, single use). Every Castro's Test / `/check` session and every checklist run of a WO: `woId`, `seq`, `phase` (`pre`, `post`), `status` (`open`, `imported`, `cancelledInTest`, `cancelledInTech`), `createdAt`, `closedAt`, `diagnosticId`, `cancellation {source: test\|tech, reasonCode 1–6, reasonText ≤ 60, cancelledAt}`, `linkedManually`. Never deleted; open ≥ 24 h → alert `testSessionOpen` |
+| `monthlyStats/{YYYY-MM}` | By `deliveredOn` (cancelled-WO losses by `closedOn`, warranty rework by re-delivery, consumables & tools by `spentOn`): `deliveredCount`, `closedCount`, `revenueCents`, `partsCents` (cost, expensed units at 0), `shippingCents`, `warrantyCostCents`, `closedLossCents`, `overheadCents` (consumables & tools), `byCategory {phone: n, …}` (via `increment`). Profit = revenue − parts − shipping − warranty − closedLoss − overhead, derived on read. Quotes are free: no fees |
+
+## `testCatalog` domain
+
+| Path | Content |
+|---|---|
+| `testCatalog/draft` (doc) | `updatedAt`, `dirty` (unpublished changes) |
+| `testCatalog/draft/tests/{code}` | `code` (`^[A-Z0-9_]{3,16}$`, immutable once published), `index` (assigned once, at first publication, as the next free position; never reused), `namePt`, `descriptionPt`, `kind` (`A`, `S`, `M`), `platforms` (`android`, `webMobile`, `webLaptop`, `tech`), `params` (map), `steps` (array<string>), `enabled` (false = retired: stays in every new snapshot at its index but cannot be in a profile) |
+| `testCatalog/draft/profiles/{code}` | `code`, `namePt`, `deviceCategory`, `platform`, `items [{code, required, order}]`, `enabled` |
+| `testCatalog/published` (doc) | `latestVersion`, `latestPublishedAt`, `latestChecksum` |
+| `testCatalog/published/versions/{n}` | Immutable snapshot, exactly [`test-catalog.schema.json`](../../contracts/test-catalog.schema.json) |
+| `testCatalog/stats/{YYYY-MM}` | Owner-only aggregates for the Hub Test dashboard, updated with `increment()` when a diagnostic is imported: `sessionsImported`, `sessionsCancelled`, `failedByCode {code: n}`, `byCategory {phone: n}` |
+
+The platform `tech` marks manual checklists (Consola, Desktop, Smartwatch, Outros) consumed by Castro's Tech.
+
+## `bridge`, `notifications`, `audit`
+
+| Path | Content |
+|---|---|
+| `bridge/main/events/{eventId}` | Exactly [`bridge-event.schema.json`](../../contracts/bridge-event.schema.json), plus `createdAt`/`updatedAt` |
+| `notifications/main/schedule/{itemId}` | ID deterministic (e.g. `fin-vdl-{deadlineId}`, `tech-wo-{woId}-ready`). `module` (`finance`, `tech`), `kind`, `dueAt`, `offsetsDays` (array<int>), `active`, `lastNotified {offset, at}`. **No names, amounts or text** |
+| `notifications/main/pushSubscriptions/{subId}` | `endpoint`, `keys {p256dh, auth}`, `deviceLabel`, `createdAt`, `invalidAt` |
+| `audit/main/entries/{entryId}` | `at` (= request time), `app` (`hub`, `finance`, `tech`, `script`), `action` (`delete`, `bridgeReversal`, `anonymize`, `catalogPublish`, `restore`, `securitySetting`, `ownerClaim`), `targetPath`, `summary` (≤ 200, no amounts or personal data) |
+
+## Size and volume estimates (single user)
+
+| Collection | Docs / year | Avg size | Notes |
+|---|---|---|---|
+| `transactions` | ~2 500 | 0.6 KB | ≈ 1.5 MB/year |
+| `workOrders` (+ subcollections) | ~80 WOs, ~600 docs | 1–5 KB | Diagnostics up to ~8 KB |
+| `summaries`, `monthlyStats` | 12 + 12 | 1 KB | Dashboards read these |
+| Everything | — | — | **< 20 MB after 5 years**, i.e. ~2% of the 1 GiB Spark limit |

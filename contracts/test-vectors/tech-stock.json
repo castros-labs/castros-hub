@@ -1,0 +1,103 @@
+{
+  "description": "Stock by weighted average cost: 'in' sets avg = round_half_even((q*avg + qIn*cost)/(q+qIn)); 'out' keeps avg; 'adjust' changes quantity only. Units kept from a cancelled WO enter with costAlreadyExpensed: they count in the average (used to price the part for the client) but are consumed first with cost 0 in the WO profit, because their cost was already booked as the cancelled WO's loss.",
+  "cases": [
+    {
+      "note": "Lote de 10 auriculares, consumo, segundo lote mais caro, consumo, quebra",
+      "movements": [
+        {
+          "kind": "in",
+          "quantity": 10,
+          "unitCostCents": 53
+        },
+        {
+          "kind": "out",
+          "quantity": 1,
+          "woId": "w7"
+        },
+        {
+          "kind": "in",
+          "quantity": 5,
+          "unitCostCents": 80
+        },
+        {
+          "kind": "out",
+          "quantity": 2,
+          "woId": "w8"
+        },
+        {
+          "kind": "adjust",
+          "quantity": -1
+        }
+      ],
+      "expected": {
+        "quantityOnHand": 11,
+        "avgUnitCostCents": 63,
+        "expensedQuantity": 0,
+        "consumptions": [
+          {
+            "woId": "w7",
+            "quantity": 1,
+            "pricingUnitCostCents": 53,
+            "expensedUnits": 0,
+            "costCents": 53
+          },
+          {
+            "woId": "w8",
+            "quantity": 2,
+            "pricingUnitCostCents": 63,
+            "expensedUnits": 0,
+            "costCents": 126
+          }
+        ]
+      }
+    },
+    {
+      "note": "Teclado guardado de uma WO cancelada: a próxima WO que o usa não volta a contar o custo",
+      "movements": [
+        {
+          "kind": "in",
+          "quantity": 2,
+          "unitCostCents": 1200
+        },
+        {
+          "kind": "in",
+          "quantity": 1,
+          "unitCostCents": 1200,
+          "costAlreadyExpensed": true,
+          "fromWoId": "w4"
+        },
+        {
+          "kind": "out",
+          "quantity": 1,
+          "woId": "w8"
+        },
+        {
+          "kind": "out",
+          "quantity": 1,
+          "woId": "w9"
+        }
+      ],
+      "expected": {
+        "quantityOnHand": 1,
+        "avgUnitCostCents": 1200,
+        "expensedQuantity": 0,
+        "consumptions": [
+          {
+            "woId": "w8",
+            "quantity": 1,
+            "pricingUnitCostCents": 1200,
+            "expensedUnits": 1,
+            "costCents": 0
+          },
+          {
+            "woId": "w9",
+            "quantity": 1,
+            "pricingUnitCostCents": 1200,
+            "expensedUnits": 0,
+            "costCents": 1200
+          }
+        ]
+      }
+    }
+  ]
+}

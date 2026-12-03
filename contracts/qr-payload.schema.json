@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/qr-payload.schema.json",
+  "title": "Castro's Test — QR report payload (CT1, decoded body)",
+  "description": "Decoded JSON carried by a CT1 QR code (see contracts/README.md for the envelope: 'CT1:' + part header + Base45(deflate(canonical JSON))). Treated as UNTRUSTED input: validate before use. Keys are short on purpose; canonical key order is the order of 'properties'.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "cv",
+    "p",
+    "pf",
+    "m",
+    "d",
+    "t",
+    "du",
+    "ap",
+    "pt",
+    "r"
+  ],
+  "properties": {
+    "v": {
+      "description": "Payload schema version.",
+      "const": 1
+    },
+    "cv": {
+      "description": "catalogVersion used; result indexes refer to catalog-v{cv}.json tests[].",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "p": {
+      "description": "Platform: a = Android APK, wm = web mobile (/check on phone/tablet), wl = web laptop.",
+      "enum": [
+        "a",
+        "wm",
+        "wl"
+      ]
+    },
+    "pf": {
+      "description": "Profile code from the catalog.",
+      "$ref": "common.schema.json#/$defs/profileCode"
+    },
+    "m": {
+      "description": "Mode: q = Rápido, c = Completo, f = Livre.",
+      "enum": [
+        "q",
+        "c",
+        "f"
+      ]
+    },
+    "d": {
+      "description": "Device info reported by the OS/browser. Never IMEI or serial number.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mf",
+        "md",
+        "os"
+      ],
+      "properties": {
+        "mf": {
+          "description": "Manufacturer.",
+          "type": "string",
+          "maxLength": 32
+        },
+        "md": {
+          "description": "Model.",
+          "type": "string",
+          "maxLength": 40
+        },
+        "os": {
+          "description": "OS name and version.",
+          "type": "string",
+          "maxLength": 24
+        }
+      }
+    },
+    "t": {
+      "description": "Session start, Unix epoch seconds (UTC).",
+      "type": "integer",
+      "minimum": 1700000000,
+      "maximum": 4102444800
+    },
+    "du": {
+      "description": "Session duration in seconds.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 86400
+    },
+    "ap": {
+      "description": "App version (SemVer).",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "maxLength": 16
+    },
+    "pt": {
+      "description": "Pairing token read from the Castro's Tech pairing QR (or typed). Required: every session belongs to a WO test session.",
+      "$ref": "common.schema.json#/$defs/pairingToken"
+    },
+    "r": {
+      "description": "Results: [index, status, value?]. status: 0 = Passou, 1 = Falhou, 2 = Ignorado, 3 = Não aplicável. value = optional measured number (e.g. dead zones, lux).",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 128,
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 3,
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 127
+          },
+          {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -1000000,
+            "maximum": 1000000
+          }
+        ],
+        "items": false
+      }
+    },
+    "n": {
+      "description": "Short notes for failed tests: [index, note]. Plain text only, sanitised on import.",
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "prefixItems": [
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 127
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        ],
+        "items": false
+      }
+    },
+    "b": {
+      "description": "Battery snapshot (Android; web laptop only on Chromium).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "l"
+      ],
+      "properties": {
+        "l": {
+          "description": "Level %.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "mv": {
+          "description": "Voltage in millivolts.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6000
+        },
+        "tc": {
+          "description": "Temperature in tenths of degree Celsius.",
+          "type": "integer",
+          "minimum": -400,
+          "maximum": 1000
+        },
+        "h": {
+          "description": "Android BatteryManager health code (1 unknown, 2 good, 3 overheat, 4 dead, 5 over-voltage, 6 failure, 7 cold).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
+        },
+        "cy": {
+          "description": "Charge cycles, when exposed by the OS.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "cs": {
+          "description": "Charging status (1 unknown, 2 charging, 3 discharging, 4 not charging, 5 full).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        }
+      }
+    },
+    "x": {
+      "description": "Present only when the session was cancelled in Castro's Test. rc: 1 clientWithdrew, 2 deviceOff, 3 appError, 4 wrongSetup, 5 other (rt required). r then holds the results recorded until the cancellation (the rest as Ignorado). A cancelled report is logged in the WO but never becomes an active diagnostic.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rc"
+      ],
+      "properties": {
+        "rc": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "rt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        }
+      },
+      "if": {
+        "properties": {
+          "rc": {
+            "const": 5
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "rc",
+          "rt"
+        ]
+      }
+    }
+  }
+}

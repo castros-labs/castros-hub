@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Validate contracts/examples and test-vectors against the JSON Schemas.
+
+Usage:  python -I contracts/tools/validate.py
+Needs:  pip install jsonschema referencing
+
+Checks beyond JSON Schema:
+  * catalog: tests[i].index == i, unique codes, profile items reference
+    existing tests available on the profile platform, checksum matches.
+  * QR: every envelope decodes (Base45 -> CRC32 -> inflate -> JSON), equals the
+    vector payload, matches the canonical JSON and only references valid indexes
+    of the catalog version.
+  * Session engine: every expected payload in test-session.json is a valid QR
+    payload, matches its canonical JSON, and the first case reproduces the
+    qr-codec example.
+  * WO document: subtotal/total/labour arithmetic is consistent.
+"""
+import binascii
+import hashlib
+import json
+import re
+import sys
+import zlib
+from pathlib import Path
+
+from jsonschema import Draft202012Validator, FormatChecker
+from referencing import Registry, Resource
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = "https://castros-labs.github.io/castros-hub/contracts/"
+B45 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:"
+ENVELOPE = re.compile(r"^CT1:([1-4])/([1-4]):([0-9A-Z]{6}):([0-9A-F]{8}):(.+)$")
+errors: list[str] = []
+
+
+def load(rel: str):
+    return json.loads((ROOT / rel).read_text(encoding="utf-8"))
+
+
+def canon(obj) -> str:
+    return json.dumps(obj, separators=(",", ":"), ensure_ascii=False)
+
+
+registry = Registry()
+schemas = {}
+for f in ROOT.glob("*.schema.json"):
+    s = json.loads(f.read_text(encoding="utf-8"))
+    registry = registry.with_resource(BASE + f.name, Resource.from_contents(s))
+    schemas[f.name] = s
+
+
+def check(schema_name: str, instance, label: str):
+    v = Draft202012Validator(schemas[schema_name], registry=registry, format_checker=FormatChecker())
+    for e in sorted(v.iter_errors(instance), key=lambda e: list(e.path)):
+        errors.append(f"{label}: {'/'.join(map(str, e.path))}: {e.message}")
+
+
+def b45decode(s: str) -> bytes:
+    out = bytearray()
+    for i in range(0, len(s), 3):
+        chunk = [B45.index(c) for c in s[i:i + 3]]
+        if len(chunk) == 3:
+            n = chunk[0] + chunk[1] * 45 + chunk[2] * 2025
+            if n > 0xFFFF:
+                raise ValueError("invalid Base45 triplet")
+            out += bytes([n // 256, n % 256])
+        elif len(chunk) == 2:
+            n = chunk[0] + chunk[1] * 45
+            if n > 0xFF:
+                raise ValueError("invalid Base45 pair")
+            out.append(n)
+        else:
+            raise ValueError("dangling Base45 char")
+    return bytes(out)
+
+
+def decode_envelopes(parts: list[str]) -> dict:
+    parsed = []
+    for p in parts:
+        m = ENVELOPE.match(p)
+        if not m:
+            raise ValueError(f"bad envelope header: {p[:30]}")
+        parsed.append((int(m[1]), int(m[2]), m[3], m[4], m[5]))
+    total, sid, crc = parsed[0][1], parsed[0][2], parsed[0][3]
+    if any(x[1] != total or x[2] != sid or x[3] != crc for x in parsed) or len(parsed) != total:
+        raise ValueError("inconsistent or missing parts")
+    data = b45decode("".join(x[4] for x in sorted(parsed)))
+    if f"{binascii.crc32(data) & 0xFFFFFFFF:08X}" != crc:
+        raise ValueError("CRC32 mismatch")
+    raw = zlib.decompress(data, -15)
+    if len(raw) > 4096:
+        raise ValueError("decoded payload larger than 4096 bytes")
+    return json.loads(raw.decode("utf-8"))
+
+
+# ---------------------------------------------------------------- catalog
+catalog = load("examples/test-catalog.example.json")
+check("test-catalog.schema.json", catalog, "catalog")
+codes = {}
+for i, t in enumerate(catalog["tests"]):
+    if t["index"] != i:
+        errors.append(f"catalog: tests[{i}].index is {t['index']}")
+    if t["code"] in codes:
+        errors.append(f"catalog: duplicated code {t['code']}")
+    codes[t["code"]] = t
+for p in catalog["profiles"]:
+    for it in p["items"]:
+        t = codes.get(it["code"])
+        if t is None:
+            errors.append(f"catalog: profile {p['code']} references unknown {it['code']}")
+        elif p["platform"] not in t["platforms"]:
+            errors.append(f"catalog: {it['code']} not available on {p['platform']} ({p['code']})")
+body = {k: catalog[k] for k in ("catalogVersion", "tests", "profiles")}
+if hashlib.sha256(canon(body).encode()).hexdigest() != catalog["checksum"]:
+    errors.append("catalog: checksum mismatch")
+
+# ---------------------------------------------------------------- QR
+payload = load("examples/qr-payload.example.json")
+check("qr-payload.schema.json", payload, "qr example")
+vectors = load("test-vectors/qr-codec.json")
+for case in vectors["cases"]:
+    label = f"qr vector {case['name']}"
+    check("qr-payload.schema.json", case["payload"], label)
+    if canon(case["payload"]) != case["canonicalJson"]:
+        errors.append(f"{label}: canonical JSON mismatch")
+    try:
+        decoded = decode_envelopes(case["envelopes"])
+        if decoded != case["payload"]:
+            errors.append(f"{label}: decoded payload differs")
+        if decoded["cv"] == catalog["catalogVersion"]:
+            n = len(catalog["tests"])
+            bad = [r[0] for r in decoded["r"] if r[0] >= n] + [x[0] for x in decoded.get("n", []) if x[0] >= n]
+            if bad:
+                errors.append(f"{label}: indexes out of catalog range {bad}")
+            idx = [r[0] for r in decoded["r"]]
+            if len(idx) != len(set(idx)):
+                errors.append(f"{label}: duplicated result index")
+        print(f"  {label}: {sum(len(e) for e in case['envelopes'])} QR chars in {len(case['envelopes'])} part(s)")
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"{label}: {exc}")
+
+# ---------------------------------------------------------------- session engine
+sv = load("test-vectors/test-session.json")
+for case in sv["sessions"]:
+    exp = case["expected"]
+    if "payload" not in exp:
+        continue
+    label = f"session vector {case['name']}"
+    check("qr-payload.schema.json", exp["payload"], label)
+    if canon(exp["payload"]) != exp["canonicalJson"]:
+        errors.append(f"{label}: canonical JSON mismatch")
+    if any(r[0] >= len(catalog["tests"]) for r in exp["payload"]["r"]):
+        errors.append(f"{label}: index out of catalog range")
+if sv["sessions"][0]["expected"]["canonicalJson"] != vectors["cases"][0]["canonicalJson"]:
+    errors.append("session vector 0 must reproduce the qr-codec example")
+
+# ---------------------------------------------------------------- bridge
+for i, ev in enumerate(load("examples/bridge-events.example.json")):
+    check("bridge-event.schema.json", ev, f"bridge[{i}]")
+
+# ---------------------------------------------------------------- WO documents
+for name in ("wo-document.intake.example.json", "wo-document.summary.example.json"):
+    d = load(f"examples/{name}")
+    check("wo-document.schema.json", d, name)
+    c = d.get("costs")
+    if c:
+        parts = sum(p["totalCents"] for p in c["parts"])
+        if any(p["quantity"] * p["unitPriceCents"] != p["totalCents"] for p in c["parts"]):
+            errors.append(f"{name}: part total != quantity x unit price")
+        if c["subtotalCents"] != parts + c["shippingCents"]:
+            errors.append(f"{name}: subtotal != parts + shipping")
+        if c["totalCents"] != c["subtotalCents"] + c["laborCents"]:
+            errors.append(f"{name}: total != subtotal + labour")
+
+if errors:
+    print("FAILED")
+    print("\n".join(f"  - {e}" for e in errors))
+    sys.exit(1)
+print("OK — all contracts examples and vectors are valid")

@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/common.schema.json",
+  "title": "castros-labs common definitions",
+  "description": "Shared primitive types. Money is always integer cents; fractions are integer micros (x10^6).",
+  "$defs": {
+    "cents": {
+      "description": "Euro cents, non-negative integer.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "positiveCents": {
+      "description": "Euro cents, strictly positive integer.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "signedCents": {
+      "description": "Euro cents, may be negative (balances).",
+      "type": "integer"
+    },
+    "micros": {
+      "description": "Value x 10^6 as a non-negative integer (quantities, unit prices).",
+      "type": "integer",
+      "minimum": 0
+    },
+    "date": {
+      "description": "Calendar date YYYY-MM-DD (Europe/Lisbon).",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+    },
+    "month": {
+      "description": "Calendar month YYYY-MM.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+    },
+    "instant": {
+      "description": "Point in time. In Firestore stored as Timestamp; in JSON files as RFC 3339.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "woNumber": {
+      "description": "Final work order number.",
+      "type": "string",
+      "pattern": "^WO-[0-9]{4,}$"
+    },
+    "provisionalWoNumber": {
+      "description": "Provisional number assigned offline.",
+      "type": "string",
+      "pattern": "^WO-TMP-[0-9A-Z]{4}$"
+    },
+    "fundingKey": {
+      "description": "Opaque key of a money source/destination defined in Castro's Tech and mapped to an account in castros-finance.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{2,32}$"
+    },
+    "testCode": {
+      "description": "Stable code of a test definition.",
+      "type": "string",
+      "pattern": "^[A-Z0-9_]{3,16}$"
+    },
+    "profileCode": {
+      "type": "string",
+      "pattern": "^[A-Z0-9_]{2,16}$"
+    },
+    "pairingToken": {
+      "description": "Opaque single-use token (no personal data).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{12}$"
+    },
+    "deviceCategory": {
+      "type": "string",
+      "enum": [
+        "accessory",
+        "phone",
+        "laptop",
+        "desktop",
+        "tablet",
+        "smartwatch",
+        "console",
+        "other"
+      ]
+    },
+    "shortText": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "driveFileRef": {
+      "description": "Reference to a file stored in the owner's Google Drive (scope drive.file).",
+      "type": "object",
+      "required": [
+        "fileId",
+        "webViewLink",
+        "mimeType",
+        "sha256",
+        "name",
+        "sizeBytes",
+        "uploadedAt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "fileId": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 128
+        },
+        "webViewLink": {
+          "type": "string",
+          "pattern": "^https://(drive|docs)\\.google\\.com/"
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": [
+            "image/jpeg",
+            "image/png",
+            "application/pdf",
+            "application/gzip",
+            "application/octet-stream"
+          ]
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "uploadedAt": {
+          "$ref": "#/$defs/instant"
+        }
+      }
+    },
+    "testSessionCancelReason": {
+      "description": "Reason a test session was cancelled. 1 clientWithdrew, 2 deviceOff, 3 appError, 4 wrongSetup, 5 other (text required); 6 reportLost is used only by Castro's Tech when no report QR was read.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6
+    }
+  }
+}
