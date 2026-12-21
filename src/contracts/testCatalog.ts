@@ -17,10 +17,10 @@ export const CatalogTestSchema = z.strictObject({
   index: z.int().min(0).max(127),
   code: TestCodeSchema,
   name: z.string().refine((s) => cpLen(s) >= 2, "Must have at least 2 characters").refine((s) => cpLen(s) <= 60, "Must have at most 60 characters"),
-  description: z.string().refine((s) => cpLen(s) <= 300, "Must have at most 300 characters").optional(),
   /** A = automático, S = semiautomático (mede + confirma), M = manual. */
   kind: CatalogTestKindSchema,
   platforms: z.array(CatalogPlatformSchema).min(1).refine(uniqueItems, "Items must be unique"),
+  description: z.string().refine((s) => cpLen(s) <= 300, "Must have at most 300 characters").optional(),
   params: z.record(z.string(), z.union([z.number(), z.string(), z.boolean()])).refine((o) => Object.keys(o).length <= 16, "At most 16 properties").optional(),
   /** Checklist steps (manual tests). */
   steps: z.array(z.string().refine((s) => cpLen(s) >= 2, "Must have at least 2 characters").refine((s) => cpLen(s) <= 160, "Must have at most 160 characters")).max(30).optional(),

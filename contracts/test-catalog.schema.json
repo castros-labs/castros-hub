@@ -39,7 +39,6 @@
         "index": { "type": "integer", "minimum": 0, "maximum": 127 },
         "code": { "$ref": "common.schema.json#/$defs/testCode" },
         "name": { "type": "string", "minLength": 2, "maxLength": 60 },
-        "description": { "type": "string", "maxLength": 300 },
         "kind": { "x-enum-names": ["automatic", "semiAutomatic", "manual"], "description": "A = automático, S = semiautomático (mede + confirma), M = manual.", "enum": ["A", "S", "M"] },
         "platforms": {
           "type": "array",
@@ -47,6 +46,7 @@
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/platform" }
         },
+        "description": { "type": "string", "maxLength": 300 },
         "params": {
           "type": "object",
           "maxProperties": 16,
@@ -81,7 +81,7 @@
             "required": ["code", "required", "order"],
             "properties": {
               "code": { "$ref": "common.schema.json#/$defs/testCode" },
-              "required": { "type": "boolean" },
+              "required": { "x-name": "isRequired", "type": "boolean" },
               "order": { "type": "integer", "minimum": 1, "maximum": 999 }
             }
           }
