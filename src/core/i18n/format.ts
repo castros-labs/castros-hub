@@ -1,0 +1,45 @@
+// pt-PT formatting (RF-HUB-08): 1 234,56 €, dd/MM/yyyy, Europe/Lisbon.
+import { assertCents, groupThousands } from '../../domain/shared/money.ts';
+
+const THIN_NBSP = '\u202F';
+const NBSP = '\u00A0';
+export const TIME_ZONE = 'Europe/Lisbon';
+
+/**
+ * Integer cents → "1 234,56 €" (grouped with a narrow no-break space, also from 1 000).
+ * Intl's pt-PT does not group 4-digit numbers, hence the integer formatting.
+ */
+export function formatCents(cents: number): string {
+  assertCents(cents);
+  const abs = Math.abs(cents);
+  const euros = groupThousands(Math.trunc(abs / 100), THIN_NBSP);
+  const rest = String(abs % 100).padStart(2, '0');
+  return `${cents < 0 ? '-' : ''}${euros},${rest}${NBSP}€`;
+}
+
+/** Calendar date "YYYY-MM-DD" → "dd/MM/yyyy" (no time zone involved). */
+export function formatDate(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) throw new RangeError(`Not a YYYY-MM-DD date: ${isoDate}`);
+  const [, year, month, day] = match;
+  return `${day}/${month}/${year}`;
+}
+
+const dateFormat = new Intl.DateTimeFormat('pt-PT', { timeZone: TIME_ZONE, day: '2-digit', month: '2-digit', year: 'numeric' });
+const timeFormat = new Intl.DateTimeFormat('pt-PT', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const isoParts = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** Instant → "dd/MM/yyyy" in Lisbon. */
+export function formatInstantDate(instant: Date): string {
+  return dateFormat.format(instant);
+}
+
+/** Instant → "dd/MM/yyyy HH:mm" in Lisbon. */
+export function formatInstant(instant: Date): string {
+  return `${dateFormat.format(instant)} ${timeFormat.format(instant)}`;
+}
+
+/** The Lisbon calendar date of an instant, "YYYY-MM-DD". */
+export function lisbonDate(instant: Date = new Date()): string {
+  return isoParts.format(instant);
+}
