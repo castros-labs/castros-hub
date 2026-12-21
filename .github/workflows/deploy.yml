@@ -1,0 +1,111 @@
+# Deploy the Hub to Firebase Hosting (docs/06-operations/ci-cd.md): dev on every push to main, then prod after the
+# owner approves the `production` environment. Hosting only: rules and indexes are deployed by the owner (RB-10),
+# because the service account only has "Firebase Hosting Admin" (ADR-0006). Actions are pinned by commit SHA.
+#
+# Per environment (dev, production):
+#   variables  VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, VITE_FIREBASE_APP_ID,
+#              VITE_FIREBASE_MESSAGING_SENDER_ID, VITE_GOOGLE_OAUTH_CLIENT_ID, VITE_VAPID_PUBLIC_KEY (public values)
+#   secret     FIREBASE_HOSTING_SA_JSON
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  dev:
+    name: deploy dev
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: dev
+      url: https://castros-hub-dev.web.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build
+        env:
+          VITE_USE_EMULATORS: 'false'
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ vars.VITE_GOOGLE_OAUTH_CLIENT_ID }}
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
+        run: |
+          test -n "$VITE_FIREBASE_API_KEY" || { echo "::error::VITE_FIREBASE_* variables missing in the environment"; exit 1; }
+          npm run build
+          npm run bundle:check
+
+      - name: Deploy hosting:hub
+        env:
+          HOSTING_SA: ${{ secrets.FIREBASE_HOSTING_SA_JSON }}
+        run: |
+          creds="$RUNNER_TEMP/hosting-sa.json"
+          trap 'rm -f "$creds"' EXIT
+          printf '%s' "$HOSTING_SA" > "$creds"
+          GOOGLE_APPLICATION_CREDENTIALS="$creds" npx firebase deploy --only hosting:hub \
+            --project dev --config firebase/firebase.json --non-interactive
+
+  prod:
+    name: deploy prod
+    needs: dev
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://castros-hub.web.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build
+        env:
+          VITE_USE_EMULATORS: 'false'
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ vars.VITE_GOOGLE_OAUTH_CLIENT_ID }}
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
+        run: |
+          test -n "$VITE_FIREBASE_API_KEY" || { echo "::error::VITE_FIREBASE_* variables missing in the environment"; exit 1; }
+          npm run build
+          npm run bundle:check
+
+      - name: Deploy hosting:hub
+        env:
+          HOSTING_SA: ${{ secrets.FIREBASE_HOSTING_SA_JSON }}
+        run: |
+          creds="$RUNNER_TEMP/hosting-sa.json"
+          trap 'rm -f "$creds"' EXIT
+          printf '%s' "$HOSTING_SA" > "$creds"
+          GOOGLE_APPLICATION_CREDENTIALS="$creds" npx firebase deploy --only hosting:hub \
+            --project prod --config firebase/firebase.json --non-interactive
