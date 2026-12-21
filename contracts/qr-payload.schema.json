@@ -20,16 +20,24 @@
   ],
   "properties": {
     "v": {
+      "x-name": "version",
       "description": "Payload schema version.",
       "const": 1
     },
     "cv": {
+      "x-name": "catalogVersion",
       "description": "catalogVersion used; result indexes refer to catalog-v{cv}.json tests[].",
       "type": "integer",
       "minimum": 1,
       "maximum": 100000
     },
     "p": {
+      "x-name": "platform",
+      "x-enum-names": [
+        "android",
+        "webMobile",
+        "webLaptop"
+      ],
       "description": "Platform: a = Android APK, wm = web mobile (/check on phone/tablet), wl = web laptop.",
       "enum": [
         "a",
@@ -38,10 +46,17 @@
       ]
     },
     "pf": {
+      "x-name": "profile",
       "description": "Profile code from the catalog.",
       "$ref": "common.schema.json#/$defs/profileCode"
     },
     "m": {
+      "x-name": "mode",
+      "x-enum-names": [
+        "quick",
+        "complete",
+        "free"
+      ],
       "description": "Mode: q = Rápido, c = Completo, f = Livre.",
       "enum": [
         "q",
@@ -50,6 +65,7 @@
       ]
     },
     "d": {
+      "x-name": "device",
       "description": "Device info reported by the OS/browser. Never IMEI or serial number.",
       "type": "object",
       "additionalProperties": false,
@@ -60,11 +76,13 @@
       ],
       "properties": {
         "mf": {
+          "x-name": "manufacturer",
           "description": "Manufacturer.",
           "type": "string",
           "maxLength": 32
         },
         "md": {
+          "x-name": "model",
           "description": "Model.",
           "type": "string",
           "maxLength": 40
@@ -77,43 +95,58 @@
       }
     },
     "t": {
+      "x-name": "startedAt",
       "description": "Session start, Unix epoch seconds (UTC).",
       "type": "integer",
       "minimum": 1700000000,
       "maximum": 4102444800
     },
     "du": {
+      "x-name": "durationSeconds",
       "description": "Session duration in seconds.",
       "type": "integer",
       "minimum": 0,
       "maximum": 86400
     },
     "ap": {
+      "x-name": "appVersion",
       "description": "App version (SemVer).",
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
       "maxLength": 16
     },
     "pt": {
+      "x-name": "pairingToken",
       "description": "Pairing token read from the Castro's Tech pairing QR (or typed). Required: every session belongs to a WO test session.",
       "$ref": "common.schema.json#/$defs/pairingToken"
     },
     "r": {
+      "x-name": "results",
       "description": "Results: [index, status, value?]. status: 0 = Passou, 1 = Falhou, 2 = Ignorado, 3 = Não aplicável. value = optional measured number (e.g. dead zones, lux).",
       "type": "array",
       "minItems": 1,
       "maxItems": 128,
       "items": {
+        "x-type-name": "QrResult",
         "type": "array",
         "minItems": 2,
         "maxItems": 3,
         "prefixItems": [
           {
+            "x-name": "index",
             "type": "integer",
             "minimum": 0,
             "maximum": 127
           },
           {
+            "x-name": "status",
+            "x-type-name": "QrResultStatus",
+            "x-enum-names": [
+              "passed",
+              "failed",
+              "skipped",
+              "notApplicable"
+            ],
             "type": "integer",
             "enum": [
               0,
@@ -123,6 +156,7 @@
             ]
           },
           {
+            "x-name": "value",
             "type": [
               "number",
               "null"
@@ -135,20 +169,24 @@
       }
     },
     "n": {
+      "x-name": "notes",
       "description": "Short notes for failed tests: [index, note]. Plain text only, sanitised on import.",
       "type": "array",
       "maxItems": 64,
       "items": {
+        "x-type-name": "QrNote",
         "type": "array",
         "minItems": 2,
         "maxItems": 2,
         "prefixItems": [
           {
+            "x-name": "index",
             "type": "integer",
             "minimum": 0,
             "maximum": 127
           },
           {
+            "x-name": "text",
             "type": "string",
             "minLength": 1,
             "maxLength": 40
@@ -158,6 +196,7 @@
       }
     },
     "b": {
+      "x-name": "battery",
       "description": "Battery snapshot (Android; web laptop only on Chromium).",
       "type": "object",
       "additionalProperties": false,
@@ -166,30 +205,35 @@
       ],
       "properties": {
         "l": {
+          "x-name": "level",
           "description": "Level %.",
           "type": "integer",
           "minimum": 0,
           "maximum": 100
         },
         "mv": {
+          "x-name": "voltageMv",
           "description": "Voltage in millivolts.",
           "type": "integer",
           "minimum": 0,
           "maximum": 6000
         },
         "tc": {
+          "x-name": "temperatureDeciC",
           "description": "Temperature in tenths of degree Celsius.",
           "type": "integer",
           "minimum": -400,
           "maximum": 1000
         },
         "h": {
+          "x-name": "health",
           "description": "Android BatteryManager health code (1 unknown, 2 good, 3 overheat, 4 dead, 5 over-voltage, 6 failure, 7 cold).",
           "type": "integer",
           "minimum": 0,
           "maximum": 7
         },
         "cy": {
+          "x-name": "cycles",
           "description": "Charge cycles, when exposed by the OS.",
           "type": [
             "integer",
@@ -199,6 +243,7 @@
           "maximum": 100000
         },
         "cs": {
+          "x-name": "chargingStatus",
           "description": "Charging status (1 unknown, 2 charging, 3 discharging, 4 not charging, 5 full).",
           "type": "integer",
           "minimum": 0,
@@ -207,6 +252,7 @@
       }
     },
     "x": {
+      "x-name": "cancellation",
       "description": "Present only when the session was cancelled in Castro's Test. rc: 1 clientWithdrew, 2 deviceOff, 3 appError, 4 wrongSetup, 5 other (rt required). r then holds the results recorded until the cancellation (the rest as Ignorado). A cancelled report is logged in the WO but never becomes an active diagnostic.",
       "type": "object",
       "additionalProperties": false,
@@ -215,11 +261,13 @@
       ],
       "properties": {
         "rc": {
+          "x-name": "reason",
           "type": "integer",
           "minimum": 1,
           "maximum": 5
         },
         "rt": {
+          "x-name": "reasonText",
           "type": "string",
           "minLength": 1,
           "maxLength": 60

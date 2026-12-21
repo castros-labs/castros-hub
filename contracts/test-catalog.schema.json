@@ -26,10 +26,12 @@
   },
   "$defs": {
     "platform": {
+      "x-type-name": "CatalogPlatform",
       "description": "android = APK; webMobile / webLaptop = /check; tech = manual checklist run inside Castro's Tech.",
       "enum": ["android", "webMobile", "webLaptop", "tech"]
     },
     "test": {
+      "x-type-name": "CatalogTest",
       "type": "object",
       "additionalProperties": false,
       "required": ["index", "code", "name", "kind", "platforms"],
@@ -38,7 +40,7 @@
         "code": { "$ref": "common.schema.json#/$defs/testCode" },
         "name": { "type": "string", "minLength": 2, "maxLength": 60 },
         "description": { "type": "string", "maxLength": 300 },
-        "kind": { "description": "A = automático, S = semiautomático (mede + confirma), M = manual.", "enum": ["A", "S", "M"] },
+        "kind": { "x-enum-names": ["automatic", "semiAutomatic", "manual"], "description": "A = automático, S = semiautomático (mede + confirma), M = manual.", "enum": ["A", "S", "M"] },
         "platforms": {
           "type": "array",
           "minItems": 1,
@@ -59,6 +61,7 @@
       }
     },
     "profile": {
+      "x-type-name": "CatalogProfile",
       "type": "object",
       "additionalProperties": false,
       "required": ["code", "name", "deviceCategory", "platform", "items"],
@@ -72,6 +75,7 @@
           "minItems": 1,
           "maxItems": 64,
           "items": {
+            "x-type-name": "CatalogProfileItem",
             "type": "object",
             "additionalProperties": false,
             "required": ["code", "required", "order"],

@@ -171,6 +171,7 @@
           "type": "array",
           "maxItems": 40,
           "items": {
+            "x-type-name": "WoDocumentPart",
             "type": "object",
             "additionalProperties": false,
             "required": [
@@ -261,6 +262,7 @@
           "type": "array",
           "maxItems": 64,
           "items": {
+            "x-type-name": "WoDocumentDiagnosticRow",
             "type": "object",
             "additionalProperties": false,
             "required": [
@@ -272,6 +274,7 @@
                 "maxLength": 60
               },
               "pre": {
+                "x-type-name": "DiagnosticOutcome",
                 "enum": [
                   "passed",
                   "failed",
@@ -280,6 +283,7 @@
                 ]
               },
               "post": {
+                "x-type-name": "DiagnosticOutcome",
                 "enum": [
                   "passed",
                   "failed",
