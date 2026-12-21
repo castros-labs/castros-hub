@@ -52,4 +52,4 @@ Talk to the owner in **European Portuguese (PT-PT)**. Code, comments, commit mes
 | Web app | `npm install` · `npm run dev` (http://localhost:5173, uses the emulators when there is no `.env`) · `npm run build` · `npm run lint` · `npm run bundle:check` (after build, RNF-05) |
 | Firebase emulators | `npm run emulators` (Auth + Firestore, project `demo-castros`; needs Java 21+, `firebase-tools` is a devDependency) |
 | Admin scripts (owner's PC only, [runbooks](docs/06-operations/runbooks.md)) | `node scripts/admin/set-owner-claim.ts --emulator --email <e>` · `node scripts/admin/revoke-sessions.ts --emulator` (`--project <id>` with a temporary key for real projects) |
-| Dart packages | in `packages/<name>`: `dart pub get` · `dart analyze --fatal-infos` · `dart format --set-exit-if-changed .` |
+| Dart packages | `packages/castros_contracts`: `dart pub get` · `dart analyze --fatal-infos` · `dart format --set-exit-if-changed .` · `packages/castros_core` (Flutter): `flutter pub get` · `flutter analyze --fatal-infos` · `dart format --set-exit-if-changed .` · Flutter is at `C:\Users\Thinkpad\dev\flutter\bin` |

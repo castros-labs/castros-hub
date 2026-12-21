@@ -43,7 +43,7 @@ Decided on 2026-12-21.
 - GitHub org `castros-labs`, repos, rulesets, environments, Dependabot, CodeQL, secret scanning ([environments checklist](06-operations/environments.md#prerequisites-r0-checklist))
 - Firebase `castros-labs-dev` / `castros-labs-prod`, rules + indexes from this repo (the rules test suite and the CSP validation run in the final test)
 - Contracts pipeline: JSON Schema → TS + Zod and Dart models, CI diff check (RNF-25)
-- Shared Dart packages in `castros-hub/packages` ([ADR-0011](adr/0011-shared-dart-packages.md)): `castros_contracts` (generated models, `Money`, CT1 codec; used by finance, tech and test) and `castros_core` (Firebase init, sign-in + owner gate, biometric lock, `FLAG_SECURE`, Drive queue, theme; used by finance and tech)
+- Shared Dart packages in `castros-hub/packages` ([ADR-0011](adr/0011-shared-dart-packages.md)): `castros_contracts` (generated models, `Money`, CT1 codec; used by finance, tech and test) and `castros_core` (Firebase init, sign-in + owner gate, biometric lock, `FLAG_SECURE`, theme; used by finance and tech; the Drive uploader and queue join it in R1)
 - Hub shell (RF-HUB-01…10), Flutter app skeleton for finance and tech on top of `castros_core` (flavors, Riverpod, go_router, boundary lint)
 - Admin scripts: `set-owner-claim`, `revoke-sessions`
 
