@@ -9,7 +9,12 @@ abstract final class AppConfig {
   /// Host of the emulators as seen from the device: `10.0.2.2` is the PC from the Android emulator.
   static const String emulatorHost = String.fromEnvironment('EMULATOR_HOST', defaultValue: '10.0.2.2');
 
+  /// Firebase options of the real project (Project settings > Your apps > Android app).
+  /// Ignored with the emulators. Replaces `google-services.json`.
   static const String firebaseProjectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
+  static const String firebaseApiKey = String.fromEnvironment('FIREBASE_API_KEY');
+  static const String firebaseAppId = String.fromEnvironment('FIREBASE_APP_ID');
+  static const String firebaseMessagingSenderId = String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID');
 
   /// Web OAuth client of the Firebase project, needed by Google sign-in on Android.
   static const String googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
