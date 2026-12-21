@@ -1,0 +1,35 @@
+name: castros_core
+description: >-
+  Shared Flutter code for castros-finance and castros-tech (ADR-0011): Firebase init,
+  Google sign-in with the owner claim gate, biometric lock, FLAG_SECURE, theme and pt-PT base.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  castros_contracts:
+    path: ../castros_contracts
+  cloud_firestore: 7.3.0
+  firebase_auth: 7.2.0
+  firebase_core: 5.3.0
+  flutter_riverpod: 3.5.0
+  google_sign_in: 7.2.0
+  local_auth: 3.0.4
+  local_auth_android: 2.4.0
+  material_ui: 1.14.0
+  shared_preferences: 2.5.6
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: pt.castroslabs.core
+        pluginClass: CastrosCorePlugin
