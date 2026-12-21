@@ -36,6 +36,10 @@
       ]
     },
     "direction": {
+      "x-enum-names": [
+        "moneyIn",
+        "moneyOut"
+      ],
       "enum": [
         "in",
         "out"

@@ -1,0 +1,3 @@
+# Generated contracts code is compared byte for byte in CI (RNF-25): keep LF on every OS.
+src/contracts/** text eol=lf
+packages/castros_contracts/lib/src/generated/** text eol=lf
