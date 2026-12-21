@@ -1,26 +1,28 @@
 # Runbooks
 
-> Short, repeatable procedures. Admin SDK scripts live in `scripts/admin/` (added in R0) and **only run on the owner's PC**.
+> Short, repeatable procedures. Admin SDK scripts live in `scripts/admin/` and **only run on the owner's PC**. They are TypeScript run directly by Node (`node scripts/admin/<script>.ts`, Node ≥ 24, no `tsx`). They refuse to run in CI, without `GOOGLE_APPLICATION_CREDENTIALS`, or against a project other than `castros-labs-dev` / `castros-labs-prod`.
+>
+> **Rehearse on the emulators first:** `npm run emulators`, then add `--emulator` instead of `--project` (no key needed; it uses the `demo-castros` project).
 
 ## RB-01 — Grant the owner claim (one-time)
 
 1. In the Google Cloud console of the target project, create a temporary service-account key with the role *Firebase Authentication Admin*, and download it to an encrypted folder.
-2. Set `GOOGLE_APPLICATION_CREDENTIALS=<path>` and run `npx tsx scripts/admin/set-owner-claim.ts --project castros-labs-prod --email <owner@gmail.com>`.
-3. The script sets `{owner: true}` and writes the audit entry `ownerClaim`.
+2. Set `GOOGLE_APPLICATION_CREDENTIALS=<path>` and run `node scripts/admin/set-owner-claim.ts --project castros-labs-prod --email <owner@gmail.com>`.
+3. The script checks that the account signs in with Google, sets `{owner: true}` and writes the audit entry `ownerClaim`. Running it again changes nothing.
 4. **Delete the key** in the console and on disk.
 5. In the Hub, sign out and back in, then confirm access.
 
 ## RB-02 — Create or recreate the bot user
 
 1. Firebase console → Authentication → add user `bot+<env>@<owner-domain-or-gmail-alias>` with a 64-char random password.
-2. Run `set-owner-claim.ts --bot --email …` (sets `{role: "bot"}`), following the same key procedure as RB-01.
+2. Run `node scripts/admin/set-owner-claim.ts --bot --project … --email …` (sets `{role: "bot"}`; the account must sign in with a password), following the same key procedure as RB-01.
 3. Save `BOT_EMAIL` / `BOT_PASSWORD` in the GitHub environment (`dev` or `production`).
 4. Run `update-quotes` manually and check the rules allow only the expected paths (job log).
 
 ## RB-03 — Revoke all sessions
 
-1. Temporary key as in RB-01 → `npx tsx scripts/admin/revoke-sessions.ts --project castros-labs-prod`.
-2. Within about 1 h, every device must sign in again. Mobile apps wipe their local cache when they detect the revocation.
+1. Temporary key as in RB-01 → `node scripts/admin/revoke-sessions.ts --project castros-labs-prod` (every account with the owner claim; `--email` for one). It writes the audit entry `securitySetting`.
+2. Within about 1 h, every device must sign in again (the Hub checks the token when the tab comes back to the foreground, so usually sooner). Mobile apps wipe their local cache when they detect the revocation.
 3. Change the Google account password and review Google's security page (devices, third-party access).
 4. Delete the key.
 
@@ -37,7 +39,7 @@
 1. Hub → Settings → "Backup agora" (production).
 2. Hub → "Verificar backup" on that file. The counts must match.
 3. Check that `castros-labs-dev` is empty (or reset it with `firebase firestore:delete --all-collections --project dev`).
-4. `npx tsx scripts/admin/restore-backup.ts --file <file> --project castros-labs-dev` (temporary dev key).
+4. `node scripts/admin/restore-backup.ts --file <file> --project castros-labs-dev` (temporary dev key).
 5. Open the Hub pointed at dev. Spot-check: account balances, the latest 5 transactions, one WO with diagnostics, the latest catalog version.
 6. Record the date and duration in `docs/06-operations/restore-log.md`. The target is under 4 h (RNF-30).
 

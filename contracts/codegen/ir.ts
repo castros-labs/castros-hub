@@ -153,7 +153,7 @@ class Reader {
     if (!v.every((x) => typeof x === 'string')) {
       throw new SchemaError(this.path, `"${k}" must be an array of strings`);
     }
-    return v as string[];
+    return v;
   }
 
   obj(k: string): JsonObject | undefined {
@@ -282,7 +282,7 @@ class Builder {
       throw new SchemaError(path, '"type" must be a string or an array of strings');
     }
     const nullable = types.includes('null');
-    const rest = types.filter((x) => x !== 'null') as string[];
+    const rest = types.filter((x): x is string => typeof x === 'string' && x !== 'null');
     let n: Node;
     if (rest.length === 1) {
       n = this.typed(rest[0] ?? '', r, file, name, module);
@@ -366,9 +366,9 @@ class Builder {
       if (xNames.length !== values.length || !xNames.every((x) => typeof x === 'string')) {
         throw new SchemaError(r.path, 'x-enum-names must have one string per enum value');
       }
-      valueNames = xNames as string[];
+      valueNames = xNames;
     } else if (strings) {
-      valueNames = values as string[];
+      valueNames = values;
     } else {
       throw new SchemaError(r.path, 'integer enums need x-enum-names');
     }

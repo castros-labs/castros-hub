@@ -1,0 +1,31 @@
+import { Link, Outlet, useRouterState } from '@tanstack/react-router';
+import { moduleOf } from './modules.ts';
+import { ModuleSwitcher } from './ModuleSwitcher.tsx';
+import { SyncIndicator } from './SyncIndicator.tsx';
+import { UserMenu } from './UserMenu.tsx';
+
+/** App shell: module switcher on top (bottom bar on narrow screens), menu, and the module page. */
+export function Layout() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const module = moduleOf(pathname);
+  return (
+    <div data-module={module?.id} className="flex min-h-dvh flex-col">
+      <header className="bg-background/95 sticky top-0 z-40 border-b backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
+          <Link to="/" className="text-module font-semibold tracking-tight whitespace-nowrap">
+            Castro&apos;s Hub
+          </Link>
+          <ModuleSwitcher className="hidden h-full sm:block" />
+          <div className="ml-auto flex items-center gap-2">
+            <SyncIndicator />
+            <UserMenu />
+          </div>
+        </div>
+      </header>
+      <main className="flex-1 pb-16 sm:pb-0">
+        <Outlet />
+      </main>
+      <ModuleSwitcher className="bg-background fixed inset-x-0 bottom-0 z-40 h-14 border-t pb-[env(safe-area-inset-bottom)] sm:hidden" />
+    </div>
+  );
+}

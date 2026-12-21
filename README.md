@@ -63,11 +63,31 @@ castros-hub/
 ├── .env.example            # variable names only, never values
 ├── docs/                   # global documentation (start at docs/README.md)
 ├── contracts/              # JSON Schema shared by every app + valid examples
-├── packages/               # shared Dart packages castros_contracts + castros_core (ADR-0011), from R0
-└── firebase/               # firebase.json, .firebaserc, firestore.rules, firestore.indexes.json
+├── packages/               # shared Dart packages castros_contracts + castros_core (ADR-0011)
+├── firebase/               # firebase.json, .firebaserc, firestore.rules, firestore.indexes.json
+├── src/                    # the Hub (React + Vite + TypeScript PWA)
+└── scripts/                # admin scripts (owner's PC only) and CI checks
 ```
 
-The application code (`src/`, `check/`, `.github/workflows/`) arrives in release **R0**. See the [roadmap](docs/07-roadmap.md) (release order only, no deadlines).
+The public `/check` site arrives later. See the [roadmap](docs/07-roadmap.md) (release order only, no deadlines).
+
+## Running locally
+
+Node (version in `.nvmrc`) and Java 21+ for the emulators.
+
+```sh
+npm install
+npm run emulators          # terminal 1: Auth + Firestore emulators (project demo-castros)
+npm run dev                # terminal 2: http://localhost:5173
+```
+
+Sign in with a fake Google account in the emulator popup, then give it the owner claim and sign in again:
+
+```sh
+node scripts/admin/set-owner-claim.ts --emulator --email <that e-mail>
+```
+
+Checks: `npm run lint`, `npm run typecheck`, `npm run build`, `npm run bundle:check`, `npm run contracts:check`.
 
 ## Documentation
 

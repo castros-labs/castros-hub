@@ -7,15 +7,49 @@
     "node": ">=26"
   },
   "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.sw.json",
+    "bundle:check": "node scripts/check-bundle.ts",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-castros --config firebase/firebase.json",
     "contracts:gen": "node contracts/codegen/main.ts",
-    "contracts:check": "node contracts/codegen/main.ts --check",
-    "typecheck": "tsc --noEmit"
+    "contracts:check": "node contracts/codegen/main.ts --check"
   },
   "dependencies": {
+    "@tanstack/react-router": "1.171.0",
+    "clsx": "2.1.1",
+    "firebase": "13.5.1",
+    "lucide-react": "1.94.0",
+    "radix-ui": "1.9.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@tailwindcss/vite": "4.3.5",
     "@types/node": "26.6.12",
-    "typescript": "7.1.2"
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-boundaries": "7.4.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "firebase-admin": "14.7.0",
+    "firebase-tools": "15.40.0",
+    "globals": "17.15.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.5",
+    "vite-plugin-pwa": "2.0.0",
+    "workbox-build": "7.4.1",
+    "workbox-core": "7.4.1",
+    "workbox-precaching": "7.4.1",
+    "workbox-routing": "7.4.1",
+    "workbox-window": "7.4.1"
   }
 }
