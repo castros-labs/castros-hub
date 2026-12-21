@@ -23,8 +23,8 @@ abstract final class CastrosFirebase {
         ),
       );
     } else {
-      // Real projects: android/app/google-services.json (added with the Firebase setup).
-      await Firebase.initializeApp();
+      // Real projects: options from the dart-defines, so no google-services.json is needed.
+      await Firebase.initializeApp(options: _realProjectOptions());
     }
 
     final firestore = FirebaseFirestore.instance;
@@ -33,6 +33,31 @@ abstract final class CastrosFirebase {
       await FirebaseAuth.instance.useAuthEmulator(AppConfig.emulatorHost, 9099);
       firestore.useFirestoreEmulator(AppConfig.emulatorHost, 8080);
     }
+  }
+
+  static FirebaseOptions _realProjectOptions() {
+    const values = {
+      'FIREBASE_API_KEY': AppConfig.firebaseApiKey,
+      'FIREBASE_APP_ID': AppConfig.firebaseAppId,
+      'FIREBASE_MESSAGING_SENDER_ID': AppConfig.firebaseMessagingSenderId,
+      'FIREBASE_PROJECT_ID': AppConfig.firebaseProjectId,
+    };
+    final missing = [
+      for (final entry in values.entries)
+        if (entry.value.isEmpty) entry.key,
+    ];
+    if (missing.isNotEmpty) {
+      throw StateError(
+        'castros_core: missing Firebase dart-defines ${missing.join(', ')}. '
+        'Fill them in env/<flavor>.json (see dart-defines.example.json) or set USE_EMULATORS=true.',
+      );
+    }
+    return const FirebaseOptions(
+      apiKey: AppConfig.firebaseApiKey,
+      appId: AppConfig.firebaseAppId,
+      messagingSenderId: AppConfig.firebaseMessagingSenderId,
+      projectId: AppConfig.firebaseProjectId,
+    );
   }
 
   /// Wipes the local Firestore cache (sign-out and revocation). Pending writes are lost.

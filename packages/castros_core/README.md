@@ -19,14 +19,37 @@ The Drive uploader and its queue arrive with the first R1 slice that needs them.
 
 ```yaml
 dependencies:
+  castros_contracts:
+    git:
+      url: https://github.com/castros-labs/castros-hub.git
+      path: packages/castros_contracts
+      ref: <full SHA of core-v0.2.0^{commit}> # pub matches git deps only by the exact ref
   castros_core:
     git:
       url: https://github.com/castros-labs/castros-hub.git
       path: packages/castros_core
-      ref: core-v0.1.0
+      ref: core-v0.2.0
 ```
 
 For local work, a git-ignored `pubspec_overrides.yaml` in the app points to `../castros-hub/packages/castros_core` (and `castros_contracts`).
+
+## Configuration
+
+Build-time values come from `--dart-define-from-file=env/<flavor>.json` (git-ignored; keys in each app's `dart-defines.example.json`). No `google-services.json` is needed: `CastrosFirebase.init` builds the `FirebaseOptions` from these values.
+
+| Key | What it is |
+|---|---|
+| `USE_EMULATORS` | `true`: use the Emulator Suite (project `demo-castros`) and ignore the `FIREBASE_*` keys |
+| `EMULATOR_HOST` | Emulator host as seen from the device (default `10.0.2.2`, the PC from the Android emulator) |
+| `FIREBASE_PROJECT_ID` | Project ID (`castros-labs-dev`, `castros-labs-prod`) |
+| `FIREBASE_API_KEY` | Web API key of the project |
+| `FIREBASE_APP_ID` | Android app ID (`1:…:android:…`) of the flavor |
+| `FIREBASE_MESSAGING_SENDER_ID` | Project number |
+| `GOOGLE_SERVER_CLIENT_ID` | Web OAuth client, for Google sign-in on Android |
+
+The four `FIREBASE_*` values are in the Firebase console, Project settings > Your apps > the Android app. With `USE_EMULATORS=false`, `init` throws a `StateError` naming any that is empty.
+
+## Android
 
 The app's `MainActivity` must extend `FlutterFragmentActivity` (`local_auth`).
 
