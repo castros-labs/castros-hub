@@ -30,6 +30,8 @@ For local work, a git-ignored `pubspec_overrides.yaml` in the app points to `../
 
 The app's `MainActivity` must extend `FlutterFragmentActivity` (`local_auth`).
 
+The Firebase emulators speak plain HTTP, which Android blocks. The app's `dev` flavor adds a `network_security_config` that allows cleartext to `10.0.2.2` and `localhost` only; `prod` stays HTTPS-only. The package cannot ship this itself, because a plugin's manifest merges into every flavor.
+
 ## Checks
 
 ```sh

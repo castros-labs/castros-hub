@@ -177,7 +177,13 @@ class OwnerSession extends Notifier<SessionState> {
     }
   }
 
-  static String _messageFor(FirebaseAuthException error) => switch (error.code) {
+  static String _messageFor(FirebaseAuthException error) {
+    // The code only: never the e-mail or any other account data.
+    debugPrint('castros_core: sign-in failed (${error.code})');
+    return _messageForCode(error.code);
+  }
+
+  static String _messageForCode(String code) => switch (code) {
     'network-request-failed' => CoreStrings.signInOffline,
     _ => CoreStrings.signInFailed,
   };
