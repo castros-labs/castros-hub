@@ -51,6 +51,8 @@ export async function clearLocalData(between?: () => Promise<void>): Promise<voi
   for (let attempt = 1; ; attempt += 1) {
     try {
       await clearIndexedDbPersistence(instance);
+      // The multi-tab manager also keeps small markers in localStorage (mutation state, with the uid).
+      for (const key of Object.keys(localStorage)) if (key.startsWith('firestore_')) localStorage.removeItem(key);
       return;
     } catch (error) {
       // failed-precondition while another tab still holds the database.
