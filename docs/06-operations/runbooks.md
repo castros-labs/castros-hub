@@ -71,3 +71,12 @@ GitHub disables cron workflows in public repositories after 60 days without repo
 3. Look for a runaway listener or loop (Hub debug panel, Crashlytics). Hotfix and deploy.
 4. The service recovers at the daily reset. Pending offline writes sync automatically.
 5. **Do not** link billing to "fix" it (RNF-01).
+
+## RB-10 — Deploy Firestore rules and indexes
+
+CI never deploys rules or indexes: its service account only has *Firebase Hosting Admin* ([ADR-0006](../adr/0006-least-privilege-automation.md)). The owner deploys them from the PC, signed in with `npx firebase login`.
+
+1. Start from a clean checkout of `main` (`git worktree add ../castros-hub-deploy origin/main`), so no uncommitted rules go out.
+2. `npm ci`, then `npx firebase deploy --only firestore:rules,firestore:indexes --project dev --config firebase/firebase.json`.
+3. Check the Hub against `castros-labs-dev` (owner signs in, another account gets "Sem acesso").
+4. Repeat with `--project prod`, then remove the worktree.
