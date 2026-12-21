@@ -48,7 +48,9 @@ Fill in the real commands as R0 creates them.
 
 | What | Command |
 |---|---|
-| Validate contracts, examples and vectors | `python -I contracts/tools/validate.py` |
+| Validate contracts, examples and vectors | `pip install -r contracts/tools/requirements.txt` (in a venv) · `python -I contracts/tools/validate.py` |
+| Generate TS + Zod and Dart models from the schemas ([ADR-0013](docs/adr/0013-contract-code-generation.md)) | `npm run contracts:gen` · check only: `npm run contracts:check` (needs `dart` on the PATH, or `DART=<path>`) |
+| Typecheck | `npm run typecheck` |
 | Web app | `npm install` · `npm run dev` · `npm run build` · `npm run lint` |
 | Firebase emulators | `firebase emulators:start` (config in `firebase/`) |
-| Dart packages | `dart pub get` · `dart analyze` (codegen command decided in R0) |
+| Dart packages | in `packages/<name>`: `dart pub get` · `dart analyze --fatal-infos` · `dart format --set-exit-if-changed .` |

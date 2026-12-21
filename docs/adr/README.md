@@ -15,6 +15,7 @@ Format: [MADR](https://adr.github.io/madr/) (lightweight). An ADR is never edite
 | [0009](0009-device-passcode-encryption.md) | Client device unlock codes: client-side envelope encryption | Superseded by 0010 | 2026-12-01 |
 | [0010](0010-device-unlock-code-hobby-scope.md) | Client device unlock codes kept on the device record (hobby scope) | Accepted | 2026-12-01 |
 | [0011](0011-shared-dart-packages.md) | Shared Dart packages (`castros_contracts`, `castros_core`) for the Flutter apps | Accepted | 2026-12-21 |
+| [0013](0013-contract-code-generation.md) | Contract code generation with an in-repo generator (Zod + plain Dart) | Accepted | 2026-12-21 |
 
 ## Template
 
