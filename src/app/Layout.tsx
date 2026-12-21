@@ -1,6 +1,7 @@
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { moduleOf } from './modules.ts';
 import { ModuleSwitcher } from './ModuleSwitcher.tsx';
+import { SyncIndicator } from './SyncIndicator.tsx';
 import { UserMenu } from './UserMenu.tsx';
 
 /** App shell: module switcher on top (bottom bar on narrow screens), menu, and the module page. */
@@ -16,6 +17,7 @@ export function Layout() {
           </Link>
           <ModuleSwitcher className="hidden h-full sm:block" />
           <div className="ml-auto flex items-center gap-2">
+            <SyncIndicator />
             <UserMenu />
           </div>
         </div>

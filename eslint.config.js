@@ -15,7 +15,7 @@ export default tseslint.config(
   {
     languageOptions: {
       parserOptions: {
-        project: ['./tsconfig.json', './tsconfig.app.json'],
+        project: ['./tsconfig.json', './tsconfig.app.json', './tsconfig.sw.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -45,7 +45,12 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
+    files: ['src/sw/**/*.ts'],
+    languageOptions: { globals: globals.serviceworker },
+  },
+  {
     files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/sw/**'],
     languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': reactHooks, boundaries },
     settings: {
