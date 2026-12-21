@@ -1,5 +1,5 @@
 # CI for castros-hub (docs/06-operations/ci-cd.md). Actions are pinned by commit SHA.
-# For now only the `contracts` job (RNF-25); lint, typecheck, build and tests arrive with the Hub shell.
+# Jobs: `contracts` (RNF-25) and `hub` (lint with module boundaries RNF-24, typecheck, build, initial bundle RNF-05).
 name: ci
 
 on:
@@ -56,3 +56,31 @@ jobs:
           dart pub get
           dart analyze --fatal-infos
           dart format --set-exit-if-changed .
+
+  hub:
+    name: hub
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint (includes module boundaries)
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Initial bundle under 300 KB gzip
+        run: npm run bundle:check
