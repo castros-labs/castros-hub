@@ -1,0 +1,38 @@
+import { AlertDialog as Primitive } from 'radix-ui';
+import type { ReactNode } from 'react';
+import { Button } from './button.tsx';
+
+type Props = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description: ReactNode;
+  confirmLabel: string;
+  onConfirm: () => void;
+  destructive?: boolean;
+};
+
+/** Confirmation dialog (Radix AlertDialog): focus trapped, Escape cancels. */
+export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, onConfirm, destructive }: Props) {
+  return (
+    <Primitive.Root open={open} onOpenChange={onOpenChange}>
+      <Primitive.Portal>
+        <Primitive.Overlay className="fixed inset-0 z-50 bg-black/50" />
+        <Primitive.Content className="bg-background fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-lg border p-6 shadow-lg">
+          <Primitive.Title className="text-lg font-semibold">{title}</Primitive.Title>
+          <Primitive.Description className="text-muted-foreground text-sm">{description}</Primitive.Description>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Primitive.Cancel asChild>
+              <Button variant="outline">Cancelar</Button>
+            </Primitive.Cancel>
+            <Primitive.Action asChild>
+              <Button variant={destructive ? 'destructive' : 'default'} onClick={onConfirm}>
+                {confirmLabel}
+              </Button>
+            </Primitive.Action>
+          </div>
+        </Primitive.Content>
+      </Primitive.Portal>
+    </Primitive.Root>
+  );
+}

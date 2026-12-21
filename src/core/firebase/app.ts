@@ -51,3 +51,7 @@ export function getDb(): Firestore {
   }
   return db;
 }
+
+export function isDbStarted(): boolean {
+  return db !== undefined;
+}
