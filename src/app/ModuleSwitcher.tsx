@@ -1,4 +1,4 @@
-import { Link, useRouterState } from '@tanstack/react-router';
+import { defaultParseSearch, Link, useRouterState } from '@tanstack/react-router';
 import { cn } from '../components/cn.ts';
 import { lastRouteOf, moduleOf, MODULES } from './modules.ts';
 
@@ -11,10 +11,13 @@ export function ModuleSwitcher({ className }: { className?: string }) {
       <ul className="flex h-full items-stretch">
         {MODULES.map((m) => {
           const active = m.id === current;
+          // Link takes the path and the search apart: a "?…" inside `to` would be dropped.
+          const [path = m.path, query] = lastRouteOf(m).split('?', 2);
           return (
             <li key={m.id} data-module={m.id} className="flex flex-1">
               <Link
-                to={lastRouteOf(m)}
+                to={path}
+                search={query ? defaultParseSearch(`?${query}`) : {}}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'flex flex-1 items-center justify-center border-b-2 px-4 text-sm font-medium transition-colors',

@@ -34,7 +34,7 @@ export function rememberRoute(pathname: string, search: string): void {
 
 export function lastRouteOf(module: HubModule): string {
   const route = lastRoutes()[module.id];
-  return route && moduleOf(route)?.id === module.id ? route : module.path;
+  return route && moduleOf(route.split('?')[0] ?? '')?.id === module.id ? route : module.path;
 }
 
 /** Where "/" goes: the last module used on this device, at its last route. */
