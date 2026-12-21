@@ -1,0 +1,40 @@
+# Dependency updates (docs/06-operations/ci-cd.md). Weekly, grouped, so the owner reviews one PR per ecosystem.
+# Security updates are separate and immediate (repository setting).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: pub
+    directories:
+      - /packages/castros_contracts
+      - /packages/castros_core
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      pub-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore
+      include: scope
