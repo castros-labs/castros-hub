@@ -1,5 +1,6 @@
 # CI for castros-hub (docs/06-operations/ci-cd.md). Actions are pinned by commit SHA.
-# Jobs: `contracts` (RNF-25) and `hub` (lint with module boundaries RNF-24, typecheck, build, initial bundle RNF-05).
+# Jobs: `contracts` (RNF-25), `hub` (lint with module boundaries RNF-24, typecheck, build, initial bundle RNF-05)
+# and `core` (analyze and format the castros_core Flutter package, ADR-0011).
 name: ci
 
 on:
@@ -84,3 +85,24 @@ jobs:
 
       - name: Initial bundle under 300 KB gzip
         run: npm run bundle:check
+
+  core:
+    name: core
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+
+      - name: Analyze castros_core
+        working-directory: packages/castros_core
+        run: |
+          flutter pub get
+          flutter analyze --fatal-infos
+          dart format --set-exit-if-changed .
