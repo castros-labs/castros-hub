@@ -1,6 +1,6 @@
 # 07 — Roadmap
 
-> A personal project with **no deadlines**: work happens whenever there is time. The releases below only set an **order of scope**, from MVP to the complete version. Each release is usable on its own. There are no dates or effort estimates.
+> A personal project with **no deadlines**: work happens whenever there is time. The releases below only set an **order of scope**, from MVP to the complete version. There are no dates or effort estimates.
 
 ## Release order
 
@@ -12,27 +12,39 @@ flowchart LR
   R3 --> R4["R4 · Património"]
   R4 --> R5["R5 · Completo"]
   R5 --> R6["R6 · Opcional"]
-  R6 -.-> F["Ideias futuras<br/>(agentes de IA)"]
+  R6 --> T["Grande teste final"]
+  T -.-> F["Ideias futuras<br/>(agentes de IA)"]
 ```
 
 | Release | Goal | Usable when |
 |---|---|---|
-| **R0 — Fundação** | Org, CI, Firebase dev/prod, rules + tests (first task: validate `firestore.rules` and the CSP in the Emulator Suite), Hub shell with auth and idle lock | The owner logs in on the Hub and on an empty Flutter app. Rules tests are green |
+| **R0 — Fundação** | Org, CI, Firebase dev/prod, rules, contracts pipeline, shared Dart packages, Hub shell with auth and idle lock | The owner logs in on the Hub and on an empty Flutter app |
 | **R1 — Finance MVP** | Replace the finance spreadsheet for day-to-day use | A full month is recorded only in the app and closes with the same figures as the spreadsheet |
 | **R2 — Tech MVP** | Replace the repairs spreadsheet | Real repairs run end-to-end: intake → quote with margins → payment → bridge confirmed in Finance → summary PDF in Drive |
 | **R3 — Test MVP** | Android diagnostics + QR into WOs | A phone is tested before and after a repair, offline, and the comparison appears in the WO and the PDF |
 | **R4 — Património** | Investments, quotes, CA, PPR, Desafio, Calculadora, warranties, vehicles, alerts | Net worth tracked monthly against the annual goal |
 | **R5 — Completo** | `/check` web, stock, full dashboards, GDPR, encrypted automatic backups, Web Push, iOS PWA polish | Everything in the specification is available |
 | **R6 — Opcional** | SideStore iOS build, post-MVP tests (GPS, SIM, magnetometer, barometer), per-category budgets | — |
+| **T — Grande teste final** | Test everything at once: shared vectors, Gherkin scenarios, rules tests in the Emulator Suite (RNF-12), CSP, PDF snapshots, end-to-end flows, domain coverage (RNF-23) | Everything passes and every "Usable when" above is checked. Only then does real data enter |
+
+## Development approach
+
+Decided on 2026-12-21.
+
+- The releases are built **in order, as fast as possible**, one slice (a few RFs) per Claude Code session: plan mode → implement until it builds and opens → commit + PR reviewed by the owner → clear the context.
+- **No automated tests during the slices.** Code must build and pass the analyzers (`flutter analyze`, `tsc`, lint). All tests, the ones the NFRs require included, are written and run in the **Grande teste final** after R6.
+- The "Usable when" column becomes the acceptance checklist of the final test.
+- **No real data** (personal finances, clients, devices) in any environment until the final test passes. Development uses the seed data from the docs.
 
 ## Scope per release
 
 ### R0 — Fundação
 
 - GitHub org `castros-labs`, repos, rulesets, environments, Dependabot, CodeQL, secret scanning ([environments checklist](06-operations/environments.md#prerequisites-r0-checklist))
-- Firebase `castros-labs-dev` / `castros-labs-prod`, rules + indexes from this repo, **rules test suite in the Emulator Suite** (RNF-12) and CSP validation
-- Contracts pipeline: JSON Schema → TS + Zod and Dart models, CI diff check (RNF-25), shared test vectors wired into both test suites
-- Hub shell (RF-HUB-01…10), Flutter template shared by finance and tech (flavors, Riverpod, go_router, FlutterFire, biometric lock, `FLAG_SECURE`, boundary lint)
+- Firebase `castros-labs-dev` / `castros-labs-prod`, rules + indexes from this repo (the rules test suite and the CSP validation run in the final test)
+- Contracts pipeline: JSON Schema → TS + Zod and Dart models, CI diff check (RNF-25)
+- Shared Dart packages in `castros-hub/packages` ([ADR-0011](adr/0011-shared-dart-packages.md)): `castros_contracts` (generated models, `Money`, CT1 codec; used by finance, tech and test) and `castros_core` (Firebase init, sign-in + owner gate, biometric lock, `FLAG_SECURE`, Drive queue, theme; used by finance and tech)
+- Hub shell (RF-HUB-01…10), Flutter app skeleton for finance and tech on top of `castros_core` (flavors, Riverpod, go_router, boundary lint)
 - Admin scripts: `set-owner-claim`, `revoke-sessions`
 
 ### R1 — Finance MVP
@@ -70,6 +82,11 @@ flowchart LR
 ### R6 — Opcional
 
 - SideStore build, post-MVP tests, per-category budgets
+
+### T — Grande teste final
+
+- Shared vectors wired into the Dart and TypeScript suites; Gherkin scenarios of every repo; rules tests (allow and deny) in the Emulator Suite; CSP; PDF golden snapshots; Playwright smoke tests on the Hub; integration tests of the APK on an emulator
+- Fix what fails, then start using the apps with real data
 
 ## Future ideas — AI agents (exploration)
 
