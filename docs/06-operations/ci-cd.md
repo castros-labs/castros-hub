@@ -15,7 +15,7 @@ flowchart LR
     B --> E[e2e smoke<br/>Playwright + axe<br/>Hub only]
   end
   subgraph Main["merge to main"]
-    D1[deploy dev<br/>rules, indexes, hosting] --> D2{approval<br/>production}
+    D1[deploy dev<br/>hosting] --> D2{approval<br/>production}
     D2 --> D3[deploy prod]
   end
   subgraph Tag["tag vX.Y.Z"]
@@ -31,7 +31,7 @@ flowchart LR
 |---|---|---|---|
 | castros-hub | `ci.yml` | PR, push | lint (ESLint + boundaries), typecheck, unit tests (Vitest), rules tests (emulator), contracts check, build hub + check, bundle size budget, Lighthouse CI |
 | castros-hub | `e2e.yml` | PR | Emulator Suite + Playwright smoke (login/lock, create transaction, create WO, import QR) + axe |
-| castros-hub | `deploy.yml` | push to `main` | Deploy dev (rules, indexes, hosting `hub`) → approval → deploy prod |
+| castros-hub | `deploy.yml` | push to `main` | Deploy dev (hosting `hub`) → approval → deploy prod. Rules and indexes are deployed by the owner ([RB-10](runbooks.md#rb-10--deploy-firestore-rules-and-indexes)), because the CI service account only has *Firebase Hosting Admin* ([ADR-0006](../adr/0006-least-privilege-automation.md)) |
 | castros-hub | `publish-catalog.yml` | cron `17 * * * *` + dispatch | Bot reads published versions → build `check` site + APK → deploy `hosting:check` if the hash changed |
 | castros-hub | `update-quotes.yml` | cron `45 17 * * 1-5` + dispatch | Bot reads `activeTickers` → Yahoo / fallback → write quotes |
 | castros-hub | `daily-push.yml` | cron `0 8 * * *` + dispatch | Bot reads schedule + subscriptions → generic Web Push |
@@ -45,7 +45,8 @@ flowchart LR
 ## Branching and releases
 
 - **Trunk-based:** short branches `feat/<scope>-<desc>` and `fix/<scope>-<desc>`, squash-merged into `main`. No long-lived `develop` branch.
-- **Rulesets on `main`:** PR required, required status checks (`ci`), linear history, no force-push. Admin bypass is reserved for emergencies.
+- **Rulesets on `main`** (ruleset `main` in each repository): PR required (squash only, no approval count: there is a single maintainer), required status checks, linear history, no force-push or deletion. Required checks: castros-hub `contracts`, `hub`, `core`; castros-finance and castros-tech `ci`. Organization admins can bypass, for emergencies only.
+- **Environments:** `production` in every repository (the owner is the required reviewer; deployments from `main`, and from `v*` tags in the app repositories), plus `dev` in castros-hub. Firebase web config values are environment **variables** (`VITE_*`), not secrets.
 - **Conventional Commits** (checked with `commitlint`), e.g. `feat(finance): round up per payment method`.
 - **SemVer tags** per repo (`v1.4.0`). Release notes are generated from commits. Android `versionCode` = `major*10000 + minor*100 + patch`.
 - **Hub releases** are continuous (each merge deploys). Tags are optional milestones (`hub-v1.0.0` = end of R1).

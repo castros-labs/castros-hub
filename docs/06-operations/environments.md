@@ -27,5 +27,5 @@
 - [ ] Auth providers: Google (owner) + Email/Password (bot only); disable self-service sign-up in the UI
 - [ ] OAuth consent screen: External, **In production**, scope `drive.file`, app name "Castro's Hub"
 - [ ] API key restrictions (HTTP referrers, Android package + SHA-1)
-- [ ] GitHub org `castros-labs`, repos, rulesets on `main` (PR required, status checks, linear history)
-- [ ] GitHub environment `production` with the owner as required reviewer
+- [x] GitHub org `castros-labs`, public repos, rulesets on `main` (PR required, status checks, linear history), Dependabot, CodeQL, secret scanning with push protection
+- [x] GitHub environment `production` with the owner as required reviewer (all repos), `dev` in castros-hub
