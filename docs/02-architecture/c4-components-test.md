@@ -18,7 +18,7 @@ C4Component
     Component(runners, "Test Runners", "Flutter plugins + method channels", "One runner per test code: display, touch, audio, camera, sensors, NFC, BT/Wi-Fi, battery, biometrics, buttons, charging")
     Component(store, "Result Store", "In-memory + temp dir", "Results, measured values, short notes; temp recordings")
     Component(report, "Report Builder", "Dart", "Builds the compact CT1 JSON (indexes from the catalog version)")
-    Component(codec, "QR Codec", "archive (deflate), Base45, CRC32", "Encode, split into parts if > 1200 chars")
+    Component(codec, "QR Codec", "castros_contracts CT1 codec (dart:io deflate, Base45, CRC32)", "Encode, split into parts if > 1200 chars")
     Component(render, "QR Renderer + Summary", "qr_flutter", "Final screen: totals, failures, QR (multi-part carousel)")
     Component(cleanup, "Cleanup & Uninstall", "Android intents", "Deletes temp files; ACTION_DELETE for uninstall")
   }
