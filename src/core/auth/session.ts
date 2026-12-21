@@ -13,7 +13,7 @@ import {
 import { useSyncExternalStore } from 'react';
 import { auth } from '../firebase/app.ts';
 import { followWipes, wipeLocalData } from '../firebase/wipe.ts';
-import { getIdleLockMinutes } from '../settings/settings.ts';
+import { getIdleLockMinutes } from '../settings/idleLock.ts';
 import { clearActivity, isIdle, touchActivity } from './idle.ts';
 
 export type Session =
@@ -42,14 +42,13 @@ export function getSession(): Session {
   return session;
 }
 
+export function subscribeSession(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 export function useSession(): Session {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    getSession,
-  );
+  return useSyncExternalStore(subscribeSession, getSession);
 }
 
 const provider = new GoogleAuthProvider();

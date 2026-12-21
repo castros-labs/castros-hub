@@ -1,7 +1,5 @@
 import { useState, type ReactElement } from 'react';
 import { ConfirmDialog } from '../../components/ui/alert-dialog.tsx';
-import { getDb } from '../firebase/app.ts';
-import { countUnsyncedWrites } from '../firebase/pendingWrites.ts';
 import { signOutOwner } from './session.ts';
 
 const plural = (n: number) => (n === 1 ? '1 alteração' : `${n} alterações`);
@@ -13,7 +11,9 @@ const plural = (n: number) => (n === 1 ? '1 alteração' : `${n} alterações`);
 export function useSignOut(): { request: () => void; dialog: ReactElement } {
   const [pending, setPending] = useState<number | null>(null);
   const request = () => {
-    void countUnsyncedWrites(getDb()).then((count) => (count > 0 ? setPending(count) : signOutOwner()));
+    void import('../firebase/firestore.ts')
+      .then((m) => m.countUnsyncedWrites())
+      .then((count) => (count > 0 ? setPending(count) : signOutOwner()));
   };
   const dialog = (
     <ConfirmDialog

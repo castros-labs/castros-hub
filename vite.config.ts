@@ -7,6 +7,8 @@ export default defineConfig({
   build: {
     outDir: 'dist/hub',
     emptyOutDir: true,
+    // The Firestore SDK alone is ~530 kB minified; it loads after sign-in, outside the initial bundle.
+    chunkSizeWarningLimit: 600,
   },
   server: { port: 5173, strictPort: true },
 });

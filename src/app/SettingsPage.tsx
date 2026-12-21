@@ -1,12 +1,7 @@
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import { Button } from '../components/ui/button.tsx';
-import {
-  getIdleLockMinutes,
-  IDLE_LOCK_MAX,
-  IDLE_LOCK_MIN,
-  saveIdleLockMinutes,
-  subscribeIdleLockMinutes,
-} from '../core/settings/settings.ts';
+import { getIdleLockMinutes, IDLE_LOCK_MAX, IDLE_LOCK_MIN, subscribeIdleLockMinutes } from '../core/settings/idleLock.ts';
+import { saveIdleLockMinutes } from '../core/settings/settings.ts';
 import { setTheme, THEME_LABELS, useTheme, type ThemeChoice } from './theme.ts';
 
 export function SettingsPage() {

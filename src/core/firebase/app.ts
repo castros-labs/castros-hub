@@ -1,20 +1,14 @@
-// Firebase bootstrap. Firestore is created lazily, only after the owner claim is checked (RF-HUB-01).
+// Firebase bootstrap: app and Auth. Firestore lives in ./firestore.ts, a separate chunk loaded only
+// after the owner claim is checked (RF-HUB-01), which keeps it out of the initial bundle (RNF-05).
 import { initializeApp, type FirebaseOptions } from 'firebase/app';
 import { connectAuthEmulator, getAuth } from 'firebase/auth';
-import {
-  connectFirestoreEmulator,
-  initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
-  type Firestore,
-} from 'firebase/firestore';
 
 const env = import.meta.env;
 
 /** Emulator Suite (project `demo-castros`): forced by VITE_USE_EMULATORS, or a dev build without a Firebase config. */
 export const usingEmulators = env.VITE_USE_EMULATORS === 'true' || (env.DEV && !env.VITE_FIREBASE_API_KEY);
 
-const EMULATOR_HOST = '127.0.0.1';
+export const EMULATOR_HOST = '127.0.0.1';
 
 function options(): FirebaseOptions {
   if (usingEmulators) {
@@ -38,20 +32,3 @@ export const firebaseApp = initializeApp(options());
 export const auth = getAuth(firebaseApp);
 auth.languageCode = 'pt';
 if (usingEmulators) connectAuthEmulator(auth, `http://${EMULATOR_HOST}:9099`, { disableWarnings: true });
-
-let db: Firestore | undefined;
-
-/** The Firestore instance, with the persistent multi-tab cache (RF-HUB-09). */
-export function getDb(): Firestore {
-  if (!db) {
-    db = initializeFirestore(firebaseApp, {
-      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-    });
-    if (usingEmulators) connectFirestoreEmulator(db, EMULATOR_HOST, 8080);
-  }
-  return db;
-}
-
-export function isDbStarted(): boolean {
-  return db !== undefined;
-}
