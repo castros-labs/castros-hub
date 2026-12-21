@@ -110,6 +110,13 @@
           "pattern": "^https://(drive|docs)\\.google\\.com/"
         },
         "mimeType": {
+          "x-enum-names": [
+            "jpeg",
+            "png",
+            "pdf",
+            "gzip",
+            "octetStream"
+          ],
           "type": "string",
           "enum": [
             "image/jpeg",
