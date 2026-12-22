@@ -22,7 +22,7 @@
 | T3 | Lost or stolen phone | Device lock + biometrics (finance mandatory, tech optional), `FLAG_SECURE`, remote revocation (RB-03). Data stays in the Android app sandbox |
 | T4 | A browser left unlocked | 30-minute idle lock (RF-HUB-03); "Terminar sessão" wipes the cache |
 | T5 | Secret committed to a public repo | Secret scanning with push protection, `.env` git-ignored, `.env.example` with names only, PR checklist. Firebase web config is public by design |
-| T6 | CI credential leak (or compromised third-party action) | Bot limited by rules to quotes, catalog read and notification markers. Hosting-only service account. Actions pinned by SHA. No `pull_request_target`. Secrets exposed only to the jobs that need them (environment `production` with required reviewer = owner). Rotation runbook RB-04 |
+| T6 | CI credential leak (or compromised third-party action) | Bot limited by rules to quotes, catalog read and notification markers. Hosting-only service account without a key, usable only from `main` in the matching GitHub environment. Actions pinned by SHA. No `pull_request_target`. Secrets exposed only to the jobs that need them (environment `production` with required reviewer = owner). Rotation runbook RB-04 |
 | T7 | Abuse of the public API key (quota exhaustion, spam sign-ups) | API key restricted by HTTP referrer (web) and by package + SHA-1 (Android). No public Firestore reads (the catalog is static on Hosting). Spark never bills; worst case is an outage until the reset |
 | T8 | Malicious QR (crafted payload) | Treated as untrusted input: header regex, CRC32, 4 KB inflate cap, JSON Schema, index bounds, notes as plain text only, never `innerHTML`. Fuzz tests ([RNF-16](01-requirements/non-functional-requirements.md)) |
 | T9 | Forged diagnostic report | Cannot be prevented (an app without auth can't keep a secret). Accepted: the owner scans reports physically at the bench. The mandatory test-session token ties every report to one WO session and reduces mix-ups, not forgery ([ADR-0005](adr/0005-offline-qr-diagnostics-transport.md)) |
@@ -40,7 +40,7 @@
 | Secret | Stored in | Used by | Rotation |
 |---|---|---|---|
 | `BOT_EMAIL` / `BOT_PASSWORD` | GitHub Secrets (environment `production`, plus a separate one for `dev`) | `update-quotes`, `publish-catalog`, `daily-push` | Every 12 months or on suspicion (RB-04) |
-| `FIREBASE_HOSTING_SA_JSON` (role *Firebase Hosting Admin* only) | GitHub Secrets | `publish-catalog`, `deploy-hub` | Every 12 months (RB-04) |
+| Hosting deploys: **no stored secret**. Service account `hosting-deployer` (role *Firebase Hosting Admin* only) through Workload Identity Federation ([ADR-0014](adr/0014-keyless-hosting-deploys.md)) | — | `deploy`, `publish-catalog` | Nothing to rotate |
 | `VAPID_PRIVATE_KEY` | GitHub Secrets | `daily-push` | When compromised (subscriptions must be renewed) |
 | `ANDROID_KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | GitHub Secrets (in `castros-test`, `castros-finance` and `castros-tech`) + offline encrypted backup | Release builds | Never (losing it blocks updates). Backup verified yearly (RB-07) |
 | Admin SDK key (`GOOGLE_APPLICATION_CREDENTIALS`) | Owner's PC, encrypted folder | `set-owner-claim`, `revoke-sessions`, `restore-backup` | Created when needed and **deleted after use**; never in CI |
