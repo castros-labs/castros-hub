@@ -40,13 +40,16 @@ flowchart LR
 | castros-finance / castros-tech | `release.yml` | tag `vX.Y.Z` | Build signed APK (prod flavor) → GitHub Release |
 | castros-test | `ci.yml` | PR, push | As above, plus QR codec vectors and fuzz tests |
 | castros-test | `release.yml` | tag `vX.Y.Z` | Signed APK → GitHub Release (picked up by `publish-catalog` in the hub repo) |
+| castros-site | `ci.yml` | PR, push | Typecheck, lint, build, first-visit size budget, contracts copy check |
+| castros-site | `deploy.yml` | push to `main` (S0); + cron `37 * * * *` + dispatch (S1) | Reads the published version without an account, stops if that version and commit are already online, builds, deploys to the site `castrosfix` with GitHub OIDC ([flow](../04-flows/seq-site-publish.md)) |
+| castros-site | `keepalive.yml` | cron weekly (S1) | Same as in the hub (RB-06); a workflow can only re-enable those of its own repository |
 | all | Dependabot, CodeQL, secret scanning | GitHub-native | — |
 
 ## Branching and releases
 
 - **Trunk-based:** short branches `feat/<scope>-<desc>` and `fix/<scope>-<desc>`, squash-merged into `main`. No long-lived `develop` branch.
 - **Rulesets on `main`** (ruleset `main` in each repository): PR required (squash only, no approval count: there is a single maintainer), required status checks, linear history, no force-push or deletion. Required checks: castros-hub `contracts`, `hub`, `core`; castros-finance and castros-tech `ci`. Organization admins can bypass, for emergencies only.
-- **Environments:** `production` in every repository (the owner is the required reviewer; deployments from `main`, and from `v*` tags in the app repositories), plus `dev` in castros-hub. Firebase web config values are environment **variables** (`VITE_*`), not secrets.
+- **Environments:** `production` in every repository (the owner is the required reviewer; deployments from `main`, and from `v*` tags in the app repositories), plus `dev` in castros-hub. In castros-site, `production` accepts only `main` and has **no reviewer**: the content was already approved with "Publicar site" and the code with the merge, and an approval every hour would stop the publication. Firebase web config values are environment **variables** (`VITE_*`), not secrets.
 - **Conventional Commits** (checked with `commitlint`), e.g. `feat(finance): round up per payment method`.
 - **SemVer tags** per repo (`v1.4.0`). Release notes are generated from commits. Android `versionCode` = `major*10000 + minor*100 + patch`.
 - **Hub releases** are continuous (each merge deploys). Tags are optional milestones (`hub-v1.0.0` = end of R1).

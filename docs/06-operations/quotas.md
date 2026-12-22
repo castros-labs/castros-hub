@@ -18,11 +18,24 @@
 
 **Biggest risk:** a bug that creates a listener loop or recomputes dashboards from raw transactions. Mitigations: dashboards read `summaries/*` and `monthlyStats/*`, listeners are scoped to the visible month, and a reads counter in the Hub's debug panel (dev builds).
 
+## Firebase Spark — public project
+
+Separate quotas ([ADR-0015](../adr/0015-public-site-separate-project.md)): whatever happens here never affects the table above.
+
+| Product | Spark limit | Expected use | What bounds it |
+|---|---|---|---|
+| Firestore writes | 20 000 / day | < 100 / day | 2000 counted visits and 50 requests a day in the rules. **One write per visit**, never per page ([rules of the counter](https://github.com/castros-labs/castros-site/blob/main/docs/04-domain/statistics.md)) |
+| Firestore reads | 50 000 / day | < 500 / day | Pages are static. A tracking lookup is 1 read, a request at most 3 in the rules, the publishing job 24 a day when nothing changed |
+| Firestore storage | 1 GiB | < 50 MB | Photos ≤ 200 KB each |
+| Hosting transfer | 360 MB / day | < 20 MB / day | Home page on a phone ≤ 500 KB with every photo (RF-SITE-38; 236 KB today), so at least 700 first visits a day. Photos load only when they come into view |
+
+**What this does not cover:** rejected requests still cost reads in the rules, and rules cannot limit by IP. A deliberate attack can spend the day's quota. Runbook: RB-13.
+
 ## Other services
 
 | Service | Limit | Use |
 |---|---|---|
-| GitHub Actions (public repos, standard runners) | Free, no minute cap | CI + 4 scheduled jobs |
+| GitHub Actions (public repos, standard runners) | Free, no minute cap | CI + 4 scheduled jobs here, plus the hourly site publication in `castros-site` |
 | Scheduled workflows | Disabled after **60 days without repository activity** (public repos) | `keepalive` job (RB-06) |
 | GitHub Releases | Files up to 2 GB | APKs |
 | Google Drive API | Generous per-user quotas; files count toward the owner's 5 TB plan | Invoices, photos, PDFs, backups |
@@ -31,6 +44,6 @@
 ## Monthly check (5 minutes)
 
 - [ ] Firebase console → Usage: peaks below 30% of the daily quotas (RNF-02)
-- [ ] Billing: **no billing account linked** (RNF-01)
+- [ ] Billing: **no billing account linked**, in all four projects (RNF-01)
 - [ ] GitHub Actions: no disabled workflows, no failed scheduled runs
 - [ ] Hosting: transfer graph normal

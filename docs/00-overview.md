@@ -19,6 +19,7 @@
 | Manual entry, recurring "pending" items, opening balances | Bank synchronisation, CSV import, migration of the legacy spreadsheets |
 | ETFs, Certificados de Aforro, PPR, Desafio, Calculadora | Crypto, per-category budgets, multi-currency |
 | Repair WOs, parts, simple stock, two informative PDFs | Certified invoicing, VAT, a registered business |
+| Public site: prices, quote requests, repair tracking, reviews, before/after photos | Online payments, blog, tips, client accounts, third-party analytics |
 | Android test app + web `/check` for iOS and laptops | iOS native test app, GPS/SIM/barometer/magnetometer tests (post-MVP) |
 
 ## 3. Hard constraints
@@ -34,7 +35,8 @@
 | Actor | Description | Authentication |
 |---|---|---|
 | **Owner** | The only human user. Uses the Hub, castros-finance and Castro's Tech. | Google Sign-In + custom claim `owner=true` |
-| **Client** | Repair customer. Never uses the system and never sees personal data of others. Receives PDFs over WhatsApp or email. | None |
+| **Client** | Repair customer. Never sees personal data of others. Receives PDFs over WhatsApp or email; on the public site, asks for a quote, follows a repair and leaves a review. | None (a link or a contact, never an account) |
+| **Visitor** | Anyone who opens the public site. | None |
 | **Device under test** | A client's phone, tablet or laptop running Castro's Test (APK or `/check`). | None (read-only public catalog) |
 | **Bot** | GitHub Actions automation: quotes, catalog export, generic Web Push. | Firebase email/password user with claim `role=bot`, restricted by rules |
 | **External services** | Google Drive API, Yahoo Finance (unofficial) plus a fallback quote source, Web Push services (Apple, Google, Mozilla). | Varies |
@@ -45,6 +47,7 @@
 - **castros-finance** and **Castro's Tech**: Flutter Android apps, offline-first, biometric lock (mandatory in finance, optional in tech).
 - **Castro's Test**: Flutter Android APK (sideloaded or via `adb`), no auth and no telemetry, with an embedded baseline catalog. Produces a compact QR (`CT1:` + deflate + Base45).
 - **Cloud Firestore**: one production project (`castros-labs-prod`) plus one development project (`castros-labs-dev`). Root collections: `finance`, `tech`, `testCatalog`, `bridge`, `notifications`, `audit`, `system`.
+- **Public site** (`castros-site`): static pages at `castrosfix.pt`, edited and published from the Hub. Everything a visitor can read or write lives in a separate Firebase project, `castros-labs-public` ([ADR-0015](adr/0015-public-site-separate-project.md)).
 - **GitHub Actions**: CI/CD, hourly catalog export, daily quotes, daily generic push, keepalive.
 
 ---
@@ -66,6 +69,7 @@
 | **IUC** | Imposto Único de Circulação. Prazo anual por veículo, com alertas aos 30, 15 e 7 dias. |
 | **Multibanco** | Rede portuguesa de pagamentos e levantamentos. Aqui designa a conta à ordem e os pagamentos com cartão de débito. |
 | **Ponte (`bridge`)** | Coleção de eventos pendentes criados pela Tech (pagamentos de WO, compras de peças) que a Finance confirma com 1 toque, numa categoria neutra. |
+| **Pedido de orçamento (`lead`)** | Formulário enviado por um visitante do site público. Converte-se em cliente + WO ou é apagado ao fim de 90 dias. |
 | **PPR** | Plano Poupança Reforma. Entrega mensal fixa e lembrete no dia 28 para registar juros ou o saldo. |
 | **Round Up** | Arredondamento ao euro seguinte das despesas pagas com o cartão da Corretora A ou da Corretora B. A diferença é investida (espelho do arredondamento real). |
 | **WO (Work Order / Ordem de Trabalho)** | Processo de reparação `WO-0001`. Ciclo de 7 estados mais 2 laterais. Tem número provisório `WO-TMP-xxxx` quando é criada offline. |

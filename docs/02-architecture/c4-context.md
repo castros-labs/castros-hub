@@ -7,16 +7,18 @@ C4Context
   title System Context — castros-labs
 
   Person(owner, "Owner", "Single user. Manages personal finance and the repair hobby from Android and any browser.")
-  Person_Ext(client, "Repair client", "Brings devices for repair. Receives informative PDFs. Never uses the system.")
+  Person_Ext(client, "Repair client", "Brings devices for repair. Receives PDFs. Uses only the public site, without an account.")
 
   Enterprise_Boundary(labs, "castros-labs") {
     System(hub, "Castro's Hub", "Web backoffice (PWA): Finance, Tech and Test modules. Hosts the public /check site.")
     System(fin, "castros-finance", "Android app: personal finance, investments, warranties, alerts.")
     System(tech, "Castro's Tech", "Android app: repair work orders, parts, stock, isolated accounting.")
+    System(site, "Public site", "castrosfix.pt: prices, quote requests, repair tracking, reviews.")
     System(test, "Castro's Test", "Android APK + /check web. Offline diagnostics, no auth, no telemetry.")
   }
 
   System_Ext(firebase, "Firebase (Spark)", "Auth, Cloud Firestore, Hosting. 0 euros/month.")
+  System_Ext(fbpublic, "Firebase, public project (Spark)", "Site content, requests, tracking, reviews. Isolated from the private project.")
   System_Ext(drive, "Google Drive", "Owner's Drive. Invoices, photos, PDFs, backups (scope drive.file).")
   System_Ext(github, "GitHub", "Public repos, Actions (CI/CD + cron), Releases (APK).")
   System_Ext(quotes, "Quote providers", "Yahoo Finance (unofficial) + fallback source.")
@@ -26,6 +28,10 @@ C4Context
   Rel(owner, fin, "Uses", "Android")
   Rel(owner, tech, "Uses", "Android")
   Rel(owner, test, "Runs on client devices", "APK / browser")
+  Rel(client, site, "Uses", "HTTPS")
+  Rel(site, fbpublic, "Creates requests and reviews, reads one repair", "HTTPS, no account")
+  Rel(hub, fbpublic, "Edits and publishes the site", "Firebase SDK")
+  Rel(tech, fbpublic, "Requests, tracking, invites", "Firebase SDK")
   Rel(tech, client, "Shares PDFs with", "WhatsApp / email")
   Rel(hub, firebase, "Reads/writes", "Firebase SDK")
   Rel(fin, firebase, "Reads/writes", "Firebase SDK")
@@ -54,9 +60,11 @@ flowchart TB
     fin["castros-finance<br/><i>Android</i>"]
     tech["Castro's Tech<br/><i>Android</i>"]
     test["Castro's Test<br/><i>APK + /check, no auth</i>"]
+    site["Public site<br/><i>castrosfix.pt, no auth</i>"]
   end
 
   firebase[("Firebase Spark<br/>Auth · Firestore · Hosting")]
+  fbpublic[("Firebase Spark<br/>public project")]
   drive[("Google Drive<br/>drive.file")]
   gh["GitHub<br/>Actions · Releases"]
   quotes["Quote providers"]
@@ -65,6 +73,9 @@ flowchart TB
   owner --> hub & fin & tech
   owner -. runs on client device .-> test
   tech -- PDF via WhatsApp/email --> client
+  client --> site
+  site --> fbpublic
+  hub & tech <--> fbpublic
   hub & fin & tech <--> firebase
   hub & fin & tech --> drive
   test -- "catalog JSON (read-only)" --> firebase
@@ -79,12 +90,13 @@ flowchart TB
 | Element | Type | Responsibility | Trust |
 |---|---|---|---|
 | Owner | Person | Only authenticated human user | Trusted (claim `owner`) |
-| Repair client | External person | Receives PDFs; owns the device under test | Untrusted, never authenticated |
+| Repair client | External person | Receives PDFs; owns the device under test; uses the public site | Untrusted, never authenticated |
 | Castro's Hub | Internal system | Backoffice for every module, publishes the catalog, backups, audit view | Runs with owner identity |
 | castros-finance | Internal system | Personal money | Owner identity, biometric lock |
 | Castro's Tech | Internal system | Repair business-like hobby | Owner identity, optional biometric lock |
 | Castro's Test | Internal system | Hardware diagnostics on untrusted client devices | **No identity**. Only public read-only HTTP |
-| Firebase | External | Auth, data, static hosting | Google-managed |
+| Public site | Internal system | Static pages; forms and tracking without an account | **No identity**. Everything it sends is untrusted input |
+| Firebase | External | Auth, data, static hosting. Two isolated projects: private and public | Google-managed |
 | Google Drive | External | Binary storage | Owner's account |
 | GitHub | External | Code, CI/CD, scheduled jobs | Restricted credentials only ([ADR-0006](../adr/0006-least-privilege-automation.md)) |
 | Quote providers | External | Market prices | Untrusted input, validated before writing |
@@ -95,3 +107,4 @@ flowchart TB
 1. **Client device ↔ ecosystem.** Castro's Test never receives credentials or private data. Data crosses this boundary only as (a) the public catalog download and (b) the QR read **by the owner** with Castro's Tech or the Hub. See [ADR-0005](../adr/0005-offline-qr-diagnostics-transport.md).
 2. **GitHub Actions ↔ Firestore.** CI holds a rules-restricted `bot` user and a Hosting-only service account. It has no Admin SDK key.
 3. **Finance ↔ Tech.** Logical isolation inside one project. The only crossing is `bridge/` ([ADR-0003](../adr/0003-single-project-logical-isolation.md)).
+4. **Visitors ↔ ecosystem.** Visitors only reach the public project, through its own rules. Requests and reviews are untrusted text: validated by the rules and by the schema, shown as plain text, and they enter the private project only when the owner converts them ([ADR-0015](../adr/0015-public-site-separate-project.md)).

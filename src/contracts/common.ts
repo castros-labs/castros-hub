@@ -79,3 +79,15 @@ export type DriveFileRef = z.infer<typeof DriveFileRefSchema>;
 /** Reason a test session was cancelled. 1 clientWithdrew, 2 deviceOff, 3 appError, 4 wrongSetup, 5 other (text required); 6 reportLost is used only by Castro's Tech when no report QR was read. */
 export const TestSessionCancelReasonSchema = z.int().min(1).max(6);
 export type TestSessionCancelReason = z.infer<typeof TestSessionCancelReasonSchema>;
+
+/** Phone number in E.164, e.g. +351910000000. */
+export const PhoneE164Schema = z.string().regex(new RegExp("^\\+[1-9][0-9]{7,14}$", "u"));
+export type PhoneE164 = z.infer<typeof PhoneE164Schema>;
+
+/** E-mail address, trimmed and lower-case. */
+export const EmailSchema = z.string().regex(new RegExp("^[^\\s@A-Z]+@[^\\s@A-Z]+\\.[^\\s@A-Z]+$", "u")).refine((s) => cpLen(s) <= 254, "Must have at most 254 characters");
+export type Email = z.infer<typeof EmailSchema>;
+
+/** Firestore automatic document id. */
+export const DocumentIdSchema = z.string().regex(new RegExp("^[A-Za-z0-9]{20}$", "u"));
+export type DocumentId = z.infer<typeof DocumentIdSchema>;

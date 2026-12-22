@@ -17,6 +17,7 @@
 | **castros-finance** | [`castros-finance`](https://github.com/castros-labs/castros-finance) | Flutter (Android) | Personal finance: accounts, credit cards, categorisation, investments, warranties, alerts |
 | **Castro's Tech** | [`castros-tech`](https://github.com/castros-labs/castros-tech) | Flutter (Android) | Repair hobby: work orders (`WO`), clients, parts, stock and isolated accounting |
 | **Castro's Test** | [`castros-test`](https://github.com/castros-labs/castros-test) | Flutter (Android APK) + web `/check` | Offline plug-and-play hardware diagnostics that hand a report over via QR code |
+| **Public site** | [`castros-site`](https://github.com/castros-labs/castros-site) | Astro, static (`castrosfix.pt`) | Prices, contacts, quote requests, repair tracking and reviews. Managed from the Hub |
 
 ```mermaid
 flowchart LR
@@ -29,6 +30,8 @@ flowchart LR
     TEST["Castro's Test<br/>APK / castros-check.web.app"]
   end
   FS[("Cloud Firestore<br/>finance / tech / testCatalog / bridge")]
+  SITE["Public site<br/>castrosfix.pt"]
+  FSP[("Cloud Firestore<br/>public project")]
   DRIVE[("Google Drive<br/>drive.file")]
   GHA["GitHub Actions<br/>cron + CI/CD"]
   HOST["Firebase Hosting<br/>hub + check sites"]
@@ -36,6 +39,9 @@ flowchart LR
   HUB <--> FS
   FIN <--> FS
   TECH <--> FS
+  HUB <--> FSP
+  TECH <--> FSP
+  SITE --> FSP
   HUB --> DRIVE
   FIN --> DRIVE
   TECH --> DRIVE
@@ -51,6 +57,7 @@ flowchart LR
 - **0 € / month, no credit card.** Firebase Spark, GitHub (public repos), Google Drive API. No Cloud Functions, no Cloud Storage ([ADR-0001](docs/adr/0001-zero-cost-platform.md)).
 - **Offline-first everywhere.** Firestore persistent cache, a local upload queue for Drive and a fully offline diagnostics app.
 - **Logical isolation of money.** Personal finance and the repair hobby never share collections. The only link is an idempotent `bridge/` of pending events ([ADR-0003](docs/adr/0003-single-project-logical-isolation.md)).
+- **Public data in its own project.** Whatever visitors read or write lives in a separate Firebase project, so abuse never reaches the owner's apps ([ADR-0015](docs/adr/0015-public-site-separate-project.md)).
 - **Least-privilege automation.** CI never holds an Admin SDK key. It uses a rules-restricted `bot` user and a Hosting-only service account ([ADR-0006](docs/adr/0006-least-privilege-automation.md)).
 - **Contracts first.** Dart and TypeScript stay in sync through JSON Schema in [`contracts/`](contracts/).
 
@@ -63,6 +70,7 @@ castros-hub/
 ├── .env.example            # variable names only, never values
 ├── docs/                   # global documentation (start at docs/README.md)
 ├── contracts/              # JSON Schema shared by every app + valid examples
+├── brand/                  # Castro's logo, icon and design principles
 ├── packages/               # shared Dart packages castros_contracts + castros_core (ADR-0011)
 ├── firebase/               # firebase.json, .firebaserc, firestore.rules, firestore.indexes.json
 ├── src/                    # the Hub (React + Vite + TypeScript PWA)

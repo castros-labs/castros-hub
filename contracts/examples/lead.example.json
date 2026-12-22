@@ -1,0 +1,31 @@
+[
+  {
+    "name": "Cliente A",
+    "contactBy": "whatsapp",
+    "phoneE164": "+351910000001",
+    "deviceCategory": "phone",
+    "brandModel": "Fabricante A Modelo X1",
+    "problem": "O ecrã partiu e o toque falha em cima.",
+    "handover": "dropOff",
+    "source": "person",
+    "referredByName": "Cliente B",
+    "consent": true,
+    "status": "received",
+    "createdAt": "2026-12-01T10:00:00Z",
+    "schemaVersion": 1
+  },
+  {
+    "name": "Cliente C",
+    "contactBy": "email",
+    "email": "cliente.c@example.com",
+    "deviceCategory": "laptop",
+    "problem": "Não liga.",
+    "handover": "pickUp",
+    "locality": "Localidade A",
+    "source": "businessCard",
+    "consent": true,
+    "status": "contacted",
+    "createdAt": "2026-12-02T18:30:00Z",
+    "schemaVersion": 1
+  }
+]

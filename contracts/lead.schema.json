@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/lead.schema.json",
+  "title": "Quote request from the public site",
+  "description": "Stored at leads/{leadId} of the public Firebase project (ADR-0015). Created once by an anonymous visitor, readable only by the owner. leadId is an automatic document id: the client and the work order created from it reuse it, so a repeated conversion never duplicates. Deleted after the conversion or 90 days after createdAt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "contactBy",
+    "deviceCategory",
+    "problem",
+    "handover",
+    "source",
+    "consent",
+    "status",
+    "createdAt",
+    "schemaVersion"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "contactBy": {
+      "x-type-name": "LeadContactBy",
+      "enum": [
+        "whatsapp",
+        "phone",
+        "email"
+      ]
+    },
+    "phoneE164": {
+      "$ref": "common.schema.json#/$defs/phoneE164"
+    },
+    "email": {
+      "$ref": "common.schema.json#/$defs/email"
+    },
+    "deviceCategory": {
+      "$ref": "common.schema.json#/$defs/deviceCategory"
+    },
+    "brandModel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "problem": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "handover": {
+      "x-type-name": "LeadHandover",
+      "description": "dropOff = the client brings the device; pickUp = the owner collects it.",
+      "enum": [
+        "dropOff",
+        "pickUp"
+      ]
+    },
+    "locality": {
+      "description": "Town only, never an address. Required for pickUp.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "source": {
+      "x-type-name": "LeadSource",
+      "enum": [
+        "businessCard",
+        "person",
+        "socialMedia",
+        "search",
+        "returning",
+        "other"
+      ]
+    },
+    "referredByName": {
+      "description": "Who recommended the owner, when source = person.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "consent": {
+      "description": "The visitor accepted the privacy notice.",
+      "const": true
+    },
+    "status": {
+      "x-type-name": "LeadStatus",
+      "enum": [
+        "received",
+        "contacted"
+      ]
+    },
+    "createdAt": {
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "schemaVersion": {
+      "const": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "contactBy": {
+            "const": "whatsapp"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "phoneE164"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "contactBy": {
+            "const": "phone"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "phoneE164"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "contactBy": {
+            "const": "email"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "email"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "handover": {
+            "const": "pickUp"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "locality"
+        ]
+      }
+    }
+  ]
+}

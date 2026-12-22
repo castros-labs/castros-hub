@@ -2,7 +2,7 @@ name: castros_contracts
 description: >-
   Models generated from the castros-labs JSON Schema contracts, Money and calendar
   value types, the CT1 QR codec and the CTP1 pairing parser (ADR-0011).
-version: 0.3.0
+version: 0.4.0
 publish_to: none
 
 environment:

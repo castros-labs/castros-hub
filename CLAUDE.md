@@ -41,6 +41,7 @@ Talk to the owner in **European Portuguese (PT-PT)**. Code, comments, commit mes
 - **No real data** in any environment until the final test passes. Examples, fixtures and seeds are **anonymised**: no real people, shops or brands ("Loja A", "Correio registado").
 - **Finance and Tech never share collections.** The only link is `bridge/` with idempotent IDs ([ADR-0003](docs/adr/0003-single-project-logical-isolation.md)).
 - Client-facing documents (PDFs, exports, `/check`) never show **costs, margins or device unlock codes**. The unlock code is hidden until "Mostrar" and cannot be copied ([ADR-0010](docs/adr/0010-device-unlock-code-hobby-scope.md)).
+- **Design**: minimalist, simple and intuitive, following [`brand/README.md`](brand/README.md) (logo, black `#050505` and white, Inter, WCAG AA).
 
 ## Commands
 

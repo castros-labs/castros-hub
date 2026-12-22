@@ -16,6 +16,7 @@
 | E8 — Backups e reposição | US-HUB-12 | RF-HUB-33…37 | R1 (manual); R5 (automático e cifrado) |
 | E9 — Auditoria | US-HUB-13 | RF-HUB-38…39 | R1 |
 | E10 — Dashboards diários ("Hoje") | US-HUB-14 | RF-HUB-41…43 | R1 (base); cresce com cada módulo |
+| E11 — Módulo Site | US-HUB-15…17 | RF-HUB-44…54 | S1 (conteúdos e publicação); S2 (pedidos, avaliações, trabalhos, estatísticas) |
 
 ---
 
@@ -179,3 +180,39 @@
 | **RF-HUB-41** | **Hub "Hoje"** (página inicial): "Atenção hoje" com os pendentes de todos os módulos ordenados por urgência (Finance, Tech, Test e sistema), resumo do mês por módulo e estado do sistema (último backup, workflows, quotas). | • Cada item abre a lista filtrada correspondente.<br>• Sem pendentes, o cartão diz "Nada pendente". |
 | **RF-HUB-42** | **Regras comuns dos ecrãs "Hoje"** (Hub, Finance, Tech, módulo Test): primeiro "Atenção", depois o mês; só agregados e consultas indexadas (**≤ 30 leituras** por abertura); funciona offline a partir da cache com a hora da última atualização; os números vêm das mesmas regras dos vetores partilhados. | • Abertura em < 1 s a partir da cache.<br>• Teste de integração conta as leituras por abertura. |
 | **RF-HUB-43** | **Personalização**: esconder e reordenar cartões por app (`system/settings.dashboards`); o cartão "Atenção" não pode ser escondido. | • A ordem escolhida no Hub para a Tech aplica-se também na app Tech. |
+
+## E11 — Módulo Site
+
+O site público (`castrosfix.pt`) vive no repositório [`castros-site`](https://github.com/castros-labs/castros-site/tree/main/docs), que especifica as páginas. Aqui está o que o dono faz no Hub. Todos os dados deste módulo estão no projeto público ([ADR-0015](../adr/0015-public-site-separate-project.md), [schema](../03-data/firestore-schema.md#public-project)).
+
+### US-HUB-15 — Gerir e publicar o site sem mexer em código · `M` · S1
+
+**Como** dono, **quero** mudar os textos, os preços e a zona no Hub e publicar com um botão **para** ter o site sempre certo sem abrir o repositório.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-HUB-44** | **Módulo Site** com ligação própria ao projeto público (segunda app Firebase, `public`), usando o login Google já feito. Se esse projeto não responder ou a sessão lá falhar, o módulo mostra "Ligar ao site" e o resto do Hub funciona normalmente. | • Com sessão no Hub, o módulo abre sem segundo login.<br>• Terminar sessão no Hub termina também a do projeto público e apaga a cache dos dois.<br>• O código do módulo Site não importa os módulos Finance nem Tech. |
+| **RF-HUB-45** | **Conteúdos**: título, introdução, frase dos orçamentos, passos do "Como funciona" e páginas visíveis (pedir orçamento, acompanhar, avaliações, trabalhos). Grava em `site/draft`. | • Os limites de tamanho são os do contrato `site-content` e aparecem no campo.<br>• O rascunho nunca altera o site antes de publicar. |
+| **RF-HUB-46** | **Categorias e preços**: lista por tipo de equipamento, com nome, descrição e reparações (nome, preço "a partir de" e nota), ordenável. Sem preço, o site mostra "Sob orçamento". | • Preços em cêntimos inteiros.<br>• Só preços finais ao cliente: o ecrã não mostra nem pede custos ou margens. |
+| **RF-HUB-47** | **Zona e deslocação**: texto da zona, nota sobre a entrega e a recolha, taxas por distância (podem ser 0 €) e interruptor "Faço deslocações". | • O ecrã avisa que a morada nunca deve ser escrita.<br>• Com o interruptor desligado, o site não menciona recolhas nem taxas. |
+| **RF-HUB-50** | **"Publicar site"**: mostra as diferenças para a versão online, valida pelo contrato, cria a versão *n* imutável com checksum e indica quando fica visível (≤ 1 h), com atalho para o workflow. Ver [fluxo](../04-flows/seq-site-publish.md). | • Um rascunho inválido não publica e indica o campo errado.<br>• Duas publicações em simultâneo não criam a mesma versão.<br>• O Hub mostra a versão publicada e a que está online (`version.json`). |
+| **RF-HUB-54** | **Backup do projeto público**: segundo ficheiro em cada backup (RF-HUB-33), sem os pedidos de orçamento nem o acompanhamento. Ver [backups](../06-operations/backups.md). | • O ficheiro não contém nomes nem contactos de pedidos.<br>• "Verificar backup" valida os dois ficheiros. |
+
+### US-HUB-16 — Mostrar trabalhos e avaliações com honestidade · `S` · S2
+
+**Como** dono, **quero** escolher as fotos e moderar as avaliações **para** mostrar trabalho verdadeiro sem expor clientes.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-HUB-48** | **Galeria "Trabalhos"**: pares antes/depois escolhidos das fotos de uma WO, com título, tipo de equipamento e mês. O Hub converte cada foto em WebP até 200 KB, sem EXIF, e obriga a confirmar que o cliente autorizou e que não se veem dados pessoais, números de série nem ecrãs com conteúdo. | • Uma foto com EXIF de GPS fica sem ele.<br>• Sem as duas confirmações, não se pode guardar.<br>• A foto só fica pública depois de publicar. |
+| **RF-HUB-49** | **Moderação de avaliações**: aprovar ou remover com um motivo (spam, insulto, dados pessoais, pedido do cliente). O texto do cliente nunca é editado e **não existe motivo "negativa"**. As aprovadas entram na publicação seguinte. | • Remover exige um motivo.<br>• O ecrã mostra a média de todas as aprovadas, que é a mesma do site.<br>• Remover uma avaliação já publicada propõe publicar e apaga as versões antigas. |
+
+### US-HUB-17 — Responder a quem chega pelo site · `S` · S2
+
+**Como** dono, **quero** ver os pedidos e as visitas no Hub **para** não perder um cliente e perceber de onde vem.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-HUB-51** | **Pedidos de orçamento**: lista no módulo e no "Hoje", com resposta por WhatsApp, telefone ou e-mail, estado (recebido, contactado) e conversão em cliente + WO pelas regras da [Tech](https://github.com/castros-labs/castros-tech/blob/main/docs/04-domain/public-site.md). | • Converter duas vezes o mesmo pedido cria uma só WO.<br>• O texto do visitante aparece sempre como texto simples. |
+| **RF-HUB-52** | **Estatísticas**: visitas por dia, página de entrada e origem, a partir de `siteStats`. Sem dados sobre pessoas. | • O gráfico de 30 dias faz ≤ 30 leituras.<br>• Um dia que chegou às 2000 visitas aparece como "2000 ou mais". |
+| **RF-HUB-53** | **Interruptor "Formulários abertos"** (`site/settings.formsOpen`), com efeito imediato, e limpeza ao abrir o módulo: pedidos com mais de 90 dias e contadores de pedidos com mais de 7 dias. | • Desligado, as regras recusam pedidos e avaliações.<br>• Fica desligado em produção até ao Grande teste final. |

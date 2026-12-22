@@ -17,6 +17,7 @@ Checks beyond JSON Schema:
     by the categorisation vectors.
   * Ledger effects: every transaction fits its schema, uses a seeded category, and
     the summary explains what left or entered the accounts.
+  * Site content: checksum matches; public tracking ids are the SHA-256 of their input.
   * WO document: subtotal/total/labour arithmetic is consistent.
 """
 import binascii
@@ -175,6 +176,25 @@ for name in ("wo-document.intake.example.json", "wo-document.summary.example.jso
             errors.append(f"{name}: subtotal != parts + shipping")
         if c["totalCents"] != c["subtotalCents"] + c["laborCents"]:
             errors.append(f"{name}: total != subtotal + labour")
+
+# ---------------------------------------------------------------- public site
+site = load("examples/site-content.example.json")
+check("site-content.schema.json", site, "site content")
+if hashlib.sha256(canon({k: v for k, v in site.items() if k not in ("checksum", "publishedAt")}).encode()).hexdigest() != site["checksum"]:
+    errors.append("site content: checksum mismatch")
+for i, lead in enumerate(load("examples/lead.example.json")):
+    check("lead.schema.json", lead, f"lead[{i}]")
+invited = load("examples/review.example.json")
+for e in Draft202012Validator({"$ref": BASE + "review.schema.json#/$defs/reviewInvite"}, registry=registry, format_checker=FormatChecker()).iter_errors(invited["invite"]):
+    errors.append(f"review invite: {e.message}")
+for i, review in enumerate(invited["reviews"]):
+    check("review.schema.json", review, f"review[{i}]")
+    if any(review[k] != invited["invite"][k] for k in ("deviceCategory", "month")):
+        errors.append(f"review[{i}]: deviceCategory and month must come from the invite")
+check("public-tracking.schema.json", load("examples/public-tracking.example.json"), "public tracking")
+for case in load("test-vectors/public-tracking.json")["cases"]:
+    if hashlib.sha256(f"{case['woNumber']}|{case['contact']}".encode()).hexdigest() != case["id"]:
+        errors.append(f"public-tracking: wrong id for {case['contactInput']!r}")
 
 # ---------------------------------------------------------------- seed documents
 for f in sorted((ROOT / "seed").glob("*.json")):

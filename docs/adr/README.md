@@ -18,6 +18,7 @@ Format: [MADR](https://adr.github.io/madr/) (lightweight). An ADR is never edite
 | [0012](0012-on-device-receipt-reading.md) | Receipts read on the phone, AT fiscal QR first | Accepted | 2026-12-21 |
 | [0013](0013-contract-code-generation.md) | Contract code generation with an in-repo generator (Zod + plain Dart) | Accepted | 2026-12-21 |
 | [0014](0014-keyless-hosting-deploys.md) | Keyless Hosting deploys with Workload Identity Federation | Accepted | 2026-12-22 |
+| [0015](0015-public-site-separate-project.md) | Public site in its own repository and Firebase project | Accepted | 2026-12-22 |
 
 ## Template
 

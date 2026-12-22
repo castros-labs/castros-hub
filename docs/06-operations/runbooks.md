@@ -22,9 +22,10 @@
 ## RB-03 — Revoke all sessions
 
 1. Temporary key as in RB-01 → `node scripts/admin/revoke-sessions.ts --project castros-labs-prod` (every account with the owner claim; `--email` for one). It writes the audit entry `securitySetting`.
-2. Within about 1 h, every device must sign in again (the Hub checks the token when the tab comes back to the foreground, so usually sooner). Mobile apps wipe their local cache when they detect the revocation.
-3. Change the Google account password and review Google's security page (devices, third-party access).
-4. Delete the key.
+2. From S1 on, run it again with `--project castros-labs-public`: sessions belong to each project.
+3. Within about 1 h, every device must sign in again (the Hub checks the token when the tab comes back to the foreground, so usually sooner). Mobile apps wipe their local cache when they detect the revocation.
+4. Change the Google account password and review Google's security page (devices, third-party access).
+5. Delete the key.
 
 ## RB-04 — Rotate CI credentials
 
@@ -81,6 +82,8 @@ CI never deploys rules or indexes: its service account only has *Firebase Hostin
 3. Check the Hub against `castros-labs-dev` (owner signs in, another account gets "Sem acesso").
 4. Repeat with `--project prod`, then remove the worktree.
 
+The public project has its own files: same steps with `--config firebase/public/firebase.json`, whose aliases `dev` and `prod` point to `castros-labs-public-dev` and `castros-labs-public`.
+
 ## RB-11 — Set up keyless Hosting deploys (once per project)
 
 Lets `deploy.yml` act as `hosting-deployer` without a key ([ADR-0014](../adr/0014-keyless-hosting-deploys.md)). Run it in [Cloud Shell](https://shell.cloud.google.com) as the owner, once for each project. No billing account is needed.
@@ -109,3 +112,31 @@ gcloud iam service-accounts add-iam-policy-binding "$SA" --project "$P" --role r
 ```
 
 Check: `gcloud iam service-accounts keys list --iam-account "$SA" --managed-by user` lists nothing. To cut access at once, disable the provider or the service account.
+
+**For the public site**, the same block runs against the public project, with the repository `castros-site` instead of `castros-hub`: `P=castros-labs-public; E=production` (and `P=castros-labs-public-dev; E=dev` from S1), `REPO_ID=1507228061`, and `castros-site` as the provider name in `create-oidc`. The account of one project has no access to the other.
+
+## RB-12 — Set up a public project
+
+Once for `castros-labs-public-dev` and once for `castros-labs-public`, in S1 ([ADR-0015](../adr/0015-public-site-separate-project.md)).
+
+1. Firestore: create the database in **Native mode, `eur3`** first, then deploy the rules and indexes (RB-10).
+2. Authentication → Google: enable it, and add the **web client ID of the matching private project** under *Safelist client IDs from external projects*. The same sign-in then works in both.
+3. Register the web app (Hub) and the Android app (Tech). Do **not** add the SHA-1 of Tech here: a package + SHA-1 pair can exist in one Google project only, and it belongs to the private one.
+4. Sign in once from the Hub, so that the account exists, then grant the claim (RB-01) with `--project <public project>`. The script accepts these projects from S1 on.
+5. Turn off self-service sign-up.
+6. Restrict the API keys: the site and Hub addresses for the web key, the Tech packages for the Android key.
+7. Check: the Hub's Site module opens, and another Google account is refused.
+
+## RB-13 — Close the site's forms, or withdraw something published
+
+**Abuse, or a quota running out:**
+
+1. Hub → Site → turn off "Formulários abertos" (`site/settings.formsOpen`). Requests and reviews are refused at once. The page offers WhatsApp instead.
+2. Firebase console of `castros-labs-public` → Usage: identify what is growing. The owner's apps are not affected.
+3. Delete the false requests in the Hub. Turn the switch on again when the traffic is normal. **Do not** link billing (RNF-01).
+
+**A client withdraws a review or a photo:**
+
+1. Hub → Site → Avaliações or Trabalhos → remove, reason "Pedido do cliente".
+2. "Publicar site", then run the `deploy` workflow of castros-site by hand instead of waiting for the hour.
+3. The Hub deletes the document and the older versions, which are public too. Check the page.

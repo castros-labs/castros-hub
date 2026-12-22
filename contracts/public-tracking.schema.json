@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/public-tracking.schema.json",
+  "title": "Public state of a repair",
+  "description": "Stored at publicTracking/{id} of the public Firebase project (ADR-0015), id = SHA-256 (hex) of \"{woNumber}|{normalised contact}\", one document per contact of the client. Written whole by Castro's Tech and the Hub on every change of state, read only by id. No name, problem, price, serial number or work order number. Vectors: test-vectors/public-tracking.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "deviceCategory",
+    "receivedOn",
+    "statusChangedOn",
+    "schemaVersion"
+  ],
+  "properties": {
+    "status": {
+      "x-type-name": "PublicRepairStatus",
+      "description": "The work order status. The site shows its public label.",
+      "enum": [
+        "received",
+        "diagnosing",
+        "awaitingApproval",
+        "awaitingParts",
+        "awaitingRepair",
+        "repairing",
+        "ready",
+        "delivered",
+        "closed",
+        "inWarranty"
+      ]
+    },
+    "deviceCategory": {
+      "$ref": "common.schema.json#/$defs/deviceCategory"
+    },
+    "receivedOn": {
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "statusChangedOn": {
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "deliveredOn": {
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "warrantyUntil": {
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "schemaVersion": {
+      "const": 1
+    }
+  }
+}

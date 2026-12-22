@@ -65,3 +65,27 @@ Each row in the access matrix gets at least one **allow** and one **deny** test,
 
 - `firebase deploy --only firestore:rules,firestore:indexes --project dev` on every merge, then the same with `--project prod` after the job passes. See [CI/CD](../06-operations/ci-cd.md).
 - Rules are never edited in the console; drift is detected with `firebase firestore:rules:get` in the weekly maintenance job.
+
+## Public project
+
+> Source: [`firebase/public/firestore.rules`](../../firebase/public/firestore.rules). A different Firebase project with its own rules ([ADR-0015](../adr/0015-public-site-separate-project.md)). The `owner` claim must also be set there. The bot does not exist in it.
+
+| Path | owner | visitor (no account) |
+|---|---|---|
+| `site/draft`, `site/settings` | read, write | — |
+| `site/published` | create (v1), update (+1 only) | get |
+| `site/published/versions/{n}` | create (n = latest), list, delete (older than latest) | get |
+| `gallery/{imageId}` | read, write (≤ 200 KB) | get, only when `published` |
+| `leads/{leadId}` | read, delete, update `status` only | **create** (forms open, exact fields, counted in the same batch, ≤ 50 a day) |
+| `leadLimits/{day}` | read, delete | `+1` for today, only together with a new lead |
+| `reviewInvites/{token}` | create, list, delete | get by token |
+| `reviews/{token}` | read, delete, update `status` and `removalReason` only | **create** once, with a valid invite (forms open) |
+| `publicTracking/{sha256}` | write, list, delete | get by hash |
+| `siteStats/{day}` | read, delete | `+1` for today, one page and one source, ≤ 2000 a day |
+| anything else | — | — |
+
+- **No lists for visitors, anywhere.** A visitor needs the exact id: a published version, a hash or a token.
+- **`site/settings.formsOpen`** missing or false refuses every request and review, whatever the page shows.
+- **Nobody edits what a client wrote**, not even the owner. Moderation changes the state only, and removal needs one of four reasons: `spam`, `insult`, `personalData`, `clientRequest`.
+- **What rules cannot do:** limit by IP address or detect a person. The daily caps bound the damage, and the project is isolated so that nothing else stops ([T18](../05-security.md#2-threats-and-controls)).
+- Deployment: by the owner, like the private rules ([RB-10](../06-operations/runbooks.md#rb-10--deploy-firestore-rules-and-indexes)).

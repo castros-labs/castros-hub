@@ -9,6 +9,7 @@
 | What | Every owner collection: `finance/**`, `tech/**`, `testCatalog/**`, `bridge/**`, `notifications/main/schedule`, `audit/**`, `system/**` |
 | What not | Push subscriptions, local upload queues, Drive binaries (already in Drive, which has its own trash and versioning) |
 | How | JSON with type tags → gzip → optional AES-GCM-256 (PBKDF2-SHA256, 600 000 iterations) |
+| Public project (from S1) | A second file, `YYYY-MM-DD-public.json.gz[.enc]`, same format: `site/**`, `gallery`, `reviewInvites`, `reviews`, `siteStats`. **Not** `leads` (deleted after 90 days, a copy would outlive the promise) nor `publicTracking` (rebuilt from the work orders) |
 | Where | `Google Drive / Castro's Labs / Backups / YYYY-MM-DD.json.gz[.enc]` |
 | When | Automatically when the Hub opens and the last backup is older than 7 days, plus "Backup agora" |
 | Retention | 8 weekly + 12 monthly |
@@ -26,6 +27,7 @@ JSON:       {
                           "counts": { "finance/main/transactions": 2412, … } },
               "documents": [ { "path": "finance/main/accounts/abc", "data": { …, "createdAt": { "__ts": "2026-01-02T10:00:00Z" } } }, … ]
             }
+Bytes:      { "__bytes": "<base64>" } (photos of the site)
 ```
 
 ## Size estimate

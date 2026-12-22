@@ -13,6 +13,8 @@ Sequence, activity and state diagrams for flows that span **more than one app or
 | [Notifications (local + generic Web Push)](seq-notifications.md) | Sequence | RF-HUB-29…32 |
 | [Authentication, idle lock and revocation](seq-auth-session.md) | Sequence, state (session) | RF-HUB-01…05 |
 | [Backup and restore](seq-backup-restore.md) | Sequence, activity (retention) | RF-HUB-33…37 |
+| [Public site publication](seq-site-publish.md) | Sequence | RF-HUB-44…48, 50, `castros-site` |
+| [Quote request → WO, tracking, review](seq-lead-to-wo.md) | Sequence | RF-HUB-49, 51, 53, `castros-site`, `castros-tech` |
 
 ## Domain flows (documented in the app repos)
 

@@ -11,9 +11,9 @@ This folder holds the **global** documentation of the ecosystem. Each app repo h
 | 04 | [Flows](04-flows/README.md) | EN | Sequence, activity and state diagrams for the cross-cutting flows |
 | 05 | [Security](05-security.md) | EN | Threats, controls, secrets, privacy (GDPR) |
 | 06 | [Operations](06-operations/) | EN | [Environments](06-operations/environments.md) · [CI/CD](06-operations/ci-cd.md) · [Backups](06-operations/backups.md) · [Quotas](06-operations/quotas.md) · [Runbooks](06-operations/runbooks.md) |
-| 07 | [Roadmap](07-roadmap.md) | EN | Release order R0–R6 (no dates) and future ideas (AI agents) |
+| 07 | [Roadmap](07-roadmap.md) | EN | Release order R0–R6 and the site phases S0–S2 (no dates) and future ideas |
 | 08 | [Daily dashboards](08-daily-dashboards.md) | EN | The "Hoje" screen of the Hub, Finance, Tech and the Hub Test module |
-| — | [ADRs](adr/README.md) | EN | Architecture Decision Records 0001–0014 |
+| — | [ADRs](adr/README.md) | EN | Architecture Decision Records 0001–0015 |
 | — | [Contracts](../contracts/README.md) | EN | JSON Schema shared by Dart and TypeScript |
 
 ## Where domain requirements live
@@ -23,6 +23,7 @@ This folder holds the **global** documentation of the ecosystem. Each app repo h
 | Personal finance | [`castros-finance/docs`](https://github.com/castros-labs/castros-finance/tree/main/docs) | Accounts, credit card cycle, categorisation, Round Up, investments, Desafio, Calculadora, warranties, vehicles |
 | Repair hobby | [`castros-tech/docs`](https://github.com/castros-labs/castros-tech/tree/main/docs) | WO lifecycle, parts, stock, payments, bridge (producer side), PDFs |
 | Diagnostics | [`castros-test/docs`](https://github.com/castros-labs/castros-test/tree/main/docs) | Test catalog, session states, QR payload spec, `/check` web |
+| Public site | [`castros-site/docs`](https://github.com/castros-labs/castros-site/tree/main/docs) | Pages, publishing, quote requests, reviews, repair tracking, statistics |
 
 ## Requirement ID scheme
 
@@ -34,7 +35,7 @@ This folder holds the **global** documentation of the ecosystem. Each app repo h
 | `TC-<APP>-NN` | Test case (traceability) | `TC-HUB-12` |
 | `ADR-NNNN` | Architecture decision | `ADR-0003` |
 
-`<APP>` is one of `HUB`, `FIN`, `TECH`, `TEST`.
+`<APP>` is one of `HUB`, `FIN`, `TECH`, `TEST`, `SITE`.
 
 ## Diagram conventions
 
