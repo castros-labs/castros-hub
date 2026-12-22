@@ -50,9 +50,6 @@ service cloud.firestore {
     function optStringMax(m, key, max) {
       return !(key in m) || (m[key] is string && m[key].size() <= max);
     }
-    function doc(path) {
-      return /databases/$(database)/documents/$(path);
-    }
 
     // =====================================================================
     // system
@@ -124,7 +121,7 @@ service cloud.firestore {
       return q.keys().hasOnly(['ticker', 'priceMicros', 'currency', 'asOf', 'source', 'fetchedAt'])
         && q.keys().hasAll(['ticker', 'priceMicros', 'currency', 'asOf', 'source', 'fetchedAt'])
         && q.ticker == ticker
-        && ticker in get(doc('finance/market')).data.activeTickers
+        && ticker in get(/databases/$(database)/documents/finance/market).data.activeTickers
         && isPositiveInt(q.priceMicros)
         && q.currency is string && q.currency.size() == 3
         && q.asOf is timestamp
@@ -142,7 +139,7 @@ service cloud.firestore {
     // tech  (owner only; WO numbering and counters validated)
     // =====================================================================
     function counterAfter() {
-      return getAfter(doc('tech/main/counters/workOrders')).data;
+      return getAfter(/databases/$(database)/documents/tech/main/counters/workOrders).data;
     }
     function woNumberToInt(n) {
       return int(n.split('-')[1]);
@@ -217,10 +214,10 @@ service cloud.firestore {
       allow read: if isOwner() || isBot();
       allow create: if isOwner()
         && incoming().latestVersion == 1
-        && existsAfter(doc('testCatalog/published/versions/1'));
+        && existsAfter(/databases/$(database)/documents/testCatalog/published/versions/1);
       allow update: if isOwner()
         && incoming().latestVersion == resource.data.latestVersion + 1
-        && existsAfter(doc('testCatalog/published/versions/' + string(incoming().latestVersion)));
+        && existsAfter(/databases/$(database)/documents/testCatalog/published/versions/$(string(incoming().latestVersion)));
       allow delete: if false;
     }
 
@@ -228,7 +225,7 @@ service cloud.firestore {
       allow read: if isOwner() || isBot();
       allow create: if isOwner()
         && incoming().catalogVersion == int(version)
-        && getAfter(doc('testCatalog/published')).data.latestVersion == int(version)
+        && getAfter(/databases/$(database)/documents/testCatalog/published).data.latestVersion == int(version)
         && incoming().tests is list && incoming().tests.size() <= 128
         && incoming().checksum is string && incoming().checksum.size() == 64;
       allow update, delete: if false;
