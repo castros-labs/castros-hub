@@ -44,6 +44,14 @@ sequenceDiagram
   HUB-->>O: Login screen
 ```
 
+## The project of the public site
+
+The Hub has a second Firebase app, `public` ([ADR-0015](../adr/0015-public-site-separate-project.md), RF-HUB-44):
+
+- After the owner check, the Google credential of the same sign-in goes to `signInWithCredential` of the public project. No second window.
+- That session has its own claim check. Its failure only affects the Site module, which then shows "Ligar ao site": one Google confirmation gives a new credential.
+- "Terminar sessão" and a revoked session end both. The public Firestore cache is in memory, so nothing is left to delete.
+
 ## State — Hub session
 
 ```mermaid

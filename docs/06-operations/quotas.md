@@ -24,8 +24,8 @@ Separate quotas ([ADR-0015](../adr/0015-public-site-separate-project.md)): whate
 
 | Product | Spark limit | Expected use | What bounds it |
 |---|---|---|---|
-| Firestore writes | 20 000 / day | < 100 / day | 2000 counted visits and 50 requests a day in the rules. **One write per visit**, never per page ([rules of the counter](https://github.com/castros-labs/castros-site/blob/main/docs/04-domain/statistics.md)) |
-| Firestore reads | 50 000 / day | < 500 / day | Pages are static. A tracking lookup is 1 read, a request at most 3 in the rules, the publishing job 24 a day when nothing changed |
+| Firestore writes | 20 000 / day | < 100 / day | 2000 counted visits, 50 messages and 50 requests a day in the rules. **One write per visit**, never per page ([rules of the counter](https://github.com/castros-labs/castros-site/blob/main/docs/04-domain/statistics.md)) |
+| Firestore reads | 50 000 / day | < 500 / day | Pages are static. A tracking lookup is 1 read, a message or a request at most 3 in the rules, the Mensagens page of the Hub 50, the publishing job 24 a day when nothing changed |
 | Firestore storage | 1 GiB | < 50 MB | Photos ≤ 200 KB each |
 | Hosting transfer | 360 MB / day | < 20 MB / day | Home page on a phone ≤ 500 KB with every photo (RF-SITE-38; 236 KB today), so at least 700 first visits a day. Photos load only when they come into view |
 

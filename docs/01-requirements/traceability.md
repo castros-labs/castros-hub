@@ -60,14 +60,15 @@
 | US-HUB-17 | RF-HUB-51 | TC-HUB-54 | I | Repetir uma conversão interrompida cria uma só WO e apaga o pedido |
 | US-HUB-17 | RF-HUB-52 | TC-HUB-55 | I | O gráfico de 30 dias faz ≤ 30 leituras |
 | US-HUB-17 | RF-HUB-53 | TC-HUB-56 | R | Com `formsOpen` desligado ou ausente, pedidos e avaliações são negados |
-| US-HUB-15 | RF-HUB-54 | TC-HUB-57 | U | O backup do projeto público não inclui `leads` nem `publicTracking` |
+| US-HUB-15 | RF-HUB-54 | TC-HUB-57 | U | O backup do projeto público não inclui `leads`, `messages` nem `publicTracking` |
+| US-HUB-18 | RF-HUB-55 | TC-HUB-58 | R+I | Com `messagesOpen` desligado ou ausente, e a partir da 51.ª do dia, as mensagens são negadas; ao abrir a página, uma com 91 dias é apagada e uma com 89 fica |
 
 ## Cobertura por RNF (verificação automática)
 
 | RNF | Verificação | Job de CI |
 |---|---|---|
 | RNF-05 | Lighthouse CI + limite de tamanho do bundle | `hub-ci / perf` |
-| RNF-12 | TC-HUB-01, 23, 25, 30, 34, 41, 52, 53, 56 e testes de regras completos | `rules-test` |
+| RNF-12 | TC-HUB-01, 23, 25, 30, 34, 41, 52, 53, 56, 58 e testes de regras completos | `rules-test` |
 | RNF-13 | Secret scanning, CodeQL, Dependabot | Funcionalidades nativas do GitHub |
 | RNF-16 | Testes do codec do QR e fuzzing | `castros-test / test`, `castros-tech / test` |
 | RNF-20 | axe nos smoke tests | `hub-ci / e2e` |

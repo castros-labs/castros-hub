@@ -13,7 +13,7 @@ This folder holds the **global** documentation of the ecosystem. Each app repo h
 | 06 | [Operations](06-operations/) | EN | [Environments](06-operations/environments.md) · [CI/CD](06-operations/ci-cd.md) · [Backups](06-operations/backups.md) · [Quotas](06-operations/quotas.md) · [Runbooks](06-operations/runbooks.md) |
 | 07 | [Roadmap](07-roadmap.md) | EN | Release order R0–R6 and the site phases S0–S2 (no dates) and future ideas |
 | 08 | [Daily dashboards](08-daily-dashboards.md) | EN | The "Hoje" screen of the Hub, Finance, Tech and the Hub Test module |
-| — | [ADRs](adr/README.md) | EN | Architecture Decision Records 0001–0015 |
+| — | [ADRs](adr/README.md) | EN | Architecture Decision Records 0001–0016 |
 | — | [Contracts](../contracts/README.md) | EN | JSON Schema shared by Dart and TypeScript |
 
 ## Where domain requirements live

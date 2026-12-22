@@ -8,7 +8,7 @@
 |---|---|---|
 | Personal financial data (balances, transactions, investments) | Firestore `finance/`, Drive invoices, backups | **High** |
 | Repair clients' personal data (name, phone, email) | Firestore `tech/main/clients`, WO snapshots, PDFs | **High (GDPR)** |
-| Quote requests from the site (name, phone or e-mail) | Firestore `leads/` of the public project | **High (GDPR)**, 90 days at most |
+| Messages and quote requests from the site (name, phone or e-mail, free text) | Firestore `messages/` and `leads/` of the public project | **High (GDPR)**, 90 days at most |
 | Owner's Google account | Google | **Critical** (single point of access) |
 | CI credentials (bot password, Hosting SA, VAPID private key, APK keystore) | GitHub Secrets + owner's offline backup | High |
 | Admin SDK key | Owner's PC only | **Critical** (bypasses rules) |
@@ -35,7 +35,7 @@
 | T15 | Personal data in notifications on a locked screen | Web Push is generic. Android notifications are local and only show on the owner's device |
 | T16 | Cross-domain data mixing (Finance ↔ Tech) | Separate collections, bridge with a neutral category, CI boundary lint ([ADR-0003](adr/0003-single-project-logical-isolation.md)) |
 | T17 | Client device unlock codes exposed | **Accepted risk, hobby scope** ([ADR-0010](adr/0010-device-unlock-code-hobby-scope.md)): stored on the device record under owner-only rules (Google encrypts Firestore at rest), hidden in the UI until "Mostrar", no copy, never in PDFs, messages, exports or logs; included in backups (use the backup passphrase); deleted on anonymisation. If the activity becomes a business: stop storing codes digitally |
-| T18 | Flood of the public site (fake requests, inflated counters, quota exhaustion) | Separate Firebase project, so the owner's apps never stop ([ADR-0015](adr/0015-public-site-separate-project.md)). Rules: exact fields, 50 requests and 2000 counted visits a day, no lists. Honeypot field in the forms. Switch `formsOpen` closes the forms at once (RB-13). Static pages stay up. **Residual risk:** rules cannot limit by IP, so a deliberate attack can stop forms and tracking until the daily reset |
+| T18 | Flood of the public site (fake requests, inflated counters, quota exhaustion) | Separate Firebase project, so the owner's apps never stop ([ADR-0015](adr/0015-public-site-separate-project.md)). Rules: exact fields, 50 messages, 50 requests and 2000 counted visits a day, no lists. Honeypot field in the forms. The switches `messagesOpen` and `formsOpen` close the forms at once (RB-13). Static pages stay up. **Residual risk:** rules cannot limit by IP, so a deliberate attack can stop forms and tracking until the daily reset |
 | T19 | Someone guesses a repair on the tracking page | The id is a hash of the WO number **and** a contact, and documents cannot be listed. **Accepted risk:** whoever already knows a client's phone or e-mail can try WO numbers. They would see the state, the dates and the device type, never the name, the fault or the price |
 | T20 | Malicious or false text in a request or review | Size limits in the rules and the schema, shown as plain text only. Reviews need a single-use 128-bit link and appear only after moderation and a new publication |
 
@@ -60,7 +60,7 @@
 - **Rights:** access and erasure are handled manually by the owner (export the client's WOs as PDF, or anonymise the client).
 - **Device unlock codes:** kept on the device record for later interventions (hobby scope, T17); deleted on request or on anonymisation. A business would not keep them (paper note destroyed at delivery).
 - **Device-under-test data:** never collected (T10).
-- **Public site:** no cookies, no storage in the browser, no third-party scripts. Quote requests are kept for 90 days at most, on the basis of the visitor's own request. Reviews are published with consent, under a short name, and withdrawn on request (RB-13). Tracking documents hold no name or contact, only a hash, and are deleted on anonymisation. The privacy page names the controller and the terms.
+- **Public site:** no cookies, no storage in the browser, no third-party scripts. Messages and quote requests are kept for 90 days, on the basis of the visitor's own request and consent, and read only in the Hub, with no copy in the browser or in the backups. Messages are the only client data before the final test ([ADR-0016](adr/0016-contact-messages-before-final-test.md)). Reviews are published with consent, under a short name, and withdrawn on request (RB-13). Tracking documents hold no name or contact, only a hash, and are deleted on anonymisation. The privacy page names the controller and the terms.
 
 ## 5. Supply chain
 

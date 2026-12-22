@@ -354,16 +354,18 @@ flowchart LR
   root --> S["site"]
   S --> Sd["draft 📄"] & Ss["settings 📄"] & Sp["published 📄"]
   Sp --> Sv["versions"]
-  root --> G["gallery"] & L["leads"] & LL["leadLimits"] & RI["reviewInvites"] & R["reviews"] & PT["publicTracking"] & ST["siteStats"]
+  root --> G["gallery"] & M["messages"] & ML["messageLimits"] & L["leads"] & LL["leadLimits"] & RI["reviewInvites"] & R["reviews"] & PT["publicTracking"] & ST["siteStats"]
 ```
 
 | Path | Content |
 |---|---|
 | `site/draft` (doc) | What the owner is editing: `texts`, `area`, `travel`, `steps`, `services`, `works`, `features`, with the shapes of [`site-content.schema.json`](../../contracts/site-content.schema.json), plus `updatedAt` and `schemaVersion` |
-| `site/settings` (doc) | `formsOpen` (bool). Off, or missing, closes quote requests and reviews at once, without a publication |
+| `site/settings` (doc) | `formsOpen` (bool). Off, or missing, closes quote requests and reviews at once, without a publication. `messagesOpen` (bool): the same for the contact page only |
 | `site/published` (doc) | `latestVersion`, `latestPublishedAt`. Public |
 | `site/published/versions/{n}` | Immutable, exactly [`site-content.schema.json`](../../contracts/site-content.schema.json), at most 1 MiB. Public. Older versions are deleted when something published is withdrawn |
 | `gallery/{imageId}` | `webp` (bytes, ≤ 200 KB, no EXIF), `width`, `height`, `published` (bool: public only when true), `createdAt`, `schemaVersion`. The build turns each one into a static file |
+| `messages/{messageId}` | Exactly [`site-message.schema.json`](../../contracts/site-message.schema.json). Deleted 90 days after `createdAt` ([ADR-0016](../adr/0016-contact-messages-before-final-test.md)) |
+| `messageLimits/{YYYY-MM-DD}` | `count` (≤ 50), `lastMessageId`. Moves in the same batch as each message. Deleted after 7 days |
 | `leads/{leadId}` | Exactly [`lead.schema.json`](../../contracts/lead.schema.json). Deleted after the conversion or 90 days after `createdAt` |
 | `leadLimits/{YYYY-MM-DD}` | `count` (≤ 50), `lastLeadId`. Moves in the same batch as each request. Deleted after 7 days |
 | `reviewInvites/{token}` | [`review.schema.json#/$defs/reviewInvite`](../../contracts/review.schema.json). Token: 22 random base64url characters. No personal data |
@@ -371,4 +373,4 @@ flowchart LR
 | `publicTracking/{sha256}` | Exactly [`public-tracking.schema.json`](../../contracts/public-tracking.schema.json). ID: `sha256("WO-0042\|contact")`, one document per contact ([vectors](../../contracts/test-vectors/public-tracking.json)). Deleted 90 days after the end of the warranty or the closure, or on anonymisation |
 | `siteStats/{YYYY-MM-DD}` | `total` (≤ 2000), `pages {home: n}`, `sources {direct: n}`, `lastPage`, `lastSource` (the pair of the last visit, which lets the rules check the `+1`). About 400 bytes a day, kept |
 
-Leads, reviews and invites are cleaned by the Hub and Castro's Tech when they open: Spark has no scheduled job that may write here.
+Messages are cleaned by the Hub, and leads, reviews and invites by the Hub and Castro's Tech when they open: Spark has no scheduled job that may write here.

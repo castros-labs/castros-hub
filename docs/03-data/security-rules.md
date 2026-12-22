@@ -76,6 +76,8 @@ Each row in the access matrix gets at least one **allow** and one **deny** test,
 | `site/published` | create (v1), update (+1 only) | get |
 | `site/published/versions/{n}` | create (n = latest), list, delete (older than latest) | get |
 | `gallery/{imageId}` | read, write (≤ 200 KB) | get, only when `published` |
+| `messages/{messageId}` | read, delete, update `status` only | **create** (messages open, exact fields, counted in the same batch, ≤ 50 a day) |
+| `messageLimits/{day}` | read, delete | `+1` for today, only together with a new message |
 | `leads/{leadId}` | read, delete, update `status` only | **create** (forms open, exact fields, counted in the same batch, ≤ 50 a day) |
 | `leadLimits/{day}` | read, delete | `+1` for today, only together with a new lead |
 | `reviewInvites/{token}` | create, list, delete | get by token |
@@ -85,7 +87,7 @@ Each row in the access matrix gets at least one **allow** and one **deny** test,
 | anything else | — | — |
 
 - **No lists for visitors, anywhere.** A visitor needs the exact id: a published version, a hash or a token.
-- **`site/settings.formsOpen`** missing or false refuses every request and review, whatever the page shows.
+- **`site/settings.formsOpen`** missing or false refuses every request and review, whatever the page shows. **`messagesOpen`** does the same for the contact page, and neither switch affects the other.
 - **Nobody edits what a client wrote**, not even the owner. Moderation changes the state only, and removal needs one of four reasons: `spam`, `insult`, `personalData`, `clientRequest`.
 - **What rules cannot do:** limit by IP address or detect a person. The daily caps bound the damage, and the project is isolated so that nothing else stops ([T18](../05-security.md#2-threats-and-controls)).
 - Deployment: by the owner, like the private rules ([RB-10](../06-operations/runbooks.md#rb-10--deploy-firestore-rules-and-indexes)).

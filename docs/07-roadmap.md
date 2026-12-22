@@ -37,8 +37,8 @@ The site (`castrosfix.pt`, repository `castros-site`, [ADR-0015](adr/0015-public
 
 | Phase | When | Goal | Usable when |
 |---|---|---|---|
-| **S0 — Site estático** | Now | Five pages with photos, in Portuguese and English, behind the QR of the printed cards | `castrosfix.pt` and `www` open the site over HTTPS, and the three contacts work on a phone |
-| **S1 — Site gerido no Hub** | Any time after R0 | Prices, privacy page, Site module in the Hub, publishing job | A price changed in the Hub is online within an hour of "Publicar site" |
+| **S0 — Site estático** | Now | Pages with photos, in Portuguese and English, behind the QR of the printed cards, and a message form on the contact page | `castrosfix.pt` and `www` open the site over HTTPS, the three contacts work on a phone, and a message sent from the page is read in the Hub |
+| **S1 — Site gerido no Hub** | Any time after R0 | Prices, contents in the Site module of the Hub, publishing job | A price changed in the Hub is online within an hour of "Publicar site" |
 | **S2 — Ligação à Tech** | After R2 | Quote requests, tracking, reviews, before/after works, statistics | In dev, a request becomes a WO, the client follows it on the site and leaves a review. In production the forms open after the final test |
 
 ## Development approach
@@ -48,7 +48,7 @@ Decided on 2026-12-21.
 - The releases are built **in order, as fast as possible**, one slice (a few RFs) per Claude Code session: plan mode → implement until it builds and opens → commit + PR reviewed by the owner → clear the context.
 - **No automated tests during the slices.** Code must build and pass the analyzers (`flutter analyze`, `tsc`, lint). All tests, the ones the NFRs require included, are written and run in the **Grande teste final** after R6.
 - The "Usable when" column becomes the acceptance checklist of the final test.
-- **No real data** (personal finances, clients, devices) in any environment until the final test passes. Development uses the seed data from the docs. The only exception is the public site, which shows the owner's own contacts, area and prices ([environments](06-operations/environments.md#rules)).
+- **No real data** (personal finances, clients, devices) in any environment until the final test passes. Development uses the seed data from the docs. The only exceptions are in the public site: it shows the owner's own contacts, area and prices ([environments](06-operations/environments.md#rules)) and receives messages on the contact page ([ADR-0016](adr/0016-contact-messages-before-final-test.md)).
 
 ## Scope per release
 
@@ -103,13 +103,14 @@ Decided on 2026-12-21.
 
 - `castros-site` with Início, Serviços, Como funciona, Sobre, Contactos and 404 (RF-SITE-01…07, 09…11, 36…42), in Portuguese and English, with the texts and photos in the repository
 - Firebase project `castros-labs-public` (Hosting only), site `castrosfix`, domain and `www` redirect, keyless deploy
+- Contact messages (RF-SITE-43, 44) and privacy page (RF-SITE-35); second Firebase app and page Mensagens in the Hub (RF-HUB-44, 55); Firestore, Auth and rules in `castros-labs-public` (RB-12)
 
 ### S1 — Site gerido no Hub
 
 - English texts in the `site-content` contract and in the Site module: today the contract has one language
-- Prices (RF-SITE-08), travel fees (RF-SITE-10), pages built from the published version (RF-SITE-06, 07, 09), publishing job (RF-SITE-12…15), privacy page (RF-SITE-35)
-- Site module of the Hub (RF-HUB-44…47, 50, 54), second Firebase app in the Hub
-- `castros-labs-public-dev`; Firestore, Auth and rules in both public projects (RB-12)
+- Prices (RF-SITE-08), travel fees (RF-SITE-10), pages built from the published version (RF-SITE-06, 07, 09), publishing job (RF-SITE-12…15)
+- Contents and publication in the Site module of the Hub (RF-HUB-45…47, 50, 54)
+- `castros-labs-public-dev`, with Firestore, Auth and rules (RB-12)
 
 ### S2 — Ligação à Tech
 
