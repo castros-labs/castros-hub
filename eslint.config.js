@@ -65,6 +65,7 @@ export default tseslint.config(
         { type: 'feature-finance', pattern: 'src/features/finance' },
         { type: 'feature-tech', pattern: 'src/features/tech' },
         { type: 'feature-test', pattern: 'src/features/test' },
+        { type: 'feature-site', pattern: 'src/features/site' },
       ],
     },
     rules: {
@@ -74,7 +75,7 @@ export default tseslint.config(
         {
           default: 'disallow',
           policies: [
-            allow('app', 'app', 'ui', 'core', 'contracts', 'domain-shared', 'feature-finance', 'feature-tech', 'feature-test'),
+            allow('app', 'app', 'ui', 'core', 'contracts', 'domain-shared', 'feature-finance', 'feature-tech', 'feature-test', 'feature-site'),
             allow('ui', 'ui'),
             allow('core', 'core', 'ui', 'contracts', 'domain-shared'),
             allow('contracts', 'contracts'),
@@ -84,6 +85,7 @@ export default tseslint.config(
             allow('feature-finance', 'feature-finance', 'domain-finance', 'domain-shared', 'core', 'ui', 'contracts'),
             allow('feature-tech', 'feature-tech', 'domain-tech', 'domain-shared', 'core', 'ui', 'contracts'),
             allow('feature-test', 'feature-test', 'domain-shared', 'core', 'ui', 'contracts'),
+            allow('feature-site', 'feature-site', 'domain-shared', 'core', 'ui', 'contracts'),
           ],
         },
       ],
