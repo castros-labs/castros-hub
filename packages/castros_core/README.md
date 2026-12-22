@@ -11,6 +11,7 @@ Shared Flutter code for **castros-finance** and **castros-tech** ([ADR-0011](../
 | `SecureWindow` | `FLAG_SECURE` on or off (RF-FIN-75, RF-TECH-60) |
 | `CastrosTheme`, `themeModeProvider` | Material 3, module colour, light / dark / system saved on the device |
 | `PtFormat`, `CoreStrings` | pt-PT money (`-1 234,56 €`) and date formatting, shared texts |
+| `EuroField` | Amount in euros that hands over `Money` |
 | `ComingSoon`, `CoreSettingsSection`, `CenteredCard` | Shared widgets |
 
 The Drive uploader and its queue arrive with the first R1 slice that needs them.
@@ -23,12 +24,12 @@ dependencies:
     git:
       url: https://github.com/castros-labs/castros-hub.git
       path: packages/castros_contracts
-      ref: <full SHA of core-v0.2.0^{commit}> # pub matches git deps only by the exact ref
+      ref: <full SHA of core-v0.3.0^{commit}> # pub matches git deps only by the exact ref
   castros_core:
     git:
       url: https://github.com/castros-labs/castros-hub.git
       path: packages/castros_core
-      ref: core-v0.2.0
+      ref: core-v0.3.0
 ```
 
 For local work, a git-ignored `pubspec_overrides.yaml` in the app points to `../castros-hub/packages/castros_core` (and `castros_contracts`).

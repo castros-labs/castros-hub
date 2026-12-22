@@ -70,6 +70,8 @@ flowchart LR
 
 ## `finance` domain
 
+> `finance/main`, `accounts`, `paymentMethods`, `categories` and `portfolios` are contracts: [`finance-setup.schema.json`](../../contracts/finance-setup.schema.json) is the source and both clients use the generated models. The tables below explain them.
+
 ### `finance/main` (document): finance settings
 
 | Field | Type | Notes |
@@ -85,15 +87,16 @@ flowchart LR
 | Field | Type | Req. | Notes |
 |---|---|---|---|
 | `name` | string | ✔ | e.g. "Numerário", "Conta à ordem", "Corretora A" |
-| `type` | string enum | ✔ | `cash`, `checking`, `broker`, `savings`, `emergencyFund`, `savingsCertificates`, `ppr`, `creditCard` |
+| `type` | string enum | ✔ | `cash`, `checking`, `broker`, `emergencyFund`, `savingsCertificates`, `ppr`, `creditCard` |
 | `institution` | string | | Bank or broker |
 | `openingBalanceCents` | int | ✔ | Opening balance at `openingDate` (credit cards: negative = debt) |
 | `openingDate` | string date | ✔ | |
 | `balanceCents` | int | ✔ | Maintained with `increment()` in the same batch as each transaction |
-| `operationalBufferCents` | int | | For the Calculadora (e.g. 50000) |
+| `operationalBufferCents` | int | | For the Calculadora (e.g. 50000). The only place buffers are stored |
 | `includeInNetWorth` | bool | ✔ | |
 | `creditCard` | map | | Only for `creditCard`: `{ limitCents, closingDay: 15, paymentDay: 16, paymentAccountId }` |
-| `order`, `color`, `archived` | int, string, bool | | UI |
+| `order`, `archived` | int, bool | ✔ | UI |
+| `color` | string | | `#RRGGBB` |
 
 ### `finance/main/paymentMethods/{methodId}`
 
@@ -102,8 +105,8 @@ flowchart LR
 | `name` | string | "Multibanco", "Cartão Corretora A", "MB Way"… |
 | `accountId` | string | Account debited |
 | `kind` | enum | `cash`, `debitCard`, `creditCard`, `mbway`, `transfer`, `directDebit` |
-| `roundUp` | map | `{ enabled, stepCents: 100, multiplier: 1, destinationPortfolioId }` |
-| `archived` | bool | |
+| `roundUp` | map | `{ enabled, stepCents: 100, multiplier: 1, destinationPortfolioId }`. Turning it on creates the portfolio `roundup-{accountId}` (one per account, `kind: roundUp`) in the same batch |
+| `order`, `archived` | int, bool | UI |
 
 ### `finance/main/transactions/{txId}`
 
@@ -144,9 +147,9 @@ flowchart LR
 | `group` | enum | `essentials`, `lifestyle`, `activities`, `income`, `neutral` |
 | `kind` | enum | `expense`, `income`, `activity` (both directions, e.g. Segunda Mão: reported apart from income/expense), `neutral` |
 | `system` | bool | Neutral system categories ("Transferência", "Pagamento de Cartão", "Investimento", "Acerto Terceiros", "Castro's Tech") cannot be deleted |
-| `icon`, `color`, `order`, `archived` | | UI |
+| `icon`, `order`, `archived` | string, int, bool | UI. `icon` is a key that each client maps to its own icon set |
 
-Seeded on onboarding with 23 categories: the 22 agreed in Phase 3 plus the neutral "Castro's Tech" used by the bridge (see `castros-finance/docs`).
+Seeded on onboarding with the 23 categories of [`contracts/seed/finance-categories.json`](../../contracts/seed/finance-categories.json): the 22 agreed in Phase 3 plus the neutral "Castro's Tech" used by the bridge (see `castros-finance/docs`).
 
 ### `finance/main/categoryRules/{ruleId}`
 
@@ -206,7 +209,7 @@ Written by the app at the first open of a new month: `liquidityCents`, `emergenc
 | `pprPlans/{id}` | `name`, `holder` (`self`, `other`), `holderLabel` (free text, e.g. "Familiar A"), `trackingOnly`, `monthlyContributionCents`, `interestReminderDay` (28), `investedCents`, `currentValueCents`, `lastValueUpdateOn`, `accountId` |
 | `pprPlans/{id}/events/{id}` | `date`, `kind` (`contribution`, `interest`, `valueUpdate`), `amountCents`, `valueAfterCents` |
 | `challenges/{YYYY}` | `annualGoalCents`, `weeklyFactorMicros`, `months: {"01": {weeks, targetCents, done, doneOn, tradeIds}}`, `currentValueCents`, `lastValueUpdateOn` |
-| `allocation/settings` | `buffers: {accountId: cents}`, `commitments: [{name, amountCents, kind, destinationAccountId}]` |
+| `allocation/settings` | `commitments: [{name, amountCents, kind, destinationAccountId}]` |
 | `warranties/{id}` | `product`, `store`, `purchaseDate`, `warrantyMonths` (default 36), `expiresOn` (stored for queries), `priceCents`, `owner` (free text, e.g. "Eu", "Familiar A"), `transactionId`, `invoice` (`DriveFileRef`), `invoicePending`, `notes`, `deletedAt` |
 | `vehicles/{id}` | `name` (alias, e.g. "Viatura A"), `owner` (`self`, `other`), `ownerLabel` (free text), `plate` (optional), `archived` |
 | `vehicleDeadlines/{id}` | `vehicleId`, `kind` (`iuc`, `insurance`, `inspection`, `maintenance`), `dueDate`, `recurrenceMonths` (12), `lastDoneOn`, `odometerKm`, `notes` |

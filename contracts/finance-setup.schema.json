@@ -1,0 +1,460 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/finance-setup.schema.json",
+  "title": "castros-finance setup documents",
+  "description": "Documents under finance/main written by both the Android app and the Hub: settings, accounts, payment methods, categories and portfolios. createdAt and updatedAt are Firestore timestamps handled by the repositories and are not part of these shapes.",
+  "$defs": {
+    "financeAccountType": {
+      "description": "Decides the net worth bucket (RF-FIN-02).",
+      "enum": [
+        "cash",
+        "checking",
+        "broker",
+        "emergencyFund",
+        "savingsCertificates",
+        "ppr",
+        "creditCard"
+      ]
+    },
+    "financeCreditCard": {
+      "x-type-name": "FinanceCreditCard",
+      "description": "Terms of a credit card account (RF-FIN-28…31).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "limitCents",
+        "closingDay",
+        "paymentDay"
+      ],
+      "properties": {
+        "limitCents": {
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "closingDay": {
+          "description": "Last day of the statement period; clamped to the month length.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 31
+        },
+        "paymentDay": {
+          "description": "Day the statement is paid. Not after closingDay = the following month.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 31
+        },
+        "paymentAccountId": {
+          "description": "Account that pays the statement.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "financeAccount": {
+      "x-type-name": "FinanceAccount",
+      "description": "finance/main/accounts/{accountId}",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "type",
+        "openingBalanceCents",
+        "openingDate",
+        "balanceCents",
+        "includeInNetWorth",
+        "order",
+        "archived",
+        "schemaVersion"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "type": {
+          "$ref": "#/$defs/financeAccountType"
+        },
+        "institution": {
+          "description": "Bank or broker.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "openingBalanceCents": {
+          "description": "Balance on openingDate. Credit cards: negative = debt.",
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "openingDate": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "balanceCents": {
+          "description": "Current balance, only ever changed with increment().",
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "operationalBufferCents": {
+          "description": "Amount to keep in the account (Calculadora). The only place buffers are stored.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "includeInNetWorth": {
+          "type": "boolean"
+        },
+        "creditCard": {
+          "$ref": "#/$defs/financeCreditCard"
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9A-F]{6}$"
+        },
+        "order": {
+          "description": "Position in lists, ascending.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "if": {
+        "properties": {
+          "type": {
+            "const": "creditCard"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "required": [
+          "creditCard"
+        ]
+      }
+    },
+    "financePaymentMethodKind": {
+      "enum": [
+        "cash",
+        "debitCard",
+        "creditCard",
+        "mbway",
+        "transfer",
+        "directDebit"
+      ]
+    },
+    "financeRoundUp": {
+      "x-type-name": "FinanceRoundUp",
+      "description": "Round Up of a payment method (RF-FIN-35…37).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "stepCents",
+        "multiplier",
+        "destinationPortfolioId"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "stepCents": {
+          "$ref": "common.schema.json#/$defs/positiveCents"
+        },
+        "multiplier": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "destinationPortfolioId": {
+          "description": "roundup-{accountId}, created when Round Up is turned on.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "financePaymentMethod": {
+      "x-type-name": "FinancePaymentMethod",
+      "description": "finance/main/paymentMethods/{methodId}",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "accountId",
+        "kind",
+        "order",
+        "archived",
+        "schemaVersion"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "accountId": {
+          "description": "Account debited.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "kind": {
+          "$ref": "#/$defs/financePaymentMethodKind"
+        },
+        "roundUp": {
+          "$ref": "#/$defs/financeRoundUp"
+        },
+        "order": {
+          "description": "Position in lists, ascending.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "financeCategoryGroup": {
+      "enum": [
+        "essentials",
+        "lifestyle",
+        "activities",
+        "income",
+        "neutral"
+      ]
+    },
+    "financeCategoryKind": {
+      "description": "activity = both directions (Segunda Mão), reported apart from income and expense.",
+      "enum": [
+        "expense",
+        "income",
+        "activity",
+        "neutral"
+      ]
+    },
+    "financeCategory": {
+      "x-type-name": "FinanceCategory",
+      "description": "finance/main/categories/{categoryId}",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "group",
+        "kind",
+        "system",
+        "icon",
+        "order",
+        "archived",
+        "schemaVersion"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "group": {
+          "$ref": "#/$defs/financeCategoryGroup"
+        },
+        "kind": {
+          "$ref": "#/$defs/financeCategoryKind"
+        },
+        "system": {
+          "description": "Neutral categories the app sets by itself: never deleted, archived or changed of kind.",
+          "type": "boolean"
+        },
+        "icon": {
+          "description": "Icon key; each client maps it to its own icon set.",
+          "type": "string",
+          "pattern": "^[a-zA-Z]{2,24}$"
+        },
+        "order": {
+          "description": "Position in lists, ascending.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "if": {
+        "properties": {
+          "system": {
+            "const": true
+          }
+        },
+        "required": [
+          "system"
+        ]
+      },
+      "then": {
+        "properties": {
+          "kind": {
+            "const": "neutral"
+          },
+          "archived": {
+            "const": false
+          }
+        }
+      }
+    },
+    "financePortfolioKind": {
+      "enum": [
+        "etf",
+        "challenge",
+        "investedCashback",
+        "pie",
+        "roundUp"
+      ]
+    },
+    "financePortfolio": {
+      "x-type-name": "FinancePortfolio",
+      "description": "finance/main/portfolios/{portfolioId}",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "archived",
+        "schemaVersion"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "platformLabel": {
+          "description": "Free text, e.g. 'Corretora A'.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "accountId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "kind": {
+          "$ref": "#/$defs/financePortfolioKind"
+        },
+        "contributedCents": {
+          "description": "Managed plans only, changed with increment().",
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "currentValueCents": {
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "lastValueUpdateOn": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "financeAlerts": {
+      "x-type-name": "FinanceAlerts",
+      "description": "Alert settings (RF-FIN-08).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "warrantyDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "vehicleOffsetsDays": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365
+          },
+          "maxItems": 5,
+          "uniqueItems": true
+        },
+        "vehicleCountdownDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "cardReminderDay": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 28
+        },
+        "pprReminderDay": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 28
+        }
+      }
+    },
+    "financeSettings": {
+      "x-type-name": "FinanceSettings",
+      "description": "finance/main (document)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion"
+      ],
+      "properties": {
+        "onboardingCompletedAt": {
+          "description": "Set only when the setup wizard ends.",
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "defaultPaymentMethodId": {
+          "description": "Pre-selected in quick add.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "fundingKeyMap": {
+          "description": "Tech funding key → finance account (bridge).",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "alerts": {
+          "$ref": "#/$defs/financeAlerts"
+        },
+        "netWorthGoals": {
+          "description": "Year → net worth goal in cents.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "common.schema.json#/$defs/cents"
+          }
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

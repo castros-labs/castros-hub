@@ -69,6 +69,8 @@ export interface Module {
 export interface Ir {
   modules: Module[];
   named: Map<string, Named>;
+  /** `file.schema.json#defKey` → type name. */
+  defNames: Map<string, string>;
 }
 
 const ANNOTATIONS = new Set([
@@ -211,7 +213,7 @@ class Builder {
     for (const n of this.named.values()) {
       this.modules.find((m) => m.name === n.module)?.types.push(n.name);
     }
-    return { modules: this.modules, named: this.named };
+    return { modules: this.modules, named: this.named, defNames: this.defNames };
   }
 
   private def(file: string, module: string, key: string, def: Json): void {

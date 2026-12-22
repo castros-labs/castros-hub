@@ -13,6 +13,8 @@ Checks beyond JSON Schema:
   * Session engine: every expected payload in test-session.json is a valid QR
     payload, matches its canonical JSON, and the first case reproduces the
     qr-codec example.
+  * Seed documents fit their schema; the finance categories match the kinds used
+    by the categorisation vectors.
   * WO document: subtotal/total/labour arithmetic is consistent.
 """
 import binascii
@@ -171,6 +173,19 @@ for name in ("wo-document.intake.example.json", "wo-document.summary.example.jso
             errors.append(f"{name}: subtotal != parts + shipping")
         if c["totalCents"] != c["subtotalCents"] + c["laborCents"]:
             errors.append(f"{name}: total != subtotal + labour")
+
+# ---------------------------------------------------------------- seed documents
+for f in sorted((ROOT / "seed").glob("*.json")):
+    seed = json.loads(f.read_text(encoding="utf-8"))
+    v = Draft202012Validator({"$ref": BASE + seed["schema"]}, registry=registry, format_checker=FormatChecker())
+    for doc_id, item in seed["items"].items():
+        errors += [f"{f.name}: {doc_id}: {e.message}" for e in v.iter_errors(item)]
+categories = load("seed/finance-categories.json")["items"]
+if len(categories) != 23:
+    errors.append(f"finance-categories: {len(categories)} categories, expected 23")
+for cat, kind in load("test-vectors/finance-categorization.json")["categoryKinds"].items():
+    if categories.get(cat, {}).get("kind") != kind:
+        errors.append(f"finance-categories: {cat} must exist with kind {kind} (finance-categorization.json)")
 
 if errors:
     print("FAILED")

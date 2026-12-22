@@ -5,6 +5,7 @@ Pure Dart package shared by castros-finance, castros-tech and castros-test ([ADR
 | Part | Where | What |
 |---|---|---|
 | Generated models | `lib/src/generated/` | One immutable class per object of `contracts/*.schema.json`: validating `fromJson`, `toJson` in schema order (canonical JSON), `copyWith`, `==`. **Never edit**: change the schema and run `npm run contracts:gen` in castros-hub ([ADR-0013](../../docs/adr/0013-contract-code-generation.md)) |
+| Seed documents | `lib/src/generated/*_seed.g.dart` | `contracts/seed/*.json` as Dart constants, e.g. `financeCategoriesSeed` (the 23 categories) |
 | `Money`, `Micros` | `lib/src/money/` | Integer cents and millionths; every rounding is half-even |
 | `LisbonDate`, `YearMonth` | `lib/src/time/` | Calendar date and month, strict parsing |
 | `Ct1`, `Ct1Collector` | `lib/src/ct1/` | CT1 QR codec: canonical JSON, raw deflate, CRC-32, Base45, parts, 4096-byte inflate cap |
@@ -18,7 +19,7 @@ dependencies:
     git:
       url: https://github.com/castros-labs/castros-hub.git
       path: packages/castros_contracts
-      ref: contracts-v0.1.0
+      ref: contracts-v0.2.0
 ```
 
 For local work, add a git-ignored `pubspec_overrides.yaml` in the app:

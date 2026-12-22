@@ -14,4 +14,5 @@ export 'src/theme/castros_theme.dart';
 export 'src/widgets/centered_card.dart';
 export 'src/widgets/coming_soon.dart';
 export 'src/widgets/core_settings.dart';
+export 'src/widgets/euro_field.dart';
 export 'src/widgets/owner_gate.dart';

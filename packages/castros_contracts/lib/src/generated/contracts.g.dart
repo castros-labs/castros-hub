@@ -3,6 +3,8 @@
 
 export 'bridge_event.g.dart';
 export 'common.g.dart';
+export 'finance_categories_seed.g.dart';
+export 'finance_setup.g.dart';
 export 'qr_payload.g.dart';
 export 'test_catalog.g.dart';
 export 'wo_document.g.dart';

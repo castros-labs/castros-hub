@@ -3,6 +3,7 @@
 
 export * from "./bridgeEvent.ts";
 export * from "./common.ts";
+export * from "./financeSetup.ts";
 export * from "./qrPayload.ts";
 export * from "./testCatalog.ts";
 export * from "./woDocument.ts";
