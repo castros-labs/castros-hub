@@ -8,7 +8,7 @@
   "hosting": [
     {
       "target": "hub",
-      "public": "../dist/hub",
+      "public": "dist/hub",
       "ignore": [
         "firebase.json",
         "**/.*"
@@ -37,7 +37,7 @@
             },
             {
               "key": "Content-Security-Policy",
-              "value": "default-src 'self'; script-src 'self' https://apis.google.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com https://drive.google.com https://lh3.google.com; font-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://content.googleapis.com https://accounts.google.com https://oauth2.googleapis.com https://firebaseinstallations.googleapis.com; frame-src https://accounts.google.com https://castros-labs-prod.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+              "value": "default-src 'self'; script-src 'self' https://apis.google.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com https://drive.google.com https://lh3.google.com; font-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://content.googleapis.com https://accounts.google.com https://oauth2.googleapis.com https://firebaseinstallations.googleapis.com; frame-src https://accounts.google.com https://castros-labs-dev.firebaseapp.com https://castros-labs-prod.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
             },
             {
               "key": "Permissions-Policy",
@@ -71,7 +71,7 @@
     },
     {
       "target": "check",
-      "public": "../dist/check",
+      "public": "dist/check",
       "ignore": [
         "firebase.json",
         "**/.*"

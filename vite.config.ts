@@ -41,7 +41,7 @@ export default defineConfig({
     }),
   ],
   build: {
-    outDir: 'dist/hub',
+    outDir: 'firebase/dist/hub', // next to firebase.json: the CLI refuses to deploy folders outside it
     emptyOutDir: true,
     // The Firestore SDK alone is ~530 kB minified; it loads after sign-in, outside the initial bundle.
     chunkSizeWarningLimit: 600,
