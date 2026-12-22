@@ -60,7 +60,7 @@ flowchart LR
 
 | Field | Type | Notes |
 |---|---|---|
-| `driveFolders` | map | `{ root, finance, warrantiesByYear: {"2026": id}, tech, techWo, backups }`: Drive folder IDs (never searched by name) |
+| `driveFolders` | map | `{ root, finance, receiptsByMonth: {"2026-12": id}, warrantiesByYear: {"2026": id}, tech, techWo, backups }`: Drive folder IDs (never searched by name) |
 | `lastBackupAt` | timestamp | Drives the weekly auto-backup |
 | `lastBackupFile` | map `DriveFileRef` | Last backup written |
 | `backupEncryptionEnabled` | bool | Passphrase is **never** stored |
@@ -128,6 +128,8 @@ flowchart LR
 | `recurringId` | string | | |
 | `bridgeEventId` | string | | Set when created from the bridge (makes the transaction neutral) |
 | `warrantyId` | string | | Link to warranty |
+| `receipt` | map | | `DriveFileRef` + `atcud`, `docType` (`FT`, `FS`, `FR`, `ND`, `NC`), `source` (`scan`, `file`). Shared with the warranty created from this expense ([receipt-scan](https://github.com/castros-labs/castros-finance/blob/main/docs/04-domain/receipt-scan.md)) |
+| `receiptPending` | bool | | `true` while the receipt waits in the upload queue ("Fatura pendente") |
 | `tradeId` | string | | Link to investment trade |
 | `notes` | string ≤1000 | | Not indexed |
 | `deletedAt` | timestamp \| null | | Soft delete; summaries are decremented |
@@ -162,7 +164,7 @@ Seeded on onboarding with 23 categories: the 22 agreed in Phase 3 plus the neutr
 
 ### `finance/main/entities/{entityId}`
 
-`name`, `normalizedName` (search, dedupe), `categoryStats: map<categoryId, int>` (history level of the algorithm, via `increment`), `lastUsedAt`, `defaultPaymentMethodId`.
+`name`, `normalizedName` (search, dedupe), `categoryStats: map<categoryId, int>` (history level of the algorithm, via `increment`), `lastUsedAt`, `defaultPaymentMethodId`, `nifs: string[]` (issuer NIFs: the entity's identity; a NIF belongs to one entity only, united on merge), `legalName` (optional, from the first receipt), `notes`, `deletedAt` and `mergingInto` (merge in progress). Edited in the Hub "ficha do comerciante" ([entities](https://github.com/castros-labs/castros-finance/blob/main/docs/04-domain/transactions-and-third-parties.md#entities-merchants)).
 
 ### `finance/main/thirdParties/{id}`
 

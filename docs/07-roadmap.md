@@ -19,7 +19,7 @@ flowchart LR
 | Release | Goal | Usable when |
 |---|---|---|
 | **R0 — Fundação** | Org, CI, Firebase dev/prod, rules, contracts pipeline, shared Dart packages, Hub shell with auth and idle lock | The owner logs in on the Hub and on an empty Flutter app |
-| **R1 — Finance MVP** | Replace the finance spreadsheet for day-to-day use | A full month is recorded only in the app and closes with the same figures as the spreadsheet |
+| **R1 — Finance MVP** | Replace the finance spreadsheet for day-to-day use, receipts scanned into Drive | A full month is recorded only in the app and closes with the same figures as the spreadsheet |
 | **R2 — Tech MVP** | Replace the repairs spreadsheet | Real repairs run end-to-end: intake → quote with margins → payment → bridge confirmed in Finance → summary PDF in Drive |
 | **R3 — Test MVP** | Android diagnostics + QR into WOs | A phone is tested before and after a repair, offline, and the comparison appears in the WO and the PDF |
 | **R4 — Património** | Investments, quotes, CA, PPR, Desafio, Calculadora, warranties, vehicles, alerts | Net worth tracked monthly against the annual goal |
@@ -51,6 +51,8 @@ Decided on 2026-12-21.
 
 - Onboarding (accounts, opening balances, payment methods, 23 categories), all transaction types, third parties, recurring pending items
 - Quick add ≤ 3 taps, categorisation engine with learning, credit cards (day-16 rule), Round Up
+- **Receipt scan**: scan while adding an expense, amount, date and entity read on the phone from the AT fiscal QR or the text, PDF to `Finance/Receipts/{year}/{month}/` ([ADR-0012](adr/0012-on-device-receipt-reading.md)). Brings Google Drive (`drive.file`) and the upload queue into R1
+- **Entidades** page in the Hub with the editable **ficha do comerciante** (name, NIFs, rename, merge): one name per company, the NIF as identity
 - Monthly summaries + Hub dashboard v1, audit log, manual backup + verify
 - **"Hoje" screens**: Hub landing page and Finance home with the common rules ([08-daily-dashboards](08-daily-dashboards.md)); they grow with each module
 
@@ -62,7 +64,7 @@ Decided on 2026-12-21.
 - **Price book** fed by every quote, with reference-shop prices and history
 - Cancelled WOs: keep parts in inventory or return them to the supplier, with the loss and return bridge events
 - Parts, payments, bridge producer + Finance inbox, consumables & tools tab
-- Google Drive + upload queue, photos, intake and service-summary PDFs (client prices only)
+- Drive folders for WOs, photos, intake and service-summary PDFs (client prices only); Drive and the upload queue already exist from R1
 - Tech dashboard v1 and alerts
 
 ### R3 — Test MVP
@@ -94,5 +96,5 @@ To explore after the core is stable. Every option must respect the **0 € const
 
 | Area | Idea | Notes for the exploration |
 |---|---|---|
-| **Finance** | Extract data from an invoice or receipt (photo or screenshot) and **pre-fill** the transaction: amount, date, entity, possibly the category and a warranty | On-device text recognition (e.g. ML Kit, free and offline) + parsing rules as a first step; an LLM only if a free tier fits and the data stays acceptable. The owner always confirms before saving |
+| **Finance** | Beyond the R1 receipt scan: suggest the category or "Tem garantia" from the receipt lines, or read receipts without a QR better | Only if it stays on the phone or a free tier fits the privacy rules, recorded in a new ADR (see [ADR-0012](adr/0012-on-device-receipt-reading.md)). The owner always confirms before saving |
 | **Tech** | An **agent you message** to open WOs ("abre uma WO para o portátil do cliente A, ecrã partido") and check statuses ("em que estado está a WO-0042?", "que peças estão por chegar?") | Same use cases as the app (create WO, change status, list), every write confirmed by the owner. Channel (in-app chat or a messaging bot) and model to be chosen for 0 € and data minimisation |

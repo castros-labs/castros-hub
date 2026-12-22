@@ -86,6 +86,7 @@ service cloud.firestore {
                                      && t.thirdParty.sharePct <= 100))
         && (!('roundUp' in t) || (t.type == 'expense' && t.roundUp.cents is int
                                   && t.roundUp.cents >= 0))
+        && (!('receiptPending' in t) || t.receiptPending is bool)
         && optStringMax(t, 'notes', 1000);
     }
 
