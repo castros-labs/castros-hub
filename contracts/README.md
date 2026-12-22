@@ -9,6 +9,7 @@ JSON Schema (draft 2020-12) is the **single source of truth** for every data str
 | [`test-catalog.schema.json`](test-catalog.schema.json) | Hub → Firestore → Hosting → Test | Hub (publish) | Exporter job, Castro's Test, `/check`, Castro's Tech (checklists, index resolution) |
 | [`bridge-event.schema.json`](bridge-event.schema.json) | Tech → Finance | Castro's Tech | castros-finance, Hub Finance module |
 | [`finance-setup.schema.json`](finance-setup.schema.json) | castros-finance ↔ Hub Finance module (through Firestore) | Both | Both. Settings, accounts, payment methods, categories, portfolios. `createdAt` and `updatedAt` are left out: the repositories write them |
+| [`finance-ledger.schema.json`](finance-ledger.schema.json) | castros-finance ↔ Hub Finance module (through Firestore) | Both, only through their Ledger Writer | Both. Transactions, monthly summaries, credit card statements |
 | [`wo-document.schema.json`](wo-document.schema.json) | Tech domain → two PDF renderers | Castro's Tech, Hub Tech module | Flutter `pdf`, `@react-pdf/renderer`. **Client-facing only**: client prices and gift lines, no costs or margins |
 
 `$id` values are stable identifiers (`https://castros-labs.github.io/castros-hub/contracts/…`). They do not need to be served.
@@ -25,7 +26,7 @@ JSON Schema (draft 2020-12) is the **single source of truth** for every data str
 | [`test-vectors/qr-codec.json`](test-vectors/qr-codec.json) | Cross-stack codec vectors: canonical JSON + envelopes that **both** Dart and TS decoders must accept |
 | [`test-vectors/test-session.json`](test-vectors/test-session.json) | Castro's Test session engine shared by the APK and `/check`: plan by profile and mode (Rápido / Completo / Livre), availability → Não aplicável, re-runs, finishing early, report building, note cleaning, summary verdict. The first session reproduces the `qr-codec.json` payload exactly |
 | [`test-vectors/tech-*.json`](test-vectors/) | Repair rules shared by the Tech app and the Hub: quote pricing (degressive margin, overrides, gifts, whole-euro lines, 5 € totals, competitor target by degressive brackets), payment status, cancelled-WO losses, monthly profit, supplier warranty from reception, RMA claims and WO status from parts (`tech-warranty.json`), referral statistics (`tech-referrals.json`), stock average cost (incl. units already expensed), pre/post comparison, warranty dates and alerts |
-| [`test-vectors/finance-*.json`](test-vectors/) | Finance rules shared by the Flutter app and the Hub: accounting month, categorisation, Round Up, Desafio, Calculadora, holdings, receipt reading (AT fiscal QR, text fallback, NIF check digit) (generated from a reference implementation) |
+| [`test-vectors/finance-*.json`](test-vectors/) | Finance rules shared by the Flutter app and the Hub: accounting month, effects of each transaction on balances and totals (`finance-effects.json`), categorisation, Round Up, Desafio, Calculadora, holdings, receipt reading (AT fiscal QR, text fallback, NIF check digit) (generated from a reference implementation) |
 
 ## Seed documents
 

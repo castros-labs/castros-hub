@@ -24,12 +24,12 @@ dependencies:
     git:
       url: https://github.com/castros-labs/castros-hub.git
       path: packages/castros_contracts
-      ref: <full SHA of core-v0.3.0^{commit}> # pub matches git deps only by the exact ref
+      ref: <full SHA of core-v0.3.1^{commit}> # pub matches git deps only by the exact ref
   castros_core:
     git:
       url: https://github.com/castros-labs/castros-hub.git
       path: packages/castros_core
-      ref: core-v0.3.0
+      ref: core-v0.3.1
 ```
 
 For local work, a git-ignored `pubspec_overrides.yaml` in the app points to `../castros-hub/packages/castros_core` (and `castros_contracts`).
