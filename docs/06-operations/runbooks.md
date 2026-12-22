@@ -31,7 +31,7 @@
 | Credential | Steps |
 |---|---|
 | Bot password | Console → reset password → update the GitHub Secret → run each scheduled workflow once |
-| Hosting SA | Console IAM → create a new key for the SA → update the secret → run `deploy`/`publish-catalog` → delete the old key |
+| Hosting SA | Nothing to rotate: it has no key ([RB-11](#rb-11--set-up-keyless-hosting-deploys-once-per-project)). On suspicion, disable the Workload Identity provider or the service account |
 | VAPID keys | Generate a new pair → update the secret and `VITE_VAPID_PUBLIC_KEY` → deploy the Hub → every device re-subscribes (Settings → Notificações) |
 
 ## RB-05 — Quarterly restore drill
@@ -80,3 +80,32 @@ CI never deploys rules or indexes: its service account only has *Firebase Hostin
 2. `npm ci`, then `npx firebase deploy --only firestore:rules,firestore:indexes --project dev --config firebase/firebase.json`.
 3. Check the Hub against `castros-labs-dev` (owner signs in, another account gets "Sem acesso").
 4. Repeat with `--project prod`, then remove the worktree.
+
+## RB-11 — Set up keyless Hosting deploys (once per project)
+
+Lets `deploy.yml` act as `hosting-deployer` without a key ([ADR-0014](../adr/0014-keyless-hosting-deploys.md)). Run it in [Cloud Shell](https://shell.cloud.google.com) as the owner, once for each project. No billing account is needed.
+
+```bash
+# dev:  P=castros-labs-dev;  E=dev
+# prod: P=castros-labs-prod; E=production
+P=castros-labs-dev; E=dev
+REPO_ID=1482506284 # castros-labs/castros-hub; the id survives renames
+N=$(gcloud projects describe "$P" --format='value(projectNumber)')
+SA="hosting-deployer@$P.iam.gserviceaccount.com"
+
+gcloud services enable iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com \
+  cloudresourcemanager.googleapis.com firebasehosting.googleapis.com --project "$P"
+gcloud iam service-accounts describe "$SA" --project "$P" >/dev/null 2>&1 ||
+  gcloud iam service-accounts create hosting-deployer --project "$P" --display-name "Hosting deployer (GitHub Actions)"
+gcloud projects add-iam-policy-binding "$P" --member "serviceAccount:$SA" \
+  --role roles/firebasehosting.admin --condition None
+gcloud iam workload-identity-pools create github --project "$P" --location global --display-name "GitHub Actions"
+gcloud iam workload-identity-pools providers create-oidc castros-hub --project "$P" --location global \
+  --workload-identity-pool github --issuer-uri https://token.actions.githubusercontent.com \
+  --attribute-mapping "google.subject=assertion.sub,attribute.repository_id=assertion.repository_id" \
+  --attribute-condition "assertion.repository_id == '$REPO_ID' && assertion.ref == 'refs/heads/main' && assertion.environment == '$E'"
+gcloud iam service-accounts add-iam-policy-binding "$SA" --project "$P" --role roles/iam.workloadIdentityUser \
+  --member "principalSet://iam.googleapis.com/projects/$N/locations/global/workloadIdentityPools/github/attribute.repository_id/$REPO_ID"
+```
+
+Check: `gcloud iam service-accounts keys list --iam-account "$SA" --managed-by user` lists nothing. To cut access at once, disable the provider or the service account.
