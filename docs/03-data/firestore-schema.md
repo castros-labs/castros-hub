@@ -115,17 +115,17 @@ flowchart LR
 | `type` | enum | ✔ | `income`, `expense`, `transfer`, `investment`, `settlement` |
 | `status` | enum | ✔ | `confirmed`, `pending` (recurring or bridge awaiting 1-tap confirmation), `skipped` (recurring month skipped, no effects) |
 | `transactionDate` | string date | ✔ | Real date |
-| `accountingMonth` | string month | ✔ | Report month (credit card rule) |
+| `accountingMonth` | string month | ✔ | Report month (credit card rule). Stored: changing the closing day of a card does not move past transactions |
 | `description` | string ≤120 | ✔ | |
 | `entityId` / `entityName` | string | | Denormalised name for lists |
-| `categoryId` | string | | Absent = "Por categorizar" |
+| `categoryId` | string | | Absent = "Por categorizar": counted in the month totals, but not in `byCategory` or `byGroup` |
 | `categorySource` | enum | ✔ | `ruleCompound`, `ruleEntity`, `history`, `manual`, `uncategorized` |
 | `amountCents` | int > 0 | ✔ | Always positive |
 | `accountId` | string | ✔ | Source account |
 | `paymentMethodId` | string | | |
 | `toAccountId` | string | | Destination for `transfer`, and for `investment` into CA/PPR accounts |
 | `direction` | enum | | `in` / `out`: required for `investment` (out = buy/contribution, in = sale/redemption) and `settlement` (in = third party pays me) |
-| `statementId` | string | | Credit-card statement (`{accountId}_{closingMonth}`) |
+| `statementId` | string | | Credit-card statement (`{accountId}_{closingMonth}`). Stored, like `accountingMonth` |
 | `roundUp` | map | | `{ cents, skipped, portfolioId }` (expenses only) |
 | `thirdParty` | map | | `{ thirdPartyId, sharePct (1–100), shareCents }` |
 | `recurringId` | string | | |
@@ -137,7 +137,7 @@ flowchart LR
 | `notes` | string ≤1000 | | Not indexed |
 | `deletedAt` | timestamp \| null | | Soft delete; summaries are decremented |
 
-**Write pattern (one atomic batch):** transaction + `accounts/{id}.balanceCents` (and `toAccountId`) + `summaries/{accountingMonth}` + `cardStatements/{id}` (if card) + `entities/{id}.categoryStats.{cat}` + `thirdParties/{id}.balanceCents`, all with `increment()`, so the batch works offline.
+**Write pattern (one atomic batch):** transaction + `accounts/{id}.balanceCents` (and `toAccountId`) + `summaries/{accountingMonth}` + `cardStatements/{id}` (if card) + `entities/{id}.categoryStats.{cat}` + `thirdParties/{id}.balanceCents`, all with `increment()`, so the batch works offline. Shapes: [`finance-ledger.schema.json`](../../contracts/finance-ledger.schema.json) (transactions, summaries, statements); effects: [`finance-effects.json`](../../contracts/test-vectors/finance-effects.json).
 
 ### `finance/main/categories/{categoryId}`
 
@@ -189,7 +189,7 @@ Seeded on onboarding with the 23 categories of [`contracts/seed/finance-categori
 | `activityInCents`, `activityOutCents` | int | Categories of kind `activity` (Segunda Mão) |
 | `neutralCents` | int | Transfers, card payments, investments, settlements, bridge |
 | `investedCents`, `roundUpCents` | int | |
-| `byCategory` | map `<categoryId, int>` | |
+| `byCategory` | map `<categoryId, int>` | Income and expense categories. What is missing to the totals is "Por categorizar" |
 | `byGroup` | map `<group, int>` | |
 | `txCount` | int | |
 

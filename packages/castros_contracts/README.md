@@ -19,7 +19,7 @@ dependencies:
     git:
       url: https://github.com/castros-labs/castros-hub.git
       path: packages/castros_contracts
-      ref: contracts-v0.2.0
+      ref: contracts-v0.3.0
 ```
 
 For local work, add a git-ignored `pubspec_overrides.yaml` in the app:

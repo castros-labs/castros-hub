@@ -15,6 +15,8 @@ Checks beyond JSON Schema:
     qr-codec example.
   * Seed documents fit their schema; the finance categories match the kinds used
     by the categorisation vectors.
+  * Ledger effects: every transaction fits its schema, uses a seeded category, and
+    the summary explains what left or entered the accounts.
   * WO document: subtotal/total/labour arithmetic is consistent.
 """
 import binascii
@@ -186,6 +188,24 @@ if len(categories) != 23:
 for cat, kind in load("test-vectors/finance-categorization.json")["categoryKinds"].items():
     if categories.get(cat, {}).get("kind") != kind:
         errors.append(f"finance-categories: {cat} must exist with kind {kind} (finance-categorization.json)")
+
+# ---------------------------------------------------------------- ledger effects
+tx_schema = Draft202012Validator(
+    {"$ref": BASE + "finance-ledger.schema.json#/$defs/financeTransaction"}, registry=registry, format_checker=FormatChecker()
+)
+for case in load("test-vectors/finance-effects.json")["cases"]:
+    label, tx, expected = f"finance-effects: {case['note']}", case["transaction"], case["expected"]
+    errors += [f"{label}: {e.message}" for e in tx_schema.iter_errors(tx)]
+    if "categoryId" in tx and tx["categoryId"] not in categories:
+        errors.append(f"{label}: unknown category {tx['categoryId']}")
+    for month, summary in expected.get("summaries", {}).items():
+        if month != tx["accountingMonth"]:
+            errors.append(f"{label}: summary {month} is not the accounting month")
+        # Income and expense: account movement = own part + third party's part + Round Up.
+        if tx["type"] in ("income", "expense"):
+            total = sum(summary.get(k, 0) for k in ("incomeCents", "expenseCents", "activityInCents", "activityOutCents", "neutralCents", "roundUpCents"))
+            if abs(expected["accounts"][tx["accountId"]]) != total:
+                errors.append(f"{label}: the summary adds up to {total}, the account moves {expected['accounts'][tx['accountId']]}")
 
 if errors:
     print("FAILED")

@@ -1,0 +1,793 @@
+{
+  "description": "Effects matrix of castros-finance (docs/04-domain/transactions-and-third-parties.md): what one transaction adds to each document. Every value is an increment() in cents; reversing (edit, delete) is the same with the sign changed. Documents and fields that do not change are left out: a zero is never listed. Category kinds and groups come from seed/finance-categories.json. Not covered: entity statistics and the allocation of card payments to statements.",
+  "cases": [
+    {
+      "note": "despesa simples",
+      "transaction": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "supermarket",
+        "categorySource": "manual",
+        "amountCents": 4374,
+        "accountId": "multibanco",
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": -4374
+        },
+        "summaries": {
+          "2026-03": {
+            "expenseCents": 4374,
+            "byCategory": {
+              "supermarket": 4374
+            },
+            "byGroup": {
+              "essentials": 4374
+            },
+            "txCount": 1
+          }
+        }
+      }
+    },
+    {
+      "note": "despesa por categorizar: só no total",
+      "transaction": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categorySource": "uncategorized",
+        "amountCents": 4374,
+        "accountId": "multibanco",
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": -4374
+        },
+        "summaries": {
+          "2026-03": {
+            "expenseCents": 4374,
+            "txCount": 1
+          }
+        }
+      }
+    },
+    {
+      "note": "despesa com cartão: extrato e mês do extrato",
+      "transaction": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-01-16",
+        "accountingMonth": "2026-02",
+        "description": "Teste",
+        "categoryId": "supermarket",
+        "categorySource": "manual",
+        "amountCents": 4374,
+        "accountId": "cartaoB",
+        "statementId": "cartaoB_2026-02",
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "cartaoB": -4374
+        },
+        "summaries": {
+          "2026-02": {
+            "expenseCents": 4374,
+            "byCategory": {
+              "supermarket": 4374
+            },
+            "byGroup": {
+              "essentials": 4374
+            },
+            "txCount": 1
+          }
+        },
+        "statements": {
+          "cartaoB_2026-02": 4374
+        }
+      }
+    },
+    {
+      "note": "despesa com Round Up: conta −(X + r), gasto só X",
+      "transaction": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "restaurants",
+        "categorySource": "manual",
+        "amountCents": 620,
+        "accountId": "corretoraA",
+        "roundUp": {
+          "cents": 80,
+          "skipped": false,
+          "portfolioId": "roundup-corretoraA"
+        },
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "corretoraA": -700
+        },
+        "summaries": {
+          "2026-03": {
+            "expenseCents": 620,
+            "byCategory": {
+              "restaurants": 620
+            },
+            "byGroup": {
+              "lifestyle": 620
+            },
+            "roundUpCents": 80,
+            "investedCents": 80,
+            "txCount": 1
+          }
+        },
+        "portfolios": {
+          "roundup-corretoraA": 80
+        }
+      }
+    },
+    {
+      "note": "\"Sem Round Up\"",
+      "transaction": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "restaurants",
+        "categorySource": "manual",
+        "amountCents": 620,
+        "accountId": "corretoraA",
+        "roundUp": {
+          "cents": 0,
+          "skipped": true,
+          "portfolioId": "roundup-corretoraA"
+        },
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "corretoraA": -620
+        },
+        "summaries": {
+          "2026-03": {
+            "expenseCents": 620,
+            "byCategory": {
+              "restaurants": 620
+            },
+            "byGroup": {
+              "lifestyle": 620
+            },
+            "txCount": 1
+          }
+        }
+      }
+    },
+    {
+      "note": "despesa 50/50 com terceiro (RF-FIN-15)",
+      "transaction": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "supermarket",
+        "categorySource": "manual",
+        "amountCents": 4000,
+        "accountId": "multibanco",
+        "thirdParty": {
+          "thirdPartyId": "familiarA",
+          "sharePct": 50,
+          "shareCents": 2000
+        },
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": -4000
+        },
+        "summaries": {
+          "2026-03": {
+            "expenseCents": 2000,
+            "byCategory": {
+              "supermarket": 2000
+            },
+            "byGroup": {
+              "essentials": 2000
+            },
+            "neutralCents": 2000,
+            "txCount": 1
+          }
+        },
+        "thirdParties": {
+          "familiarA": 2000
+        }
+      }
+    },
+    {
+      "note": "despesa 100% por conta de terceiro: gasto meu zero",
+      "transaction": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "supermarket",
+        "categorySource": "manual",
+        "amountCents": 4000,
+        "accountId": "multibanco",
+        "thirdParty": {
+          "thirdPartyId": "familiarA",
+          "sharePct": 100,
+          "shareCents": 4000
+        },
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": -4000
+        },
+        "summaries": {
+          "2026-03": {
+            "neutralCents": 4000,
+            "txCount": 1
+          }
+        },
+        "thirdParties": {
+          "familiarA": 4000
+        }
+      }
+    },
+    {
+      "note": "despesa partilhada com Round Up: o Round Up é sobre o valor todo",
+      "transaction": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "restaurants",
+        "categorySource": "manual",
+        "amountCents": 620,
+        "accountId": "corretoraA",
+        "roundUp": {
+          "cents": 80,
+          "skipped": false,
+          "portfolioId": "roundup-corretoraA"
+        },
+        "thirdParty": {
+          "thirdPartyId": "familiarA",
+          "sharePct": 50,
+          "shareCents": 310
+        },
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "corretoraA": -700
+        },
+        "summaries": {
+          "2026-03": {
+            "expenseCents": 310,
+            "byCategory": {
+              "restaurants": 310
+            },
+            "byGroup": {
+              "lifestyle": 310
+            },
+            "neutralCents": 310,
+            "roundUpCents": 80,
+            "investedCents": 80,
+            "txCount": 1
+          }
+        },
+        "portfolios": {
+          "roundup-corretoraA": 80
+        },
+        "thirdParties": {
+          "familiarA": 310
+        }
+      }
+    },
+    {
+      "note": "despesa de atividade: fora dos gastos",
+      "transaction": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "secondHand",
+        "categorySource": "manual",
+        "amountCents": 1500,
+        "accountId": "multibanco",
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": -1500
+        },
+        "summaries": {
+          "2026-03": {
+            "activityOutCents": 1500,
+            "txCount": 1
+          }
+        }
+      }
+    },
+    {
+      "note": "despesa neutra vinda da ponte",
+      "transaction": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "castrosTech",
+        "categorySource": "manual",
+        "amountCents": 7000,
+        "accountId": "cartaoB",
+        "statementId": "cartaoB_2026-03",
+        "bridgeEventId": "evt1",
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "cartaoB": -7000
+        },
+        "summaries": {
+          "2026-03": {
+            "neutralCents": 7000,
+            "txCount": 1
+          }
+        },
+        "statements": {
+          "cartaoB_2026-03": 7000
+        }
+      }
+    },
+    {
+      "note": "receita",
+      "transaction": {
+        "type": "income",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "salary",
+        "categorySource": "manual",
+        "amountCents": 145000,
+        "accountId": "multibanco",
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": 145000
+        },
+        "summaries": {
+          "2026-03": {
+            "incomeCents": 145000,
+            "byCategory": {
+              "salary": 145000
+            },
+            "byGroup": {
+              "income": 145000
+            },
+            "txCount": 1
+          }
+        }
+      }
+    },
+    {
+      "note": "receita por categorizar: só no total",
+      "transaction": {
+        "type": "income",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categorySource": "uncategorized",
+        "amountCents": 1499,
+        "accountId": "multibanco",
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": 1499
+        },
+        "summaries": {
+          "2026-03": {
+            "incomeCents": 1499,
+            "txCount": 1
+          }
+        }
+      }
+    },
+    {
+      "note": "cashback no cartão reduz o extrato (CC-09)",
+      "transaction": {
+        "type": "income",
+        "status": "confirmed",
+        "transactionDate": "2026-01-16",
+        "accountingMonth": "2026-02",
+        "description": "Teste",
+        "categoryId": "cashbackInterest",
+        "categorySource": "manual",
+        "amountCents": 1000,
+        "accountId": "cartaoA",
+        "statementId": "cartaoA_2026-02",
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "cartaoA": 1000
+        },
+        "summaries": {
+          "2026-02": {
+            "incomeCents": 1000,
+            "byCategory": {
+              "cashbackInterest": 1000
+            },
+            "byGroup": {
+              "income": 1000
+            },
+            "txCount": 1
+          }
+        },
+        "statements": {
+          "cartaoA_2026-02": -1000
+        }
+      }
+    },
+    {
+      "note": "receita partilhada com terceiro",
+      "transaction": {
+        "type": "income",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "refunds",
+        "categorySource": "manual",
+        "amountCents": 3000,
+        "accountId": "multibanco",
+        "thirdParty": {
+          "thirdPartyId": "familiarA",
+          "sharePct": 50,
+          "shareCents": 1500
+        },
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": 3000
+        },
+        "summaries": {
+          "2026-03": {
+            "incomeCents": 1500,
+            "byCategory": {
+              "refunds": 1500
+            },
+            "byGroup": {
+              "income": 1500
+            },
+            "neutralCents": 1500,
+            "txCount": 1
+          }
+        },
+        "thirdParties": {
+          "familiarA": -1500
+        }
+      }
+    },
+    {
+      "note": "receita de atividade",
+      "transaction": {
+        "type": "income",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "secondHand",
+        "categorySource": "manual",
+        "amountCents": 2500,
+        "accountId": "multibanco",
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": 2500
+        },
+        "summaries": {
+          "2026-03": {
+            "activityInCents": 2500,
+            "txCount": 1
+          }
+        }
+      }
+    },
+    {
+      "note": "receita neutra vinda da ponte",
+      "transaction": {
+        "type": "income",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "castrosTech",
+        "categorySource": "manual",
+        "amountCents": 7000,
+        "accountId": "multibanco",
+        "bridgeEventId": "evt2",
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": 7000
+        },
+        "summaries": {
+          "2026-03": {
+            "neutralCents": 7000,
+            "txCount": 1
+          }
+        }
+      }
+    },
+    {
+      "note": "transferência",
+      "transaction": {
+        "type": "transfer",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "transfer",
+        "categorySource": "manual",
+        "amountCents": 20000,
+        "accountId": "multibanco",
+        "toAccountId": "poupanca",
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": -20000,
+          "poupanca": 20000
+        },
+        "summaries": {
+          "2026-03": {
+            "neutralCents": 20000,
+            "txCount": 1
+          }
+        }
+      }
+    },
+    {
+      "note": "pagamento do cartão: a distribuição pelos extratos é outra regra",
+      "transaction": {
+        "type": "transfer",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "cardPayment",
+        "categorySource": "manual",
+        "amountCents": 20000,
+        "accountId": "multibanco",
+        "toAccountId": "cartaoB",
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": -20000,
+          "cartaoB": 20000
+        },
+        "summaries": {
+          "2026-03": {
+            "neutralCents": 20000,
+            "txCount": 1
+          }
+        }
+      }
+    },
+    {
+      "note": "investimento, compra",
+      "transaction": {
+        "type": "investment",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "investment",
+        "categorySource": "manual",
+        "amountCents": 50000,
+        "accountId": "corretoraA",
+        "direction": "out",
+        "tradeId": "t1",
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "corretoraA": -50000
+        },
+        "summaries": {
+          "2026-03": {
+            "neutralCents": 50000,
+            "investedCents": 50000,
+            "txCount": 1
+          }
+        }
+      }
+    },
+    {
+      "note": "investimento, subscrição de CA",
+      "transaction": {
+        "type": "investment",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "investment",
+        "categorySource": "manual",
+        "amountCents": 50000,
+        "accountId": "multibanco",
+        "toAccountId": "ca",
+        "direction": "out",
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": -50000,
+          "ca": 50000
+        },
+        "summaries": {
+          "2026-03": {
+            "neutralCents": 50000,
+            "investedCents": 50000,
+            "txCount": 1
+          }
+        }
+      }
+    },
+    {
+      "note": "investimento, venda",
+      "transaction": {
+        "type": "investment",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "investment",
+        "categorySource": "manual",
+        "amountCents": 30000,
+        "accountId": "corretoraA",
+        "direction": "in",
+        "tradeId": "t2",
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "corretoraA": 30000
+        },
+        "summaries": {
+          "2026-03": {
+            "neutralCents": 30000,
+            "investedCents": -30000,
+            "txCount": 1
+          }
+        }
+      }
+    },
+    {
+      "note": "acerto: o terceiro paga-me",
+      "transaction": {
+        "type": "settlement",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "thirdPartySettlement",
+        "categorySource": "manual",
+        "amountCents": 6000,
+        "accountId": "multibanco",
+        "direction": "in",
+        "thirdParty": {
+          "thirdPartyId": "familiarA",
+          "sharePct": 100,
+          "shareCents": 6000
+        },
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": 6000
+        },
+        "summaries": {
+          "2026-03": {
+            "neutralCents": 6000,
+            "txCount": 1
+          }
+        },
+        "thirdParties": {
+          "familiarA": -6000
+        }
+      }
+    },
+    {
+      "note": "acerto: eu pago ao terceiro",
+      "transaction": {
+        "type": "settlement",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "thirdPartySettlement",
+        "categorySource": "manual",
+        "amountCents": 6000,
+        "accountId": "multibanco",
+        "direction": "out",
+        "thirdParty": {
+          "thirdPartyId": "familiarA",
+          "sharePct": 100,
+          "shareCents": 6000
+        },
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": -6000
+        },
+        "summaries": {
+          "2026-03": {
+            "neutralCents": 6000,
+            "txCount": 1
+          }
+        },
+        "thirdParties": {
+          "familiarA": 6000
+        }
+      }
+    },
+    {
+      "note": "pendente: sem efeitos",
+      "transaction": {
+        "type": "expense",
+        "status": "pending",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "supermarket",
+        "categorySource": "manual",
+        "amountCents": 4374,
+        "accountId": "multibanco",
+        "schemaVersion": 1
+      },
+      "expected": {}
+    },
+    {
+      "note": "mês saltado: sem efeitos",
+      "transaction": {
+        "type": "expense",
+        "status": "skipped",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "supermarket",
+        "categorySource": "manual",
+        "amountCents": 4374,
+        "accountId": "multibanco",
+        "schemaVersion": 1
+      },
+      "expected": {}
+    }
+  ]
+}

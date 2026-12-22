@@ -1,0 +1,505 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/finance-ledger.schema.json",
+  "title": "castros-finance ledger documents",
+  "description": "Documents under finance/main that only the Ledger Writer changes, in one atomic batch: transactions, monthly summaries and credit card statements. Totals change with increment() only. createdAt and updatedAt are Firestore timestamps handled by the repositories and are not part of these shapes.",
+  "$defs": {
+    "financeTransactionType": {
+      "enum": [
+        "income",
+        "expense",
+        "transfer",
+        "investment",
+        "settlement"
+      ]
+    },
+    "financeTransactionStatus": {
+      "description": "Only confirmed transactions have effects. pending: recurring or bridge, waiting for the owner. skipped: recurring month skipped.",
+      "enum": [
+        "confirmed",
+        "pending",
+        "skipped"
+      ]
+    },
+    "financeCategorySource": {
+      "enum": [
+        "ruleCompound",
+        "ruleEntity",
+        "history",
+        "manual",
+        "uncategorized"
+      ]
+    },
+    "financeDirection": {
+      "description": "investment: out = buy or contribution, in = sale or redemption. settlement: in = the third party pays the owner.",
+      "enum": [
+        "in",
+        "out"
+      ],
+      "x-enum-names": [
+        "incoming",
+        "outgoing"
+      ]
+    },
+    "financeTransactionRoundUp": {
+      "x-type-name": "FinanceTransactionRoundUp",
+      "description": "Round Up of an expense, as it was applied (RF-FIN-35…37).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cents",
+        "skipped",
+        "portfolioId"
+      ],
+      "properties": {
+        "cents": {
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "skipped": {
+          "description": "\"Sem Round Up\" for this transaction: cents is 0.",
+          "type": "boolean"
+        },
+        "portfolioId": {
+          "description": "Portfolio that received the contribution.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "financeThirdPartyShare": {
+      "x-type-name": "FinanceThirdPartyShare",
+      "description": "Part of the amount that belongs to a third party (RF-FIN-15, 16).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "thirdPartyId",
+        "sharePct",
+        "shareCents"
+      ],
+      "properties": {
+        "thirdPartyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "sharePct": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "shareCents": {
+          "description": "amountCents x sharePct / 100, rounded half-even.",
+          "$ref": "common.schema.json#/$defs/cents"
+        }
+      }
+    },
+    "financeReceipt": {
+      "x-type-name": "FinanceReceipt",
+      "description": "Receipt in the owner's Google Drive: the fields of driveFileRef plus what was read from it (RF-FIN-77…83).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fileId",
+        "webViewLink",
+        "mimeType",
+        "sha256",
+        "name",
+        "sizeBytes",
+        "uploadedAt",
+        "source"
+      ],
+      "properties": {
+        "fileId": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 128
+        },
+        "webViewLink": {
+          "type": "string",
+          "pattern": "^https://(drive|docs)\\.google\\.com/"
+        },
+        "mimeType": {
+          "x-enum-names": [
+            "jpeg",
+            "png",
+            "pdf",
+            "gzip",
+            "octetStream"
+          ],
+          "type": "string",
+          "enum": [
+            "image/jpeg",
+            "image/png",
+            "application/pdf",
+            "application/gzip",
+            "application/octet-stream"
+          ]
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "uploadedAt": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "atcud": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 70
+        },
+        "docType": {
+          "description": "AT document type.",
+          "x-enum-names": [
+            "invoice",
+            "simplifiedInvoice",
+            "invoiceReceipt",
+            "debitNote",
+            "creditNote"
+          ],
+          "type": "string",
+          "enum": [
+            "FT",
+            "FS",
+            "FR",
+            "ND",
+            "NC"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "scan",
+            "file"
+          ]
+        }
+      }
+    },
+    "financeTransaction": {
+      "x-type-name": "FinanceTransaction",
+      "description": "finance/main/transactions/{txId}",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "status",
+        "transactionDate",
+        "accountingMonth",
+        "description",
+        "categorySource",
+        "amountCents",
+        "accountId",
+        "schemaVersion"
+      ],
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/financeTransactionType"
+        },
+        "status": {
+          "$ref": "#/$defs/financeTransactionStatus"
+        },
+        "transactionDate": {
+          "description": "Real date.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "accountingMonth": {
+          "description": "Report month (credit card rule, RF-FIN-28). Stored: later changes to the card terms do not move it.",
+          "$ref": "common.schema.json#/$defs/month"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "entityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "entityName": {
+          "description": "Denormalised for lists.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "categoryId": {
+          "description": "Absent = \"Por categorizar\".",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "categorySource": {
+          "$ref": "#/$defs/financeCategorySource"
+        },
+        "amountCents": {
+          "description": "Always positive; the type gives the sign.",
+          "$ref": "common.schema.json#/$defs/positiveCents"
+        },
+        "accountId": {
+          "description": "Source account; the account credited by an income.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "paymentMethodId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "toAccountId": {
+          "description": "Destination of a transfer, or of an investment into a CA/PPR account.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "direction": {
+          "$ref": "#/$defs/financeDirection"
+        },
+        "statementId": {
+          "description": "{accountId}_{closingMonth} of a credit card transaction.",
+          "type": "string",
+          "pattern": "^.{1,128}_[0-9]{4}-(0[1-9]|1[0-2])$"
+        },
+        "roundUp": {
+          "$ref": "#/$defs/financeTransactionRoundUp"
+        },
+        "thirdParty": {
+          "$ref": "#/$defs/financeThirdPartyShare"
+        },
+        "recurringId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "bridgeEventId": {
+          "description": "Created from the bridge: neutral and read-only in Finance.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "warrantyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "receipt": {
+          "$ref": "#/$defs/financeReceipt"
+        },
+        "receiptPending": {
+          "description": "true while the receipt waits in the upload queue.",
+          "type": "boolean"
+        },
+        "tradeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "deletedAt": {
+          "description": "Soft delete: the effects were reversed. null or absent = not deleted.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "transfer"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "toAccountId"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "investment"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "direction"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "settlement"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "direction",
+              "thirdParty"
+            ]
+          }
+        }
+      ]
+    },
+    "financeMonthSummary": {
+      "x-type-name": "FinanceMonthSummary",
+      "description": "finance/main/summaries/{YYYY-MM}. \"Por categorizar\" = incomeCents and expenseCents minus the categories: uncategorised transactions are in the totals only.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "incomeCents",
+        "expenseCents",
+        "activityInCents",
+        "activityOutCents",
+        "neutralCents",
+        "investedCents",
+        "roundUpCents",
+        "txCount",
+        "schemaVersion"
+      ],
+      "properties": {
+        "incomeCents": {
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "expenseCents": {
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "activityInCents": {
+          "description": "Categories of kind activity, reported apart.",
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "activityOutCents": {
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "neutralCents": {
+          "description": "Transfers, investments, settlements, third-party shares and bridge.",
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "investedCents": {
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "roundUpCents": {
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "byCategory": {
+          "description": "Category id → cents. Income and expense categories only.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "common.schema.json#/$defs/signedCents"
+          }
+        },
+        "byGroup": {
+          "description": "Group of the category → cents.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "common.schema.json#/$defs/signedCents"
+          }
+        },
+        "txCount": {
+          "type": "integer"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "financeStatementStatus": {
+      "enum": [
+        "open",
+        "closed",
+        "paid"
+      ]
+    },
+    "financeCardStatement": {
+      "x-type-name": "FinanceCardStatement",
+      "description": "finance/main/cardStatements/{accountId}_{closingMonth}",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accountId",
+        "accountingMonth",
+        "periodStart",
+        "periodEnd",
+        "totalCents",
+        "paidCents",
+        "status",
+        "schemaVersion"
+      ],
+      "properties": {
+        "accountId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "accountingMonth": {
+          "description": "Month the statement is paid.",
+          "$ref": "common.schema.json#/$defs/month"
+        },
+        "periodStart": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "periodEnd": {
+          "description": "Closing day.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "totalCents": {
+          "description": "Expenses minus credits.",
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "paidCents": {
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "status": {
+          "$ref": "#/$defs/financeStatementStatus"
+        },
+        "closedAt": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "paidAt": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

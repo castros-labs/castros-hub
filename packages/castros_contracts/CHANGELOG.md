@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- Finance ledger documents (`finance-ledger.schema.json`): transactions, monthly summaries, credit card statements.
+
+## 0.2.0
+
+- Finance setup documents (`finance-setup.schema.json`) and the 23 initial categories.
+
 ## 0.1.0
 
 - Models generated from `bridge-event`, `common`, `qr-payload`, `test-catalog` and `wo-document` schemas.
