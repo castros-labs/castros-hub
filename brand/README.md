@@ -1,10 +1,10 @@
-# Brand — Castro's
+# Brand — castro's
 
 The owner's own brand. It is the only real brand allowed in the repositories: the anonymisation rule still applies to every other name, shop and person.
 
 | Item | Value |
 |---|---|
-| Brand | **Castro's** (wordmark "castro's") |
+| Brand | **castro's**, always in lowercase, also at the start of a sentence or title |
 | Public site | `castrosfix.pt` (`castros` was taken). The QR on the printed business cards opens `https://castrosfix.pt/` |
 | Black | `#050505` |
 | White | `#FFFFFF` |
@@ -30,9 +30,9 @@ The owner's own brand. It is the only real brand allowed in the repositories: th
 
 | App | Icon |
 |---|---|
-| Castro's Tech | The Castro's symbol (fist holding a wrench), black on white |
+| Castro's Tech | The castro's symbol (fist holding a wrench), black on white |
 | castros-finance | **To design in R0**: same line style and stroke weight as the symbol, themed for money (e.g. the hand holding a coin) |
 | Castro's Test | **To design in R0**: same line style, themed for diagnostics (e.g. the hand holding a magnifier or a pulse line) |
-| Castro's Hub | The Castro's symbol |
+| Castro's Hub | The castro's symbol |
 
 Never recolour, stretch, rotate or add effects to the logo. Keep clear space around it equal to the height of the apostrophe.
