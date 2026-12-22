@@ -1,0 +1,253 @@
+{
+  "description": "Receipt reading (US-FIN-31, RF-FIN-78…80). The AT fiscal QR (Portaria 195/2020) wins over text. QR: fields 'K:V' joined by '*'; A issuer NIF, B customer NIF, D type (FT/FS/FR/ND expense, NC refund, others unsupported), E status (A = cancelled), F date YYYYMMDD, O gross total with '.' and 2 decimals. Errors fall back to text reading. Text: amounts 'n,nn' or 'n.nn' with optional thousands separator; total = largest amount on a line with TOTAL or A PAGAR that is not IVA/SUBTOTAL/BASE/DESCONTO/ILIQUIDO/IMPOSTO/ARTIGOS/QTD (or on the next line when that line has none); date = first valid date (dd/mm/yyyy, dd-mm-yyyy, dd.mm.yyyy or yyyy-mm-dd) not after today and at most 400 days old; issuer NIF = first valid NIF on a line with NIF/CONTRIBUINTE/NIPC and without CLIENTE/ADQUIRENTE/CONSUMIDOR, never 999999990. A field that is not found stays null: the app never guesses. NIFs are fictitious.",
+  "today": "2026-12-21",
+  "qr": [
+    {
+      "name": "simplified invoice, final consumer",
+      "input": "A:501000003*B:999999990*C:PT*D:FS*E:N*F:20261215*G:FS A/123*H:JJ3K7PQ2-123*I1:PT*I7:12.40*I8:0.00*N:0.00*O:12.40*Q:AbCd*R:9999",
+      "expected": {
+        "kind": "expense",
+        "amountCents": 1240,
+        "date": "2026-12-15",
+        "issuerNif": "501000003",
+        "docType": "FS",
+        "atcud": "JJ3K7PQ2-123",
+        "warnings": []
+      }
+    },
+    {
+      "name": "invoice-receipt with owner NIF as customer",
+      "input": "A:512000000*B:234000007*C:PT*D:FR*E:N*F:20261201*G:FR A/123*H:JJ3K7PQ2-123*I1:PT*I7:1234.56*I8:0.00*N:0.00*O:1234.56*Q:AbCd*R:9999",
+      "expected": {
+        "kind": "expense",
+        "amountCents": 123456,
+        "date": "2026-12-01",
+        "issuerNif": "512000000",
+        "docType": "FR",
+        "atcud": "JJ3K7PQ2-123",
+        "warnings": []
+      }
+    },
+    {
+      "name": "invoice",
+      "input": "A:501000003*B:999999990*C:PT*D:FT*E:N*F:20261130*G:FT A/123*H:JJ3K7PQ2-123*I1:PT*I7:0.80*I8:0.00*N:0.00*O:0.80*Q:AbCd*R:9999",
+      "expected": {
+        "kind": "expense",
+        "amountCents": 80,
+        "date": "2026-11-30",
+        "issuerNif": "501000003",
+        "docType": "FT",
+        "atcud": "JJ3K7PQ2-123",
+        "warnings": []
+      }
+    },
+    {
+      "name": "credit note becomes a refund",
+      "input": "A:512000000*B:999999990*C:PT*D:NC*E:N*F:20261210*G:NC A/123*H:JJ3K7PQ2-123*I1:PT*I7:25.00*I8:0.00*N:0.00*O:25.00*Q:AbCd*R:9999",
+      "expected": {
+        "kind": "refund",
+        "amountCents": 2500,
+        "date": "2026-12-10",
+        "issuerNif": "512000000",
+        "docType": "NC",
+        "atcud": "JJ3K7PQ2-123",
+        "warnings": []
+      }
+    },
+    {
+      "name": "cancelled document",
+      "input": "A:501000003*B:999999990*C:PT*D:FS*E:A*F:20261215*G:FS A/123*H:JJ3K7PQ2-123*I1:PT*I7:12.40*I8:0.00*N:0.00*O:12.40*Q:AbCd*R:9999",
+      "expected": {
+        "error": "cancelledDocument"
+      }
+    },
+    {
+      "name": "receipt type is not supported",
+      "input": "A:501000003*B:999999990*C:PT*D:RC*E:N*F:20261215*G:RC A/123*H:JJ3K7PQ2-123*I1:PT*I7:12.40*I8:0.00*N:0.00*O:12.40*Q:AbCd*R:9999",
+      "expected": {
+        "error": "unsupportedDocType"
+      }
+    },
+    {
+      "name": "missing gross total",
+      "input": "A:501000003*B:999999990*C:PT*D:FS*E:N*F:20261215*G:FS A/123*H:JJ3K7PQ2-123*I1:PT*I7:12.40*I8:0.00*N:0.00*Q:AbCd*R:9999",
+      "expected": {
+        "error": "incompleteQr"
+      }
+    },
+    {
+      "name": "invalid date",
+      "input": "A:501000003*B:999999990*C:PT*D:FS*E:N*F:20261332*G:FS A/123*H:JJ3K7PQ2-123*I1:PT*I7:12.40*I8:0.00*N:0.00*O:12.40*Q:AbCd*R:9999",
+      "expected": {
+        "error": "incompleteQr"
+      }
+    },
+    {
+      "name": "comma decimal is not valid in the QR",
+      "input": "A:501000003*B:999999990*C:PT*D:FS*E:N*F:20261215*G:FS A/123*H:JJ3K7PQ2-123*I1:PT*I7:12,40*I8:0.00*N:0.00*O:12,40*Q:AbCd*R:9999",
+      "expected": {
+        "error": "incompleteQr"
+      }
+    },
+    {
+      "name": "future date",
+      "input": "A:501000003*B:999999990*C:PT*D:FS*E:N*F:20261222*G:FS A/123*H:JJ3K7PQ2-123*I1:PT*I7:12.40*I8:0.00*N:0.00*O:12.40*Q:AbCd*R:9999",
+      "expected": {
+        "error": "futureDate"
+      }
+    },
+    {
+      "name": "old document is read with a warning",
+      "input": "A:501000003*B:999999990*C:PT*D:FS*E:N*F:20251101*G:FS A/123*H:JJ3K7PQ2-123*I1:PT*I7:9.99*I8:0.00*N:0.00*O:9.99*Q:AbCd*R:9999",
+      "expected": {
+        "kind": "expense",
+        "amountCents": 999,
+        "date": "2025-11-01",
+        "issuerNif": "501000003",
+        "docType": "FS",
+        "atcud": "JJ3K7PQ2-123",
+        "warnings": [
+          "oldDocument"
+        ]
+      }
+    },
+    {
+      "name": "invalid issuer NIF keeps the amount and date",
+      "input": "A:501000004*B:999999990*C:PT*D:FS*E:N*F:20261215*G:FS A/123*H:JJ3K7PQ2-123*I1:PT*I7:3.50*I8:0.00*N:0.00*O:3.50*Q:AbCd*R:9999",
+      "expected": {
+        "kind": "expense",
+        "amountCents": 350,
+        "date": "2026-12-15",
+        "issuerNif": null,
+        "docType": "FS",
+        "atcud": "JJ3K7PQ2-123",
+        "warnings": [
+          "invalidIssuerNif"
+        ]
+      }
+    },
+    {
+      "name": "not an AT QR (a URL)",
+      "input": "https://example.com/loja-a",
+      "expected": {
+        "error": "notFiscalQr"
+      }
+    }
+  ],
+  "text": [
+    {
+      "name": "supermarket ticket",
+      "lines": [
+        "LOJA A",
+        "Rua Exemplo 1, 4700-000 Braga",
+        "NIF: 501000003",
+        "FATURA SIMPLIFICADA FS A/123",
+        "Data: 15-12-2026 18:42",
+        "Pao 1,20",
+        "Leite 0,89",
+        "SUBTOTAL 11,08",
+        "Total IVA 1,32",
+        "TOTAL 12,40 EUR",
+        "Contribuinte cliente: 999999990"
+      ],
+      "expected": {
+        "amountCents": 1240,
+        "date": "2026-12-15",
+        "issuerNif": "501000003"
+      }
+    },
+    {
+      "name": "total on the next line, thousands separator",
+      "lines": [
+        "Loja B",
+        "Contribuinte n.º PT 512 000 000",
+        "2026-12-01",
+        "NIF Cliente: 234000007",
+        "Base 1.003,71",
+        "IVA 230,85",
+        "Total a pagar",
+        "1.234,56 €"
+      ],
+      "expected": {
+        "amountCents": 123456,
+        "date": "2026-12-01",
+        "issuerNif": "512000000"
+      }
+    },
+    {
+      "name": "customer NIF only, no issuer",
+      "lines": [
+        "Fatura",
+        "NIF do adquirente: 234000007",
+        "Data 30/11/2026",
+        "TOTAL: 0,80"
+      ],
+      "expected": {
+        "amountCents": 80,
+        "date": "2026-11-30",
+        "issuerNif": null
+      }
+    },
+    {
+      "name": "date too old and future date are skipped",
+      "lines": [
+        "Loja A",
+        "Valido ate 31/12/2026",
+        "Emitida 01/01/2024",
+        "Data 20/12/2026",
+        "A PAGAR 5,00"
+      ],
+      "expected": {
+        "amountCents": 500,
+        "date": "2026-12-20",
+        "issuerNif": null
+      }
+    },
+    {
+      "name": "nothing readable",
+      "lines": [
+        "~~ ilegivel ~~",
+        "###"
+      ],
+      "expected": {
+        "amountCents": null,
+        "date": null,
+        "issuerNif": null
+      }
+    }
+  ],
+  "nif": [
+    {
+      "nif": "501000003",
+      "valid": true
+    },
+    {
+      "nif": "512000000",
+      "valid": true
+    },
+    {
+      "nif": "234000007",
+      "valid": true
+    },
+    {
+      "nif": "999999990",
+      "valid": true
+    },
+    {
+      "nif": "501000004",
+      "valid": false
+    },
+    {
+      "nif": "123456780",
+      "valid": false
+    },
+    {
+      "nif": "412345678",
+      "valid": false
+    },
+    {
+      "nif": "12345678",
+      "valid": false
+    }
+  ]
+}

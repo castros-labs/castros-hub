@@ -8,7 +8,7 @@
 |---|---|---|---|
 | E1 — Autenticação e sessão | US-HUB-01…03 | RF-HUB-01…05 | R0 |
 | E2 — Shell, navegação e PWA | US-HUB-04…05 | RF-HUB-06…10 | R0 (PWA iOS completa em R5) |
-| E3 — Google Drive e fila de uploads | US-HUB-06…07 | RF-HUB-11…18, 40 | R2 (base); R4 (garantias) |
+| E3 — Google Drive e fila de uploads | US-HUB-06…07 | RF-HUB-11…18, 40 | R1 (base e faturas da Finance); R2 (Tech); R4 (garantias) |
 | E4 — Ponte Tech → Finance | US-HUB-08 | RF-HUB-19…22 | R2 |
 | E5 — Pipeline de publicação do catálogo | US-HUB-09 | RF-HUB-23…25 | R3 |
 | E6 — Cotações | US-HUB-10 | RF-HUB-26…28 | R4 |
@@ -70,19 +70,19 @@
 
 ## E3 — Google Drive e fila de uploads
 
-### US-HUB-06 — Guardar faturas e fotos no meu Drive, organizadas · `M` · R2
+### US-HUB-06 — Guardar faturas e fotos no meu Drive, organizadas · `M` · R1
 
 **Como** dono, **quero** que os anexos fiquem no meu Google Drive, em pastas previsíveis, **para** os encontrar mesmo fora das apps.
 
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
 | **RF-HUB-11** | Autorização OAuth incremental com o scope **`drive.file`**, pedida só no primeiro anexo. Ecrã de consentimento em estado **"Em produção"**. | • Nenhum outro scope do Drive é pedido.<br>• A autorização não expira ao fim de 7 dias (a app não está em modo "Testing"). |
-| **RF-HUB-12** | As pastas são criadas a pedido: `Castro's Labs/Finance/Warranties/{ano}/`, `Castro's Labs/Tech/WO/{woNumber}/`, `Castro's Labs/Backups/`. Os IDs das pastas ficam em `system/settings.driveFolders`. | • Uma pasta nunca é procurada pelo nome depois de criada (usa sempre o ID guardado).<br>• Se a pasta for apagada no Drive, é recriada e o ID atualizado. |
+| **RF-HUB-12** | As pastas são criadas a pedido: `Castro's Labs/Finance/Receipts/{ano}/{mês}/` ([ADR-0012](../adr/0012-on-device-receipt-reading.md)), `Castro's Labs/Finance/Warranties/{ano}/`, `Castro's Labs/Tech/WO/{woNumber}/`, `Castro's Labs/Backups/`. Os IDs das pastas ficam em `system/settings.driveFolders`. | • Uma pasta nunca é procurada pelo nome depois de criada (usa sempre o ID guardado).<br>• Se a pasta for apagada no Drive, é recriada e o ID atualizado. |
 | **RF-HUB-13** | No Firestore guarda-se apenas a referência `DriveFileRef`: `fileId`, `webViewLink`, `mimeType`, `sha256`, `name`, `sizeBytes`, `uploadedAt`. | • O conteúdo binário nunca vai para o Firestore. |
 | **RF-HUB-14** | **Deduplicação** por `sha256` dentro da mesma pasta. | • Anexar duas vezes o mesmo ficheiro reutiliza o `fileId` existente. |
 | **RF-HUB-15** | **Compressão no cliente**: lado maior até 1600 px, JPEG com qualidade 80, metadados EXIF de GPS removidos. PDFs não são alterados. | • Uma foto de 12 MP fica com menos de 800 KB.<br>• O ficheiro final não contém coordenadas GPS. |
 
-### US-HUB-07 — Anexar offline e enviar mais tarde · `M` · R2
+### US-HUB-07 — Anexar offline e enviar mais tarde · `M` · R1
 
 **Como** dono, **quero** anexar fotos sem rede **para** não interromper uma receção de equipamento na bancada.
 
