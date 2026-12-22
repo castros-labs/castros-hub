@@ -317,7 +317,7 @@ Written by the app at the first open of a new month: `liquidityCents`, `emergenc
 | `testCatalog/draft/profiles/{code}` | `code`, `namePt`, `deviceCategory`, `platform`, `items [{code, required, order}]`, `enabled` |
 | `testCatalog/published` (doc) | `latestVersion`, `latestPublishedAt`, `latestChecksum` |
 | `testCatalog/published/versions/{n}` | Immutable snapshot, exactly [`test-catalog.schema.json`](../../contracts/test-catalog.schema.json) |
-| `testCatalog/stats/{YYYY-MM}` | Owner-only aggregates for the Hub Test dashboard, updated with `increment()` when a diagnostic is imported: `sessionsImported`, `sessionsCancelled`, `failedByCode {code: n}`, `byCategory {phone: n}` |
+| `testCatalog/stats/months/{YYYY-MM}` | Owner-only aggregates for the Hub Test dashboard, updated with `increment()` when a diagnostic is imported: `sessionsImported`, `sessionsCancelled`, `failedByCode {code: n}`, `byCategory {phone: n}` |
 
 The platform `tech` marks manual checklists (Consola, Desktop, Smartwatch, Outros) consumed by Castro's Tech.
 

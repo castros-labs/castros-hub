@@ -24,6 +24,7 @@ Custom claims can only be set through the Admin SDK, which never runs in CI ([AD
 | `finance/market/quotes/{ticker}` | read, delete | **create/update** (validated; ticker must be in `activeTickers`) | — |
 | `tech/main` and `tech/main/**` | read, write (WO numbering and counter validated) | — | — |
 | `testCatalog/draft/**` | read, write | — | — |
+| `testCatalog/stats/months/{YYYY-MM}` | read, write (month ID validated) | — | — |
 | `testCatalog/published` | read, create (v1), update (+1 only) | **read** | — |
 | `testCatalog/published/versions/{n}` | read, create (n = latest) | **read** | — |
 | `bridge/main/events/{id}` | read, create (pending), update (immutable once decided) | — | — |
@@ -39,7 +40,7 @@ Nobody can update or delete `testCatalog/published/versions/*`, `bridge/main/eve
 | Area | Rule |
 |---|---|
 | **Transactions** | Required keys; `type`, `status` (`confirmed`/`pending`/`skipped`) and `categorySource` enums; `direction` required for `investment`/`settlement`; `transactionDate` `YYYY-MM-DD`; `accountingMonth` `YYYY-MM`; `amountCents` int > 0; `description` 1–120 chars; transfer requires a different `toAccountId`; `thirdParty.sharePct` 1–100; `roundUp` only on expenses; `notes` ≤ 1000 |
-| **WO numbering** | A WO is created with `woNumber == null` and `numberStatus == 'provisional'`, **or** with a final number. A final number (`^WO-[0-9]{4,}$`) can only be written in the same transaction that sets `counters/workOrders.next` to number + 1 (`getAfter`). Once final, the number cannot change |
+| **WO numbering** | A WO is created with `woNumber == null` and `numberStatus == 'provisional'`, **or** with a final number. A final number (`^WO-[0-9]{4,}$`) can only be written in the same transaction that moves `counters/workOrders.next` from the number (`get`) to number + 1 (`getAfter`). If the counter does not exist yet, the same transaction may create it at number + 1, with any start value. Known limit: two WOs with the same number inside one single commit are not detected. Once final, the number cannot change |
 | **Counter** | `next` can only grow by exactly 1, and the counter cannot be deleted |
 | **Photos per WO** | `photoCount` between 0 and 20 |
 | **Catalog publishing** | Version `n` can only be created in the same transaction that moves `published.latestVersion` to `n` (`getAfter` / `existsAfter`). The version is immutable afterwards. `checksum` is a 64-char hex string. At most 128 tests |
