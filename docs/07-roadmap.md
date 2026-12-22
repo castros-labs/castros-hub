@@ -14,6 +14,10 @@ flowchart LR
   R5 --> R6["R6 · Opcional"]
   R6 --> T["Grande teste final"]
   T -.-> F["Ideias futuras<br/>(agentes de IA)"]
+  S0["S0 · Site estático"] --> S1["S1 · Site gerido no Hub"] --> S2["S2 · Ligação à Tech"]
+  R0 -.-> S1
+  R2 -.-> S2
+  S2 --> T
 ```
 
 | Release | Goal | Usable when |
@@ -27,6 +31,16 @@ flowchart LR
 | **R6 — Opcional** | SideStore iOS build, post-MVP tests (GPS, SIM, magnetometer, barometer), per-category budgets | — |
 | **T — Grande teste final** | Test everything at once: shared vectors, Gherkin scenarios, rules tests in the Emulator Suite (RNF-12), CSP, PDF snapshots, end-to-end flows, domain coverage (RNF-23) | Everything passes and every "Usable when" above is checked. Only then does real data enter |
 
+### Public site phases
+
+The site (`castrosfix.pt`, repository `castros-site`, [ADR-0015](adr/0015-public-site-separate-project.md)) runs beside the releases. **No phase blocks R1 or any other release.**
+
+| Phase | When | Goal | Usable when |
+|---|---|---|---|
+| **S0 — Site estático** | Now | Five pages with photos, in Portuguese and English, behind the QR of the printed cards | `castrosfix.pt` and `www` open the site over HTTPS, and the three contacts work on a phone |
+| **S1 — Site gerido no Hub** | Any time after R0 | Prices, privacy page, Site module in the Hub, publishing job | A price changed in the Hub is online within an hour of "Publicar site" |
+| **S2 — Ligação à Tech** | After R2 | Quote requests, tracking, reviews, before/after works, statistics | In dev, a request becomes a WO, the client follows it on the site and leaves a review. In production the forms open after the final test |
+
 ## Development approach
 
 Decided on 2026-12-21.
@@ -34,7 +48,7 @@ Decided on 2026-12-21.
 - The releases are built **in order, as fast as possible**, one slice (a few RFs) per Claude Code session: plan mode → implement until it builds and opens → commit + PR reviewed by the owner → clear the context.
 - **No automated tests during the slices.** Code must build and pass the analyzers (`flutter analyze`, `tsc`, lint). All tests, the ones the NFRs require included, are written and run in the **Grande teste final** after R6.
 - The "Usable when" column becomes the acceptance checklist of the final test.
-- **No real data** (personal finances, clients, devices) in any environment until the final test passes. Development uses the seed data from the docs.
+- **No real data** (personal finances, clients, devices) in any environment until the final test passes. Development uses the seed data from the docs. The only exception is the public site, which shows the owner's own contacts, area and prices ([environments](06-operations/environments.md#rules)).
 
 ## Scope per release
 
@@ -85,10 +99,29 @@ Decided on 2026-12-21.
 
 - SideStore build, post-MVP tests, per-category budgets
 
+### S0 — Site estático
+
+- `castros-site` with Início, Serviços, Como funciona, Sobre, Contactos and 404 (RF-SITE-01…07, 09…11, 36…42), in Portuguese and English, with the texts and photos in the repository
+- Firebase project `castros-labs-public` (Hosting only), site `castrosfix`, domain and `www` redirect, keyless deploy
+
+### S1 — Site gerido no Hub
+
+- English texts in the `site-content` contract and in the Site module: today the contract has one language
+- Prices (RF-SITE-08), travel fees (RF-SITE-10), pages built from the published version (RF-SITE-06, 07, 09), publishing job (RF-SITE-12…15), privacy page (RF-SITE-35)
+- Site module of the Hub (RF-HUB-44…47, 50, 54), second Firebase app in the Hub
+- `castros-labs-public-dev`; Firestore, Auth and rules in both public projects (RB-12)
+
+### S2 — Ligação à Tech
+
+- Site: quote requests, tracking, reviews, works, statistics (RF-SITE-16…34)
+- Hub: gallery, moderation, requests, statistics, form switch (RF-HUB-48, 49, 51…53)
+- Tech: requests in "Hoje" and conversion, tracking updates, review invites (RF-TECH-92…97); second Firebase app in `castros_core`
+
 ### T — Grande teste final
 
 - Shared vectors wired into the Dart and TypeScript suites; Gherkin scenarios of every repo; rules tests (allow and deny) in the Emulator Suite; CSP; PDF golden snapshots; Playwright smoke tests on the Hub; integration tests of the APK on an emulator
-- Fix what fails, then start using the apps with real data
+- Site: rules tests of the public project (every row of its matrix), daily caps, forms closed and open, publication of an invalid version
+- Fix what fails, then start using the apps with real data and open the site's forms (`site/settings.formsOpen`)
 
 ## Future ideas — AI agents (exploration)
 
@@ -96,5 +129,6 @@ To explore after the core is stable. Every option must respect the **0 € const
 
 | Area | Idea | Notes for the exploration |
 |---|---|---|
+| **Site** | Price simulator: brand → model → fault, from the price book of Castro's Tech | Client prices only; needs enough quotes recorded first |
 | **Finance** | Beyond the R1 receipt scan: suggest the category or "Tem garantia" from the receipt lines, or read receipts without a QR better | Only if it stays on the phone or a free tier fits the privacy rules, recorded in a new ADR (see [ADR-0012](adr/0012-on-device-receipt-reading.md)). The owner always confirms before saving |
 | **Tech** | An **agent you message** to open WOs ("abre uma WO para o portátil do cliente A, ecrã partido") and check statuses ("em que estado está a WO-0042?", "que peças estão por chegar?") | Same use cases as the app (create WO, change status, list), every write confirmed by the owner. Channel (in-app chat or a messaging bot) and model to be chosen for 0 € and data minimisation |

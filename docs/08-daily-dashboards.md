@@ -1,6 +1,6 @@
 # 08 — Daily dashboards ("Hoje")
 
-> Requirements: RF-HUB-41…43, RF-FIN-76, RF-TECH-90…91, RF-TEST-71…72. Detailed KPIs: [castros-finance net worth & dashboards](https://github.com/castros-labs/castros-finance/blob/main/docs/04-domain/net-worth-and-dashboards.md) · [castros-tech dashboards & alerts](https://github.com/castros-labs/castros-tech/blob/main/docs/04-domain/dashboards-alerts.md).
+> Requirements: RF-HUB-41…43, 51…52, RF-FIN-76, RF-TECH-90…92, RF-TEST-71…72. Detailed KPIs: [castros-finance net worth & dashboards](https://github.com/castros-labs/castros-finance/blob/main/docs/04-domain/net-worth-and-dashboards.md) · [castros-tech dashboards & alerts](https://github.com/castros-labs/castros-tech/blob/main/docs/04-domain/dashboards-alerts.md).
 
 Every app opens on a **"Hoje"** screen that answers two questions, in this order:
 
@@ -30,6 +30,7 @@ flowchart TB
     direction LR
     A1["Finance: pendentes · alertas ≤ 7 dias"]
     A2["Tech: prontas por levantar · por pagar · encomendas atrasadas · reclamações paradas · sessões de teste abertas"]
+    A4["Site: pedidos de orçamento · avaliações por moderar"]
     A3["Sistema: movimentos da ponte por confirmar · uploads pendentes · backup com mais de 7 dias"]
   end
   subgraph month["Este mês"]
@@ -53,6 +54,7 @@ flowchart TB
 | Finance | Available balance, spending this month vs. the same day last month, savings rate | `summaries/{month}`, accounts |
 | Tech | Delivered this month, revenue, profit, amount due, WOs by status (mini bar) | `monthlyStats/{month}`, status counters |
 | Test | Test sessions imported and cancelled this month, open sessions, published catalog version | `testSessions` (indexed by status), `testCatalog/published` |
+| Site | Quote requests waiting for an answer, reviews to moderate, visits in the last 7 days, unpublished changes | Public project: `leads`, `reviews` (pending), `siteStats` (7 documents), `site/draft`. If the public project is unreachable, the card says so and the rest of the page is unaffected |
 | Estado do sistema | Last backup age, last run of each workflow, today's Firestore reads vs. quota | `system/*` |
 
 ## Castro's Tech app — "Hoje"
@@ -61,7 +63,7 @@ The Tech app opens on **Hoje**; the Bancada (kanban) is the next tab.
 
 | Card | Content |
 |---|---|
-| **Atenção** | Prontas por levantar (≥ 7 days highlighted) · Entregues por pagar · Sinais por devolver · Encomendas atrasadas · Peças previstas para hoje · Reclamações ao fornecedor paradas · Sessões de teste abertas · WOs paradas |
+| **Atenção** | Pedidos de orçamento do site · Prontas por levantar (≥ 7 days highlighted) · Entregues por pagar · Sinais por devolver · Encomendas atrasadas · Peças previstas para hoje · Reclamações ao fornecedor paradas · Sessões de teste abertas · WOs paradas |
 | Bancada | Count per status, **Aguarda Reparação** highlighted (ready to work on), oldest WO in each column |
 | Este mês | Delivered, revenue, net profit and average profit per WO vs. last month; amount due |
 | Recomendações | New clients this month and how many came by recommendation; top referrer of the year |

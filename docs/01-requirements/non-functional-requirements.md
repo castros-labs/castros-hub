@@ -1,12 +1,12 @@
 # Requisitos Não Funcionais globais — `RNF`
 
-> Válidos para as 4 peças (Hub, castros-finance, Castro's Tech, Castro's Test), salvo indicação em contrário. Cada RNF tem uma **métrica** e uma **forma de verificação**.
+> Válidos para as 5 peças (Hub, castros-finance, Castro's Tech, Castro's Test, site público), salvo indicação em contrário. Cada RNF tem uma **métrica** e uma **forma de verificação**.
 
 ## Custo e quotas
 
 | ID | Requisito | Métrica / limite | Verificação |
 |---|---|---|---|
-| **RNF-01** | Custo operacional **0 €/mês**, sem método de pagamento associado a nenhuma conta (Firebase, Google Cloud, GitHub). | Projeto em **Spark** e sem *billing account* ligada. | Revisão trimestral na consola ([quotas](../06-operations/quotas.md)). |
+| **RNF-01** | Custo operacional **0 €/mês**, sem método de pagamento associado a nenhuma conta (Firebase, Google Cloud, GitHub). A única despesa é a renovação anual do domínio `castrosfix.pt`. | Projetos em **Spark** e sem *billing account* ligada. | Revisão trimestral na consola ([quotas](../06-operations/quotas.md)). |
 | **RNF-02** | Utilização normal bem dentro das quotas do Spark. | ≤ 30% das quotas diárias (≈ 15 000 leituras e 6 000 escritas por dia). Os dashboards leem **resumos mensais**, não transações. | Painel *Usage* do Firebase; alerta manual mensal. |
 
 ## Desempenho
@@ -47,7 +47,7 @@
 
 | ID | Requisito | Métrica / limite | Verificação |
 |---|---|---|---|
-| **RNF-17** | **Zero dados reais** nos repositórios, fixtures, seeds e screenshots. | — | Revisão de PR (checklist). |
+| **RNF-17** | **Zero dados reais** nos repositórios, fixtures, seeds e screenshots. Única exceção: os contactos do dono no ficheiro de configuração do `castros-site`, que são públicos no próprio site. | — | Revisão de PR (checklist). |
 | **RNF-18** | A **Castro's Test não tem telemetria** e só usa a rede para `catalog-*.json` e `version.json`. Não recolhe identificadores do dispositivo (IMEI, número de série). | 0 SDKs de analytics ou crash reporting no APK. | Inspeção das dependências e do manifest (permissões). |
 | **RNF-19** | Minimização de dados: anonimização de clientes sem WO há mais de 5 anos (ação manual no Hub), Web Push com texto genérico, EXIF de GPS removido, token de emparelhamento opaco. | — | Testes da função de anonimização. |
 
@@ -55,7 +55,7 @@
 
 | ID | Requisito | Métrica / limite | Verificação |
 |---|---|---|---|
-| **RNF-20** | **WCAG 2.1 AA** no Hub e no `/check`: contraste, navegação por teclado, rótulos e foco visível. | 0 violações graves no axe. | `@axe-core/playwright` nos smoke tests. |
+| **RNF-20** | **WCAG 2.1 AA** no Hub, no `/check` e no site público: contraste, navegação por teclado, rótulos e foco visível. | 0 violações graves no axe. | `@axe-core/playwright` nos smoke tests. |
 | **RNF-21** | Toda a interface em **PT-PT**, com formatos `pt-PT` (`1 234,56 €`, `dd/MM/yyyy`). | — | Revisão de strings (sem texto em inglês visível ao utilizador). |
 | **RNF-22** | Tema **Claro / Escuro / Sistema** no Hub e nas apps Flutter. | — | Snapshots visuais nos dois temas. |
 

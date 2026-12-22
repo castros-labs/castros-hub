@@ -50,13 +50,24 @@
 | US-HUB-14 | RF-HUB-41 | TC-HUB-44 | E | O "Hoje" do Hub junta os pendentes dos módulos e cada item abre a lista filtrada |
 | US-HUB-14 | RF-HUB-42 | TC-HUB-45 | I | Cada "Hoje" abre da cache em < 1 s e faz ≤ 30 leituras |
 | US-HUB-14 | RF-HUB-43 | TC-HUB-46 | E | Esconder e reordenar cartões fica guardado; "Atenção" não se esconde |
+| US-HUB-15 | RF-HUB-44 | TC-HUB-47 | I | Com o emulador do projeto público parado, o módulo mostra "Ligar ao site" e o resto do Hub funciona |
+| US-HUB-15 | RF-HUB-45 | TC-HUB-48 | U | Um rascunho acima dos limites do contrato é recusado e indica o campo |
+| US-HUB-15 | RF-HUB-46 | TC-HUB-49 | U | Uma reparação sem preço sai como "Sob orçamento"; nenhum campo de custo chega ao contrato |
+| US-HUB-15 | RF-HUB-47 | TC-HUB-50 | E | Desligar "Faço deslocações" retira recolhas e taxas da versão publicada |
+| US-HUB-16 | RF-HUB-48 | TC-HUB-51 | U | A conversão da foto respeita 200 KB e remove o EXIF; sem confirmações não guarda |
+| US-HUB-16 | RF-HUB-49 | TC-HUB-52 | R | A moderação só altera o estado e o motivo; mudar o texto ou remover sem motivo é negado |
+| US-HUB-15 | RF-HUB-50 | TC-HUB-53 | R | A versão *n* só é criada na transação que avança `latestVersion`; não se altera depois |
+| US-HUB-17 | RF-HUB-51 | TC-HUB-54 | I | Repetir uma conversão interrompida cria uma só WO e apaga o pedido |
+| US-HUB-17 | RF-HUB-52 | TC-HUB-55 | I | O gráfico de 30 dias faz ≤ 30 leituras |
+| US-HUB-17 | RF-HUB-53 | TC-HUB-56 | R | Com `formsOpen` desligado ou ausente, pedidos e avaliações são negados |
+| US-HUB-15 | RF-HUB-54 | TC-HUB-57 | U | O backup do projeto público não inclui `leads` nem `publicTracking` |
 
 ## Cobertura por RNF (verificação automática)
 
 | RNF | Verificação | Job de CI |
 |---|---|---|
 | RNF-05 | Lighthouse CI + limite de tamanho do bundle | `hub-ci / perf` |
-| RNF-12 | TC-HUB-01, 23, 25, 30, 34, 41 e testes de regras completos | `rules-test` |
+| RNF-12 | TC-HUB-01, 23, 25, 30, 34, 41, 52, 53, 56 e testes de regras completos | `rules-test` |
 | RNF-13 | Secret scanning, CodeQL, Dependabot | Funcionalidades nativas do GitHub |
 | RNF-16 | Testes do codec do QR e fuzzing | `castros-test / test`, `castros-tech / test` |
 | RNF-20 | axe nos smoke tests | `hub-ci / e2e` |
