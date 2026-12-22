@@ -1,17 +1,17 @@
-// Initial-bundle budget (RNF-05): the JS and CSS that dist/hub/index.html loads before any lazy chunk
+// Initial-bundle budget (RNF-05): the JS and CSS that firebase/dist/hub/index.html loads before any lazy chunk
 // (entry script, modulepreloads, stylesheets) must stay under 300 KB gzip. Run after `npm run build`.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const BUDGET_BYTES = 300 * 1024;
-const dist = join(import.meta.dirname, '..', 'dist', 'hub');
+const dist = join(import.meta.dirname, '..', 'firebase', 'dist', 'hub');
 
 let html: string;
 try {
   html = readFileSync(join(dist, 'index.html'), 'utf8');
 } catch {
-  console.error('✗ dist/hub/index.html not found. Run `npm run build` first.');
+  console.error('✗ firebase/dist/hub/index.html not found. Run `npm run build` first.');
   process.exit(1);
 }
 
@@ -20,7 +20,7 @@ for (const match of html.matchAll(/<(?:script|link)\b[^>]*?(?:src|href)="\/(asse
   if (match[1]) assets.add(match[1]);
 }
 if (assets.size === 0) {
-  console.error('✗ No assets found in dist/hub/index.html.');
+  console.error('✗ No assets found in firebase/dist/hub/index.html.');
   process.exit(1);
 }
 

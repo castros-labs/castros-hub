@@ -9,7 +9,7 @@ const element = (type) => ({ to: { element: { type } } });
 const allow = (from, ...to) => ({ from: { element: { type: from } }, allow: to.map(element) });
 
 export default tseslint.config(
-  { ignores: ['dist/', 'dev-dist/', 'node_modules/', 'packages/', 'src/contracts/', 'coverage/'] },
+  { ignores: ['firebase/dist/', 'dev-dist/', 'node_modules/', 'packages/', 'src/contracts/', 'coverage/'] },
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   {
