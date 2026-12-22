@@ -138,6 +138,11 @@ service cloud.firestore {
     // =====================================================================
     // tech  (owner only; WO numbering and counters validated)
     // =====================================================================
+    // Before the commit: the counter stands at n, or does not exist yet (first WO)
+    function counterReadyFor(n) {
+      return !exists(/databases/$(database)/documents/tech/main/counters/workOrders)
+        || get(/databases/$(database)/documents/tech/main/counters/workOrders).data.next == n;
+    }
     function counterAfter() {
       return getAfter(/databases/$(database)/documents/tech/main/counters/workOrders).data;
     }
@@ -149,6 +154,7 @@ service cloud.firestore {
       return w.numberStatus == 'final'
         && w.woNumber is string
         && w.woNumber.matches('^WO-[0-9]{4,}$')
+        && counterReadyFor(woNumberToInt(w.woNumber))
         && counterAfter().next == woNumberToInt(w.woNumber) + 1;
     }
     function validWorkOrder(w) {
@@ -206,7 +212,7 @@ service cloud.firestore {
     }
 
     // Aggregates for the Hub Test dashboard (written by the owner on import)
-    match /testCatalog/stats/{month} {
+    match /testCatalog/stats/months/{month} {
       allow read, write: if isOwner() && month.matches('^[0-9]{4}-[0-9]{2}$');
     }
 

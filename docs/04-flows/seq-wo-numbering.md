@@ -52,7 +52,7 @@ stateDiagram-v2
 
 | Guarantee | Mechanism |
 |---|---|
-| No duplicate numbers | Firestore transaction + rule `counter.next == number + 1` checked with `getAfter` |
+| No duplicate numbers | Firestore transaction + rule: `counter.next == number` before the commit (`get`, skipped when the counter does not exist yet) and `counter.next == number + 1` after it (`getAfter`). Known limit: the rules do not detect two WOs with the same number inside one single commit, so a transaction must assign one number to one WO |
 | No gaps caused by retries | The counter only moves inside the same transaction that writes the number |
 | Number never changes once final | Rule: `woNumber` can only change when the previous value is `null` |
 | Provisional numbers do not collide visibly | 4 random characters from `[0-9A-Z]` (1.68 M combinations), shown only until sync |

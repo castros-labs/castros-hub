@@ -86,6 +86,6 @@ Castro's Test runs on **clients' devices** and keeps nothing between sessions ([
 | Card | Content | Source |
 |---|---|---|
 | Sessões de teste | Open (with age), imported and cancelled this month, cancellation reasons | `tech/main/testSessions` |
-| Testes que mais falham | Top 5 failed tests in the last 90 days, by device category | Imported diagnostics (aggregated in `testCatalog/stats/{month}` on import) |
+| Testes que mais falham | Top 5 failed tests in the last 90 days, by device category | Imported diagnostics (aggregated in `testCatalog/stats/months/{YYYY-MM}` on import) |
 | Catálogo | Published version, draft with unpublished changes (yes/no), last publication | `testCatalog/*` |
 | App | Latest APK version and SHA-256, last `version.json` deploy | `system/settings.testApp` |
