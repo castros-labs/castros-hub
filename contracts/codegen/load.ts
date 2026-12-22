@@ -30,3 +30,27 @@ export function loadSchemas(dir: string): SchemaFile[] {
       return { file, json };
     });
 }
+
+export interface SeedFile {
+  /** File name, e.g. `finance-categories.json`. */
+  file: string;
+  description?: string;
+  /** Schema of every item: `file.schema.json#/$defs/name`. */
+  schema: string;
+  /** Document ID → document. */
+  items: Record<string, JsonObject>;
+}
+
+/** Reads every `*.json` in `contracts/seed`: documents that both clients create as they are. */
+export function loadSeeds(dir: string): SeedFile[] {
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.json'))
+    .sort()
+    .map((file) => {
+      const json = JSON.parse(readFileSync(join(dir, file), 'utf8')) as Partial<SeedFile>;
+      if (typeof json.schema !== 'string' || typeof json.items !== 'object') {
+        throw new Error(`${file}: a seed needs "schema" and "items"`);
+      }
+      return { file, description: json.description, schema: json.schema, items: json.items };
+    });
+}

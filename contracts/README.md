@@ -8,6 +8,7 @@ JSON Schema (draft 2020-12) is the **single source of truth** for every data str
 | [`qr-payload.schema.json`](qr-payload.schema.json) | Device under test → Tech/Hub | Castro's Test (APK, `/check`) | Castro's Tech, Hub (QR import) |
 | [`test-catalog.schema.json`](test-catalog.schema.json) | Hub → Firestore → Hosting → Test | Hub (publish) | Exporter job, Castro's Test, `/check`, Castro's Tech (checklists, index resolution) |
 | [`bridge-event.schema.json`](bridge-event.schema.json) | Tech → Finance | Castro's Tech | castros-finance, Hub Finance module |
+| [`finance-setup.schema.json`](finance-setup.schema.json) | castros-finance ↔ Hub Finance module (through Firestore) | Both | Both. Settings, accounts, payment methods, categories, portfolios. `createdAt` and `updatedAt` are left out: the repositories write them |
 | [`wo-document.schema.json`](wo-document.schema.json) | Tech domain → two PDF renderers | Castro's Tech, Hub Tech module | Flutter `pdf`, `@react-pdf/renderer`. **Client-facing only**: client prices and gift lines, no costs or margins |
 
 `$id` values are stable identifiers (`https://castros-labs.github.io/castros-hub/contracts/…`). They do not need to be served.
@@ -25,6 +26,14 @@ JSON Schema (draft 2020-12) is the **single source of truth** for every data str
 | [`test-vectors/test-session.json`](test-vectors/test-session.json) | Castro's Test session engine shared by the APK and `/check`: plan by profile and mode (Rápido / Completo / Livre), availability → Não aplicável, re-runs, finishing early, report building, note cleaning, summary verdict. The first session reproduces the `qr-codec.json` payload exactly |
 | [`test-vectors/tech-*.json`](test-vectors/) | Repair rules shared by the Tech app and the Hub: quote pricing (degressive margin, overrides, gifts, whole-euro lines, 5 € totals, competitor target by degressive brackets), payment status, cancelled-WO losses, monthly profit, supplier warranty from reception, RMA claims and WO status from parts (`tech-warranty.json`), referral statistics (`tech-referrals.json`), stock average cost (incl. units already expensed), pre/post comparison, warranty dates and alerts |
 | [`test-vectors/finance-*.json`](test-vectors/) | Finance rules shared by the Flutter app and the Hub: accounting month, categorisation, Round Up, Desafio, Calculadora, holdings (generated from a reference implementation) |
+
+## Seed documents
+
+`seed/*.json` holds documents that both clients create exactly as they are. Each file names the schema of its items. `validate.py` checks them and the generator writes them as Dart constants; the Hub imports the JSON.
+
+| File | Content |
+|---|---|
+| [`seed/finance-categories.json`](seed/finance-categories.json) | The 23 categories of the setup wizard (RF-FIN-07). The keys are the document IDs used by the finance vectors |
 
 Run the checks locally:
 

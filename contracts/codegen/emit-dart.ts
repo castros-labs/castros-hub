@@ -6,6 +6,7 @@
 
 import type { Condition, Field, Ir, Module, Named, Node, Prim } from './ir.ts';
 import { sortedTypes } from './ir.ts';
+import type { Json, SeedFile } from './load.ts';
 import { camel, snake } from './names.ts';
 
 const RESERVED = new Set(
@@ -477,12 +478,53 @@ ${members.join('\n\n')}
   return f.header('contracts/*.schema.json', body);
 }
 
+/** A JSON value of a seed document as a Dart constant. Only what the seeds need. */
+function constant(f: FileEmitter, n: Node, v: Json | undefined, path: string): string {
+  const fail = (): never => {
+    throw new Error(`${path}: ${JSON.stringify(v)} does not fit the schema or is not supported in seeds`);
+  };
+  if (n.kind === 'string' && n.format === undefined) return typeof v === 'string' ? str(v) : fail();
+  if (n.kind === 'integer') return typeof v === 'number' && Number.isInteger(v) ? String(v) : fail();
+  if (n.kind === 'boolean') return typeof v === 'boolean' ? String(v) : fail();
+  if (n.kind !== 'ref') return fail();
+  const target = f.named(n.name);
+  f.type(n); // records the import
+  if (target.kind === 'enum') {
+    const i = target.values.indexOf(v as Prim);
+    return i < 0 ? fail() : `${target.name}.${target.valueNames[i]}`;
+  }
+  if (target.kind !== 'object' || typeof v !== 'object' || v === null || Array.isArray(v)) return fail();
+  for (const key of Object.keys(v)) if (!target.fields.some((fl) => fl.key === key)) fail();
+  const args = target.fields.flatMap((fl) => {
+    if (v[fl.key] === undefined) return fl.required ? fail() : [];
+    return [`${fl.name}: ${constant(f, fl.node, v[fl.key], `${path}/${fl.key}`)}`];
+  });
+  return `${target.name}(${args.join(', ')})`;
+}
+
+/** `contracts/seed/finance-categories.json` → `const financeCategoriesSeed`, in document order. */
+function emitSeed(ir: Ir, seed: SeedFile): [string, string] {
+  const base = seed.file.replace(/\.json$/, '');
+  const file = `${snake(base)}_seed.g.dart`;
+  const type = ir.defNames.get(seed.schema.replace('#/$defs/', '#'));
+  if (type === undefined) throw new Error(`${seed.file}: unknown schema "${seed.schema}"`);
+  const f = new FileEmitter(ir, file);
+  const items = Object.entries(seed.items).map(
+    ([id, doc]) => `  ${str(id)}: ${constant(f, { kind: 'ref', name: type }, doc, `${seed.file}: ${id}`)},`,
+  );
+  const body = `${doc(seed.description, '')}const Map<String, ${type}> ${camel(base)}Seed = {\n${items.join('\n')}\n};\n`;
+  return [file, f.header(`contracts/seed/${seed.file}`, body)];
+}
+
 /** Returns file name → unformatted content for `lib/src/generated` (run `dart format` on it). */
-export function emitDart(ir: Ir): Map<string, string> {
+export function emitDart(ir: Ir, seeds: SeedFile[]): Map<string, string> {
   const out = new Map<string, string>();
   out.set('defs.g.dart', emitDefs(ir));
   for (const m of ir.modules) out.set(fileOf(m.name), emitModule(ir, m));
-  const exports = ir.modules.map((m) => `export '${fileOf(m.name)}';`).join('\n');
+  const seedFiles = seeds.map((s) => emitSeed(ir, s));
+  for (const [file, content] of seedFiles) out.set(file, content);
+  const files = [...ir.modules.map((m) => fileOf(m.name)), ...seedFiles.map(([file]) => file)];
+  const exports = files.sort().map((file) => `export '${file}';`).join('\n');
   out.set('contracts.g.dart', `${HEADER('contracts/*.schema.json')}\n${exports}\n`);
   return out;
 }

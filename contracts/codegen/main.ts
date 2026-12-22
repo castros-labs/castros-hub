@@ -12,7 +12,7 @@ import { join, resolve } from 'node:path';
 import { emitDart } from './emit-dart.ts';
 import { emitZod } from './emit-zod.ts';
 import { buildIr } from './ir.ts';
-import { loadSchemas } from './load.ts';
+import { loadSchemas, loadSeeds } from './load.ts';
 
 /** Must match `environment.sdk` of packages/castros_contracts and the formatter page width there. */
 const DART_LANGUAGE_VERSION = '3.14';
@@ -22,6 +22,7 @@ const root = resolve(import.meta.dirname, '..', '..');
 const check = process.argv.includes('--check');
 
 const ir = buildIr(loadSchemas(join(root, 'contracts')));
+const seeds = loadSeeds(join(root, 'contracts', 'seed'));
 
 /** Runs `dart format` (the `DART` env var, or `dart` on the PATH) on the generated Dart files. */
 function formatDart(files: Map<string, string>): Map<string, string> {
@@ -46,7 +47,7 @@ function formatDart(files: Map<string, string>): Map<string, string> {
 /** Output directory (relative to the repo root) → file name → content. */
 const outputs = new Map<string, Map<string, string>>([
   ['src/contracts', emitZod(ir)],
-  ['packages/castros_contracts/lib/src/generated', formatDart(emitDart(ir))],
+  ['packages/castros_contracts/lib/src/generated', formatDart(emitDart(ir, seeds))],
 ]);
 
 const problems: string[] = [];

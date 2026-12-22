@@ -1,0 +1,236 @@
+{
+  "description": "The 23 categories created in the setup wizard (RF-FIN-07, castros-finance docs/07-seed-data.md). Keys are the document IDs, used by the finance test vectors. Values are exact finance/main/categories documents.",
+  "schema": "finance-setup.schema.json#/$defs/financeCategory",
+  "items": {
+    "supermarket": {
+      "name": "Supermercado",
+      "group": "essentials",
+      "kind": "expense",
+      "system": false,
+      "icon": "cart",
+      "order": 10,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "vehicles": {
+      "name": "Veículos",
+      "group": "essentials",
+      "kind": "expense",
+      "system": false,
+      "icon": "car",
+      "order": 20,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "home": {
+      "name": "Habitação & Casa",
+      "group": "essentials",
+      "kind": "expense",
+      "system": false,
+      "icon": "home",
+      "order": 30,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "education": {
+      "name": "Educação",
+      "group": "essentials",
+      "kind": "expense",
+      "system": false,
+      "icon": "school",
+      "order": 40,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "healthSport": {
+      "name": "Saúde & Desporto",
+      "group": "essentials",
+      "kind": "expense",
+      "system": false,
+      "icon": "health",
+      "order": 50,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "subscriptions": {
+      "name": "Subscrições & Telecom",
+      "group": "essentials",
+      "kind": "expense",
+      "system": false,
+      "icon": "subscriptions",
+      "order": 60,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "restaurants": {
+      "name": "Restauração",
+      "group": "lifestyle",
+      "kind": "expense",
+      "system": false,
+      "icon": "restaurant",
+      "order": 70,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "shopping": {
+      "name": "Compras & Roupa",
+      "group": "lifestyle",
+      "kind": "expense",
+      "system": false,
+      "icon": "shoppingBag",
+      "order": 80,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "technology": {
+      "name": "Tecnologia",
+      "group": "lifestyle",
+      "kind": "expense",
+      "system": false,
+      "icon": "devices",
+      "order": 90,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "gamesLeisure": {
+      "name": "Jogos & Lazer",
+      "group": "lifestyle",
+      "kind": "expense",
+      "system": false,
+      "icon": "games",
+      "order": 100,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "personalCare": {
+      "name": "Cuidados Pessoais",
+      "group": "lifestyle",
+      "kind": "expense",
+      "system": false,
+      "icon": "personalCare",
+      "order": 110,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "pets": {
+      "name": "Animais",
+      "group": "lifestyle",
+      "kind": "expense",
+      "system": false,
+      "icon": "pets",
+      "order": 120,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "gifts": {
+      "name": "Prendas",
+      "group": "lifestyle",
+      "kind": "expense",
+      "system": false,
+      "icon": "gift",
+      "order": 130,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "secondHand": {
+      "name": "Segunda Mão",
+      "group": "activities",
+      "kind": "activity",
+      "system": false,
+      "icon": "secondHand",
+      "order": 140,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "salary": {
+      "name": "Salário",
+      "group": "income",
+      "kind": "income",
+      "system": false,
+      "icon": "salary",
+      "order": 150,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "cashbackInterest": {
+      "name": "Cashback & Juros",
+      "group": "income",
+      "kind": "income",
+      "system": false,
+      "icon": "percent",
+      "order": 160,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "refunds": {
+      "name": "Devoluções",
+      "group": "income",
+      "kind": "income",
+      "system": false,
+      "icon": "refund",
+      "order": 170,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "giftsReceived": {
+      "name": "Prendas Recebidas",
+      "group": "income",
+      "kind": "income",
+      "system": false,
+      "icon": "giftReceived",
+      "order": 180,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "transfer": {
+      "name": "Transferência",
+      "group": "neutral",
+      "kind": "neutral",
+      "system": true,
+      "icon": "transfer",
+      "order": 190,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "cardPayment": {
+      "name": "Pagamento de Cartão",
+      "group": "neutral",
+      "kind": "neutral",
+      "system": true,
+      "icon": "creditCard",
+      "order": 200,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "investment": {
+      "name": "Investimento",
+      "group": "neutral",
+      "kind": "neutral",
+      "system": true,
+      "icon": "investment",
+      "order": 210,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "thirdPartySettlement": {
+      "name": "Acerto Terceiros",
+      "group": "neutral",
+      "kind": "neutral",
+      "system": true,
+      "icon": "people",
+      "order": 220,
+      "archived": false,
+      "schemaVersion": 1
+    },
+    "castrosTech": {
+      "name": "Castro's Tech",
+      "group": "neutral",
+      "kind": "neutral",
+      "system": true,
+      "icon": "repair",
+      "order": 230,
+      "archived": false,
+      "schemaVersion": 1
+    }
+  }
+}
