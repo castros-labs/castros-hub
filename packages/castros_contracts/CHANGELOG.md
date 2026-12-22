@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- Message from the contact page of the public site (ADR-0016): `site-message`.
+
 ## 0.4.0
 
 - Public site documents (ADR-0015): `site-content`, `lead`, `review` (with `reviewInvite`), `public-tracking`; `phoneE164`, `email` and `documentId` definitions.

@@ -184,6 +184,8 @@ if hashlib.sha256(canon({k: v for k, v in site.items() if k not in ("checksum", 
     errors.append("site content: checksum mismatch")
 for i, lead in enumerate(load("examples/lead.example.json")):
     check("lead.schema.json", lead, f"lead[{i}]")
+for i, message in enumerate(load("examples/site-message.example.json")):
+    check("site-message.schema.json", message, f"site-message[{i}]")
 invited = load("examples/review.example.json")
 for e in Draft202012Validator({"$ref": BASE + "review.schema.json#/$defs/reviewInvite"}, registry=registry, format_checker=FormatChecker()).iter_errors(invited["invite"]):
     errors.append(f"review invite: {e.message}")
