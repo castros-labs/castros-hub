@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "dev": "castros-labs-public-dev",
+    "prod": "castros-labs-public"
+  }
+}

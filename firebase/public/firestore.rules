@@ -1,0 +1,227 @@
+rules_version = '2';
+
+// =============================================================================
+// castros-labs — PUBLIC project (castrosfix.pt) — Cloud Firestore Security Rules
+// -----------------------------------------------------------------------------
+// Separate Firebase project (docs/adr/0015-public-site-separate-project.md). The
+// rules of the private project are in ../firestore.rules and know nothing of this one.
+// Identities:
+//   owner   : Google Sign-In + custom claim owner == true, set in THIS project
+//   visitor : anyone, without an account
+// A visitor may only: get what is published, get one repair by its hash, create one
+// quote request or review, and add 1 to today's statistics. Never list anything.
+// Days are UTC days, the only calendar the rules can compute.
+// Document paths are written out: a helper that receives 'a/b' as one string never finds the document.
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ----------------------------------------------------------------- helpers
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.get('owner', false) == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function text(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+    function optText(m, key, max) {
+      return !(key in m) || text(m[key], 1, max);
+    }
+    function isDeviceCategory(v) {
+      return v in ['accessory', 'phone', 'laptop', 'desktop', 'tablet', 'smartwatch', 'console', 'other'];
+    }
+    function isToken(v) {
+      return v.matches('^[A-Za-z0-9_-]{22}$');
+    }
+    function twoDigits(n) {
+      return (n < 10 ? '0' : '') + string(n);
+    }
+    function today() {
+      return string(request.time.year()) + '-' + twoDigits(request.time.month()) + '-' + twoDigits(request.time.day());
+    }
+    // Switch in site/settings, off when the document is missing. It keeps the forms closed until
+    // the final test, and closes them at once under abuse.
+    function formsOpen() {
+      return get(/databases/$(database)/documents/site/settings).data.formsOpen == true;
+    }
+
+    // =====================================================================
+    // site  (draft and settings: owner; published versions: public, immutable)
+    // =====================================================================
+    match /site/draft {
+      allow read, write: if isOwner();
+    }
+    match /site/settings {
+      allow read, write: if isOwner();
+    }
+    match /site/published {
+      allow get: if true;
+      allow create: if isOwner()
+        && incoming().latestVersion == 1
+        && existsAfter(/databases/$(database)/documents/site/published/versions/1);
+      allow update: if isOwner()
+        && incoming().latestVersion == resource.data.latestVersion + 1
+        && existsAfter(/databases/$(database)/documents/site/published/versions/$(string(incoming().latestVersion)));
+    }
+    match /site/published/versions/{version} {
+      allow get: if true;
+      allow list: if isOwner();
+      allow create: if isOwner()
+        && incoming().siteVersion == int(version)
+        && getAfter(/databases/$(database)/documents/site/published).data.latestVersion == int(version)
+        && incoming().checksum is string && incoming().checksum.matches('^[a-f0-9]{64}$');
+      // An old version may be deleted (a client withdraws a review or a photo), never changed
+      allow delete: if isOwner() && int(version) < get(/databases/$(database)/documents/site/published).data.latestVersion;
+    }
+
+    // Before/after photos: WebP, no EXIF, at most 200 KB
+    match /gallery/{imageId} {
+      allow get: if isOwner() || resource.data.published == true;
+      allow list, delete: if isOwner();
+      allow create, update: if isOwner()
+        && incoming().keys().hasOnly(['webp', 'width', 'height', 'published', 'createdAt', 'schemaVersion'])
+        && incoming().webp is bytes && incoming().webp.size() <= 204800
+        && incoming().published is bool;
+    }
+
+    // =====================================================================
+    // leads  (quote requests: created by visitors, at most 50 a day)
+    // =====================================================================
+    function validLead(l) {
+      return l.keys().hasOnly(['name', 'contactBy', 'phoneE164', 'email', 'deviceCategory', 'brandModel',
+                               'problem', 'handover', 'locality', 'source', 'referredByName', 'consent',
+                               'status', 'createdAt', 'schemaVersion'])
+        && text(l.name, 1, 80)
+        && l.contactBy in ['whatsapp', 'phone', 'email']
+        && (l.contactBy == 'email' ? 'email' in l : 'phoneE164' in l)
+        && (!('phoneE164' in l) || (l.phoneE164 is string && l.phoneE164.matches('^\\+[1-9][0-9]{7,14}$')))
+        && (!('email' in l) || (text(l.email, 5, 254) && l.email.matches('^[^\\s@A-Z]+@[^\\s@A-Z]+\\.[^\\s@A-Z]+$')))
+        && isDeviceCategory(l.deviceCategory)
+        && optText(l, 'brandModel', 80)
+        && text(l.problem, 1, 1000)
+        && l.handover in ['dropOff', 'pickUp']
+        && (l.handover == 'dropOff' || 'locality' in l)
+        && optText(l, 'locality', 80)
+        && l.source in ['businessCard', 'person', 'socialMedia', 'search', 'returning', 'other']
+        && optText(l, 'referredByName', 80)
+        && l.consent == true
+        && l.schemaVersion == 1;
+    }
+
+    match /leads/{leadId} {
+      allow read, delete: if isOwner();
+      // The batch also moves leadLimits/{today}, which names this lead
+      allow create: if leadId.matches('^[A-Za-z0-9]{20}$')
+        && validLead(incoming())
+        && incoming().status == 'received'
+        && incoming().createdAt == request.time
+        && getAfter(/databases/$(database)/documents/leadLimits/$(today())).data.lastLeadId == leadId
+        && formsOpen();
+      allow update: if isOwner()
+        && incoming().diff(resource.data).affectedKeys().hasOnly(['status'])
+        && incoming().status in ['received', 'contacted'];
+    }
+
+    // One document per day: count of requests. A step needs a new lead in the same batch, and a lead
+    // needs the step, so neither can move without the other.
+    function newLead(l) {
+      return l.lastLeadId is string
+        && !exists(/databases/$(database)/documents/leads/$(l.lastLeadId))
+        && existsAfter(/databases/$(database)/documents/leads/$(l.lastLeadId));
+    }
+    match /leadLimits/{day} {
+      allow read, delete: if isOwner();
+      allow create: if day == today()
+        && incoming().keys().hasOnly(['count', 'lastLeadId'])
+        && incoming().count == 1
+        && newLead(incoming());
+      allow update: if day == today()
+        && incoming().keys().hasOnly(['count', 'lastLeadId'])
+        && incoming().count == resource.data.count + 1
+        && incoming().count <= 50
+        && newLead(incoming());
+    }
+
+    // =====================================================================
+    // reviews  (one per invite; only the owner reads and moderates)
+    // =====================================================================
+    match /reviewInvites/{token} {
+      allow get: if isToken(token);
+      allow list, delete: if isOwner();
+      allow create: if isOwner() && isToken(token)
+        && incoming().keys().hasOnly(['deviceCategory', 'month', 'createdAt', 'schemaVersion'])
+        && isDeviceCategory(incoming().deviceCategory);
+    }
+
+    match /reviews/{token} {
+      allow read, delete: if isOwner();
+      // A second review with the same link would be an update: refused
+      allow create: if isToken(token)
+        && incoming().keys().hasOnly(['displayName', 'stars', 'comment', 'deviceCategory', 'month',
+                                      'consent', 'status', 'createdAt', 'schemaVersion'])
+        && text(incoming().displayName, 2, 40)
+        && incoming().stars is int && incoming().stars >= 1 && incoming().stars <= 5
+        && optText(incoming(), 'comment', 1000)
+        && incoming().consent == true
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().schemaVersion == 1
+        && incoming().deviceCategory == get(/databases/$(database)/documents/reviewInvites/$(token)).data.deviceCategory
+        && incoming().month == get(/databases/$(database)/documents/reviewInvites/$(token)).data.month
+        && formsOpen();
+      // Moderation never touches what the client wrote
+      allow update: if isOwner()
+        && incoming().diff(resource.data).affectedKeys().hasOnly(['status', 'removalReason'])
+        && (incoming().status in ['pending', 'approved']
+            || (incoming().status == 'removed'
+                && incoming().get('removalReason', '') in ['spam', 'insult', 'personalData', 'clientRequest']));
+    }
+
+    // =====================================================================
+    // publicTracking  (id = SHA-256 of "WO-0042|contact"; never listed)
+    // =====================================================================
+    match /publicTracking/{hash} {
+      allow get: if hash.matches('^[a-f0-9]{64}$');
+      allow list, delete: if isOwner();
+      allow create, update: if isOwner()
+        && hash.matches('^[a-f0-9]{64}$')
+        && incoming().keys().hasOnly(['status', 'deviceCategory', 'receivedOn', 'statusChangedOn',
+                                      'deliveredOn', 'warrantyUntil', 'schemaVersion']);
+    }
+
+    // =====================================================================
+    // siteStats  (one write per visit, +1 only, at most 2000 a day; no get() here)
+    // =====================================================================
+    function validVisit(before) {
+      let s = incoming();
+      let pages = before.get('pages', {});
+      let sources = before.get('sources', {});
+      return s.keys().hasOnly(['total', 'pages', 'sources', 'lastPage', 'lastSource'])
+        && s.lastPage in ['home', 'services', 'how', 'works', 'reviews', 'quote', 'tracking', 'contact', 'privacy']
+        && s.lastSource in ['direct', 'search', 'social', 'other']
+        && s.total == before.get('total', 0) + 1
+        && s.total <= 2000
+        && s.pages.diff(pages).affectedKeys().hasOnly([s.lastPage])
+        && s.pages[s.lastPage] == pages.get(s.lastPage, 0) + 1
+        && s.sources.diff(sources).affectedKeys().hasOnly([s.lastSource])
+        && s.sources[s.lastSource] == sources.get(s.lastSource, 0) + 1;
+    }
+    match /siteStats/{day} {
+      allow read, delete: if isOwner();
+      allow create: if day == today() && validVisit({});
+      allow update: if day == today() && validVisit(resource.data);
+    }
+
+    // =====================================================================
+    // default deny (explicit, for readability)
+    // =====================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
