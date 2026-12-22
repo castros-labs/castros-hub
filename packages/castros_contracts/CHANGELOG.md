@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- Public site documents (ADR-0015): `site-content`, `lead`, `review` (with `reviewInvite`), `public-tracking`; `phoneE164`, `email` and `documentId` definitions.
+
 ## 0.3.0
 
 - Finance ledger documents (`finance-ledger.schema.json`): transactions, monthly summaries, credit card statements.

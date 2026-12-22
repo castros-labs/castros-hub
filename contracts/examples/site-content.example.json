@@ -1,0 +1,109 @@
+{
+  "siteVersion": 1,
+  "publishedAt": "2026-12-01T10:00:00Z",
+  "checksum": "d4c02a61e32cf3fde4f9ab8c95515a4d25f02aa764b6783a47d2e3b4607df9f9",
+  "features": {
+    "quoteRequests": true,
+    "tracking": true,
+    "reviews": true,
+    "works": true
+  },
+  "texts": {
+    "headline": "Reparação de equipamentos eletrónicos",
+    "intro": "Reparação de qualquer equipamento eletrónico.",
+    "quotePromise": "Orçamentos gratuitos. Se a reparação não for possível, informamos sem custos."
+  },
+  "area": {
+    "label": "Localidade A e arredores",
+    "note": "Entrega e recolha combinadas por mensagem."
+  },
+  "travel": {
+    "offered": true,
+    "text": "A taxa depende da distância e é confirmada antes da visita.",
+    "fees": [
+      {
+        "label": "Até 5 km",
+        "feeCents": 0
+      },
+      {
+        "label": "De 5 a 15 km",
+        "feeCents": 500
+      }
+    ]
+  },
+  "steps": [
+    {
+      "title": "Diagnóstico gratuito",
+      "text": "O equipamento é testado antes de qualquer reparação."
+    },
+    {
+      "title": "Orçamento",
+      "text": "Recebe o preço final e decide sem compromisso."
+    },
+    {
+      "title": "Reparação",
+      "text": "Acompanha o estado no site."
+    },
+    {
+      "title": "90 dias de garantia",
+      "text": "Com o relatório de diagnóstico de antes e depois."
+    }
+  ],
+  "services": [
+    {
+      "deviceCategory": "phone",
+      "name": "Telemóveis",
+      "prices": [
+        {
+          "label": "Substituição de ecrã",
+          "fromCents": 6000,
+          "note": "Depende do modelo"
+        },
+        {
+          "label": "Substituição de bateria",
+          "fromCents": 3500
+        },
+        {
+          "label": "Danos por água"
+        }
+      ]
+    },
+    {
+      "deviceCategory": "laptop",
+      "name": "Portáteis",
+      "description": "Limpeza, disco, memória e teclado.",
+      "prices": [
+        {
+          "label": "Limpeza e pasta térmica",
+          "fromCents": 2500
+        }
+      ]
+    }
+  ],
+  "works": [
+    {
+      "title": "Ecrã partido",
+      "deviceCategory": "phone",
+      "month": "2026-11",
+      "beforeImageId": "exampleImageBefore01",
+      "afterImageId": "exampleImageAfter001"
+    }
+  ],
+  "reviews": [
+    {
+      "displayName": "Cliente A.",
+      "stars": 5,
+      "comment": "Rápido e explicou tudo.",
+      "deviceCategory": "phone",
+      "month": "2026-11"
+    },
+    {
+      "displayName": "Cliente B.",
+      "stars": 2,
+      "comment": "Demorou mais do que o previsto.",
+      "deviceCategory": "laptop",
+      "month": "2026-10"
+    }
+  ],
+  "schemaVersion": 1
+}

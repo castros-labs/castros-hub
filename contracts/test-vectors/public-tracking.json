@@ -1,0 +1,65 @@
+{
+  "description": "Document id of publicTracking, computed by the writers (Castro's Tech, Hub) and by the site (reader). Contact: phones keep digits and a leading +; 00 becomes +; 9 digits starting with 2, 3 or 9 get +351. E-mails are trimmed and lower-cased. The work order number is trimmed, upper-cased and completed (\"42\" or \"wo-42\" becomes WO-0042). id = SHA-256 hex of \"{woNumber}|{contact}\", UTF-8.",
+  "cases": [
+    {
+      "woInput": "WO-0042",
+      "contactInput": "+351 910 000 001",
+      "woNumber": "WO-0042",
+      "contact": "+351910000001",
+      "id": "f90632e99ba03563ff658792f4a1288eb16e93efa6ce78dc1d8b1c8d52a05851"
+    },
+    {
+      "woInput": "wo-0042",
+      "contactInput": "910 000 001",
+      "woNumber": "WO-0042",
+      "contact": "+351910000001",
+      "id": "f90632e99ba03563ff658792f4a1288eb16e93efa6ce78dc1d8b1c8d52a05851"
+    },
+    {
+      "woInput": "42",
+      "contactInput": "00351910000001",
+      "woNumber": "WO-0042",
+      "contact": "+351910000001",
+      "id": "f90632e99ba03563ff658792f4a1288eb16e93efa6ce78dc1d8b1c8d52a05851"
+    },
+    {
+      "woInput": " WO-42 ",
+      "contactInput": "210-000-001",
+      "woNumber": "WO-0042",
+      "contact": "+351210000001",
+      "id": "13b1860b5d084ac3944be3790c916f41928dee1ba595f2bb63d8b258738cd5bb"
+    },
+    {
+      "woInput": "WO-0042",
+      "contactInput": "+34 600 000 001",
+      "woNumber": "WO-0042",
+      "contact": "+34600000001",
+      "id": "6f33fd5c690e3f030c77728c801f799154b342aad7aaa6c8c9de90c513b3c424"
+    },
+    {
+      "woInput": "WO-0042",
+      "contactInput": " Cliente.A@Example.com ",
+      "woNumber": "WO-0042",
+      "contact": "cliente.a@example.com",
+      "id": "7d81ef0106d01c5af7fcaa2f481eb57d8ff7554573c30c97cf3a6fe2821c91ba"
+    }
+  ],
+  "rejected": [
+    {
+      "contactInput": "12345",
+      "reason": "too short"
+    },
+    {
+      "contactInput": "510000001",
+      "reason": "not a Portuguese number and no country code"
+    },
+    {
+      "contactInput": "cliente.a@",
+      "reason": "not an e-mail"
+    },
+    {
+      "contactInput": "",
+      "reason": "empty"
+    }
+  ]
+}

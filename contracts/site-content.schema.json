@@ -1,0 +1,318 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/site-content.schema.json",
+  "title": "Published content of the public site",
+  "description": "Stored at site/published/versions/{n} of the public Firebase project (ADR-0015); immutable. Produced by the Hub Site module, read by the castros-site build without credentials, so everything in it is public: no costs, margins, client data or home address. The owner's contacts are not here: they live in the configuration file of castros-site. checksum = SHA-256 of the canonical JSON without checksum and publishedAt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "siteVersion",
+    "publishedAt",
+    "checksum",
+    "features",
+    "texts",
+    "area",
+    "travel",
+    "steps",
+    "services",
+    "works",
+    "reviews",
+    "schemaVersion"
+  ],
+  "properties": {
+    "siteVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "publishedAt": {
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "checksum": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "features": {
+      "x-type-name": "SiteFeatures",
+      "description": "Parts of the site that are shown. With quoteRequests off, \"Pedir orçamento\" opens WhatsApp.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quoteRequests",
+        "tracking",
+        "reviews",
+        "works"
+      ],
+      "properties": {
+        "quoteRequests": {
+          "type": "boolean"
+        },
+        "tracking": {
+          "type": "boolean"
+        },
+        "reviews": {
+          "type": "boolean"
+        },
+        "works": {
+          "type": "boolean"
+        }
+      }
+    },
+    "texts": {
+      "x-type-name": "SiteTexts",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "headline",
+        "intro",
+        "quotePromise"
+      ],
+      "properties": {
+        "headline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "intro": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "quotePromise": {
+          "description": "Free quotes, nothing to pay when a repair is not possible.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "area": {
+      "x-type-name": "SiteArea",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label"
+      ],
+      "properties": {
+        "label": {
+          "description": "Town or region, never an address.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      }
+    },
+    "travel": {
+      "x-type-name": "SiteTravel",
+      "description": "Pick-up, delivery and on-site repair, with the fee by distance.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "offered",
+        "fees"
+      ],
+      "properties": {
+        "offered": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "fees": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "x-type-name": "SiteTravelFee",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "feeCents"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "feeCents": {
+                "$ref": "common.schema.json#/$defs/cents"
+              }
+            }
+          }
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "x-type-name": "SiteStep",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "text"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        }
+      }
+    },
+    "services": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "x-type-name": "SiteService",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "deviceCategory",
+          "name",
+          "prices"
+        ],
+        "properties": {
+          "deviceCategory": {
+            "$ref": "common.schema.json#/$defs/deviceCategory"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "prices": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "x-type-name": "SitePrice",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "label"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "fromCents": {
+                  "description": "Final client price \"a partir de\". Absent = \"Sob orçamento\".",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "works": {
+      "type": "array",
+      "maxItems": 60,
+      "items": {
+        "x-type-name": "SiteWork",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "deviceCategory",
+          "month",
+          "beforeImageId",
+          "afterImageId"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "deviceCategory": {
+            "$ref": "common.schema.json#/$defs/deviceCategory"
+          },
+          "month": {
+            "$ref": "common.schema.json#/$defs/month"
+          },
+          "beforeImageId": {
+            "$ref": "common.schema.json#/$defs/documentId"
+          },
+          "afterImageId": {
+            "$ref": "common.schema.json#/$defs/documentId"
+          }
+        }
+      }
+    },
+    "reviews": {
+      "type": "array",
+      "maxItems": 300,
+      "items": {
+        "x-type-name": "SiteReview",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "displayName",
+          "stars",
+          "deviceCategory",
+          "month"
+        ],
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40
+          },
+          "stars": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "comment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "deviceCategory": {
+            "$ref": "common.schema.json#/$defs/deviceCategory"
+          },
+          "month": {
+            "$ref": "common.schema.json#/$defs/month"
+          }
+        }
+      }
+    },
+    "schemaVersion": {
+      "const": 1
+    }
+  }
+}

@@ -148,6 +148,22 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 6
+    },
+    "phoneE164": {
+      "description": "Phone number in E.164, e.g. +351910000000.",
+      "type": "string",
+      "pattern": "^\\+[1-9][0-9]{7,14}$"
+    },
+    "email": {
+      "description": "E-mail address, trimmed and lower-case.",
+      "type": "string",
+      "maxLength": 254,
+      "pattern": "^[^\\s@A-Z]+@[^\\s@A-Z]+\\.[^\\s@A-Z]+$"
+    },
+    "documentId": {
+      "description": "Firestore automatic document id.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]{20}$"
     }
   }
 }

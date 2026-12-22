@@ -15,6 +15,9 @@ final _re4 = RegExp(r'^[A-Za-z0-9_-]{2,32}$', unicode: true);
 final _re5 = RegExp(r'^[A-Z0-9_]{3,16}$', unicode: true);
 final _re6 = RegExp(r'^[A-Z0-9_]{2,16}$', unicode: true);
 final _re7 = RegExp(r'^[A-Za-z0-9_-]{12}$', unicode: true);
+final _re8 = RegExp(r'^\+[1-9][0-9]{7,14}$', unicode: true);
+final _re9 = RegExp(r'^[^\s@A-Z]+@[^\s@A-Z]+\.[^\s@A-Z]+$', unicode: true);
+final _re10 = RegExp(r'^[A-Za-z0-9]{20}$', unicode: true);
 
 /// Decoders of the named definitions that are not classes. Internal to castros_contracts.
 abstract final class Defs {
@@ -60,4 +63,13 @@ abstract final class Defs {
 
   /// Reason a test session was cancelled. 1 clientWithdrew, 2 deviceOff, 3 appError, 4 wrongSetup, 5 other (text required); 6 reportLost is used only by Castro's Tech when no report QR was read.
   static int testSessionCancelReason(Object? v, String path) => J.integer(v, path, minimum: 1, maximum: 6);
+
+  /// Phone number in E.164, e.g. +351910000000.
+  static String phoneE164(Object? v, String path) => J.string(v, path, pattern: _re8);
+
+  /// E-mail address, trimmed and lower-case.
+  static String email(Object? v, String path) => J.string(v, path, maxLength: 254, pattern: _re9);
+
+  /// Firestore automatic document id.
+  static String documentId(Object? v, String path) => J.string(v, path, pattern: _re10);
 }

@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/review.schema.json",
+  "title": "Review of a finished repair",
+  "description": "Stored at reviews/{token} of the public Firebase project (ADR-0015). Created once by whoever holds the link of reviewInvites/{token}; deviceCategory and month are copied from the invite. Only the owner reads it here; the published ones reach the site inside site-content. A negative review is never removed for being negative.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "displayName",
+    "stars",
+    "deviceCategory",
+    "month",
+    "consent",
+    "status",
+    "createdAt",
+    "schemaVersion"
+  ],
+  "properties": {
+    "displayName": {
+      "description": "Short name, e.g. \"Ana R.\".",
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 40
+    },
+    "stars": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "comment": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "deviceCategory": {
+      "$ref": "common.schema.json#/$defs/deviceCategory"
+    },
+    "month": {
+      "$ref": "common.schema.json#/$defs/month"
+    },
+    "consent": {
+      "description": "The client accepted the publication.",
+      "const": true
+    },
+    "status": {
+      "x-type-name": "ReviewStatus",
+      "enum": [
+        "pending",
+        "approved",
+        "removed"
+      ]
+    },
+    "removalReason": {
+      "x-type-name": "ReviewRemovalReason",
+      "enum": [
+        "spam",
+        "insult",
+        "personalData",
+        "clientRequest"
+      ]
+    },
+    "createdAt": {
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "schemaVersion": {
+      "const": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "removed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "removalReason"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "reviewInvite": {
+      "description": "Stored at reviewInvites/{token}, token = 22 random base64url characters (128 bits). Created by Castro's Tech at delivery. No personal data and no work order number: the work order keeps the token.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deviceCategory",
+        "month",
+        "createdAt",
+        "schemaVersion"
+      ],
+      "properties": {
+        "deviceCategory": {
+          "$ref": "common.schema.json#/$defs/deviceCategory"
+        },
+        "month": {
+          "$ref": "common.schema.json#/$defs/month"
+        },
+        "createdAt": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "schemaVersion": {
+          "const": 1
+        }
+      }
+    }
+  }
+}
