@@ -16,14 +16,15 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: deploy
-  cancel-in-progress: false
-
+# One queue per environment, never for the whole workflow: a run waiting for the production approval counts as in
+# progress, and would hold back every later deploy to dev.
 jobs:
   dev:
     name: deploy dev
     runs-on: ubuntu-24.04
+    concurrency:
+      group: deploy-dev
+      cancel-in-progress: false
     timeout-minutes: 15
     permissions:
       contents: read
@@ -71,6 +72,11 @@ jobs:
     name: deploy prod
     needs: dev
     runs-on: ubuntu-24.04
+    # A newer version replaces the one still waiting for approval. Hosting only switches versions at the end of a
+    # deploy, so a cancelled one leaves the previous version online.
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: true
     timeout-minutes: 15
     permissions:
       contents: read
