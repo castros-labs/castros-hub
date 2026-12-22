@@ -63,6 +63,7 @@ castros-hub/
 ├── .env.example            # variable names only, never values
 ├── docs/                   # global documentation (start at docs/README.md)
 ├── contracts/              # JSON Schema shared by every app + valid examples
+├── brand/                  # Castro's logo, icon and design principles
 ├── packages/               # shared Dart packages castros_contracts + castros_core (ADR-0011)
 ├── firebase/               # firebase.json, .firebaserc, firestore.rules, firestore.indexes.json
 ├── src/                    # the Hub (React + Vite + TypeScript PWA)
