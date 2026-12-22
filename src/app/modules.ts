@@ -1,5 +1,7 @@
+import { publicApp } from '../core/firebase/publicApp.ts';
+
 // Hub modules (RF-HUB-06). The last route visited in each module is kept per device.
-export type ModuleId = 'finance' | 'tech' | 'test';
+export type ModuleId = 'finance' | 'tech' | 'test' | 'site';
 
 export type HubModule = { id: ModuleId; label: string; path: `/${ModuleId}` };
 
@@ -7,6 +9,8 @@ export const MODULES: readonly HubModule[] = [
   { id: 'finance', label: 'Finance', path: '/finance' },
   { id: 'tech', label: 'Tech', path: '/tech' },
   { id: 'test', label: 'Test', path: '/test' },
+  // Only where the public project is configured (RF-HUB-44)
+  ...(publicApp ? [{ id: 'site', label: 'Site', path: '/site' } as const] : []),
 ];
 
 const LAST_ROUTE_KEY = 'castros.lastRoutes';

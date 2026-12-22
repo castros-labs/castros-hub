@@ -9,7 +9,7 @@ rules_version = '2';
 //   owner   : Google Sign-In + custom claim owner == true, set in THIS project
 //   visitor : anyone, without an account
 // A visitor may only: get what is published, get one repair by its hash, create one
-// quote request or review, and add 1 to today's statistics. Never list anything.
+// message, quote request or review, and add 1 to today's statistics. Never list anything.
 // Days are UTC days, the only calendar the rules can compute.
 // Document paths are written out: a helper that receives 'a/b' as one string never finds the document.
 // =============================================================================
@@ -145,6 +145,61 @@ service cloud.firestore {
         && incoming().count == resource.data.count + 1
         && incoming().count <= 50
         && newLead(incoming());
+    }
+
+    // =====================================================================
+    // messages  (contact page: created by visitors, at most 50 a day; ADR-0016)
+    // =====================================================================
+    // Own switch and own counter: messages open before the quote requests and reviews do, and a
+    // flood of one never closes the other. Off when site/settings is missing.
+    function messagesOpen() {
+      return get(/databases/$(database)/documents/site/settings).data.get('messagesOpen', false) == true;
+    }
+    function validMessage(m) {
+      return m.keys().hasOnly(['name', 'contactBy', 'phoneE164', 'email', 'message', 'lang', 'consent',
+                               'status', 'createdAt', 'schemaVersion'])
+        && text(m.name, 1, 80)
+        && m.contactBy in ['phone', 'email']
+        && ('email' in m) == (m.contactBy == 'email')
+        && ('phoneE164' in m) == (m.contactBy == 'phone')
+        && (!('phoneE164' in m) || (m.phoneE164 is string && m.phoneE164.matches('^\\+[1-9][0-9]{7,14}$')))
+        && (!('email' in m) || (text(m.email, 5, 254) && m.email.matches('^[^\\s@A-Z]+@[^\\s@A-Z]+\\.[^\\s@A-Z]+$')))
+        && text(m.message, 1, 1000)
+        && m.lang in ['pt', 'en']
+        && m.consent == true
+        && m.schemaVersion == 1;
+    }
+
+    match /messages/{messageId} {
+      allow read, delete: if isOwner();
+      // The batch also moves messageLimits/{today}, which names this message
+      allow create: if messageId.matches('^[A-Za-z0-9]{20}$')
+        && validMessage(incoming())
+        && incoming().status == 'received'
+        && incoming().createdAt == request.time
+        && getAfter(/databases/$(database)/documents/messageLimits/$(today())).data.lastMessageId == messageId
+        && messagesOpen();
+      allow update: if isOwner()
+        && incoming().diff(resource.data).affectedKeys().hasOnly(['status'])
+        && incoming().status in ['received', 'answered'];
+    }
+
+    function newMessage(l) {
+      return l.lastMessageId is string
+        && !exists(/databases/$(database)/documents/messages/$(l.lastMessageId))
+        && existsAfter(/databases/$(database)/documents/messages/$(l.lastMessageId));
+    }
+    match /messageLimits/{day} {
+      allow read, delete: if isOwner();
+      allow create: if day == today()
+        && incoming().keys().hasOnly(['count', 'lastMessageId'])
+        && incoming().count == 1
+        && newMessage(incoming());
+      allow update: if day == today()
+        && incoming().keys().hasOnly(['count', 'lastMessageId'])
+        && incoming().count == resource.data.count + 1
+        && incoming().count <= 50
+        && newMessage(incoming());
     }
 
     // =====================================================================

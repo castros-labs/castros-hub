@@ -4,7 +4,7 @@ import { applicationDefault, initializeApp } from 'firebase-admin/app';
 import { getAuth, type Auth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 
-export const PROJECTS = ['castros-labs-dev', 'castros-labs-prod'] as const;
+export const PROJECTS = ['castros-labs-dev', 'castros-labs-prod', 'castros-labs-public'] as const;
 export const EMULATOR_PROJECT = 'demo-castros';
 
 export function fail(message: string): never {

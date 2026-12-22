@@ -13,6 +13,7 @@ JSON Schema (draft 2020-12) is the **single source of truth** for every data str
 | [`wo-document.schema.json`](wo-document.schema.json) | Tech domain → two PDF renderers | Castro's Tech, Hub Tech module | Flutter `pdf`, `@react-pdf/renderer`. **Client-facing only**: client prices and gift lines, no costs or margins |
 | [`site-content.schema.json`](site-content.schema.json) | Hub → public Firestore → site build | Hub Site module (publish) | castros-site (build) |
 | [`lead.schema.json`](lead.schema.json) | Site visitor → Tech/Hub | castros-site (quote form) | Castro's Tech, Hub. **Untrusted input** |
+| [`site-message.schema.json`](site-message.schema.json) | Site visitor → Hub | castros-site (contact page) | Hub Site module. **Untrusted input** |
 | [`review.schema.json`](review.schema.json) | Tech → client → Hub | Castro's Tech (`$defs/reviewInvite`), castros-site (review form) | castros-site, Hub (moderation). **Untrusted input** |
 | [`public-tracking.schema.json`](public-tracking.schema.json) | Tech/Hub → site visitor | Castro's Tech, Hub | castros-site (tracking page). **Client-facing only**: no name, fault or price |
 
@@ -29,6 +30,7 @@ JSON Schema (draft 2020-12) is the **single source of truth** for every data str
 | [`examples/wo-document.*.example.json`](examples/) | Intake receipt (provisional number) and service summary with the pre/post comparison |
 | [`examples/site-content.example.json`](examples/site-content.example.json) | A published version of the site: texts, fictitious prices, one work, two reviews |
 | [`examples/lead.example.json`](examples/lead.example.json), [`review`](examples/review.example.json), [`public-tracking`](examples/public-tracking.example.json) | A quote request, a review with its invite, the public state of a repair |
+| [`examples/site-message.example.json`](examples/site-message.example.json) | Two messages from the contact page: one to answer by phone, in Portuguese, one by e-mail, in English |
 | [`test-vectors/public-tracking.json`](test-vectors/public-tracking.json) | Normalisation of the WO number and the contact, and the resulting document id. Shared by Castro's Tech, the Hub and the site |
 | [`test-vectors/qr-codec.json`](test-vectors/qr-codec.json) | Cross-stack codec vectors: canonical JSON + envelopes that **both** Dart and TS decoders must accept |
 | [`test-vectors/test-session.json`](test-vectors/test-session.json) | Castro's Test session engine shared by the APK and `/check`: plan by profile and mode (Rápido / Completo / Livre), availability → Não aplicável, re-runs, finishing early, report building, note cleaning, summary verdict. The first session reproduces the `qr-codec.json` payload exactly |

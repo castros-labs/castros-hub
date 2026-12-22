@@ -10,5 +10,6 @@ export * from "./publicTracking.ts";
 export * from "./qrPayload.ts";
 export * from "./review.ts";
 export * from "./siteContent.ts";
+export * from "./siteMessage.ts";
 export * from "./testCatalog.ts";
 export * from "./woDocument.ts";

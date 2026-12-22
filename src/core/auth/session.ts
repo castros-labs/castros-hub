@@ -15,6 +15,7 @@ import { auth } from '../firebase/app.ts';
 import { followWipes, wipeLocalData } from '../firebase/wipe.ts';
 import { getIdleLockMinutes } from '../settings/idleLock.ts';
 import { clearActivity, isIdle, touchActivity } from './idle.ts';
+import { connectPublic, disconnectPublic, startPublicSession } from './publicSession.ts';
 
 export type Session =
   | { status: 'loading' }
@@ -109,6 +110,7 @@ async function endSession(beforeClear?: () => Promise<void>): Promise<void> {
   signingOut = true;
   set({ status: 'signingOut' });
   try {
+    await disconnectPublic();
     await wipeLocalData(beforeClear);
   } finally {
     localStorage.removeItem(LOCKED_KEY);
@@ -139,6 +141,7 @@ export function startSession(): void {
   followWipes();
   window.addEventListener('storage', onStorage);
   document.addEventListener('visibilitychange', onVisible);
+  startPublicSession();
   onAuthStateChanged(auth, (user) => void onUser(user));
 }
 
@@ -156,7 +159,9 @@ export async function signInWithGoogle(): Promise<void> {
   localStorage.removeItem(LOCKED_KEY);
   touchActivity();
   try {
-    await signInWithPopup(auth, provider);
+    const result = await signInWithPopup(auth, provider);
+    // Only the owner: another account must not leave a user in the public project.
+    if (await isOwner(result.user).catch(() => false)) await connectPublic(GoogleAuthProvider.credentialFromResult(result));
   } catch (error) {
     set({ status: 'signedOut', message: messageFor(error) });
   }
@@ -186,6 +191,18 @@ export async function unlock(): Promise<void> {
   localStorage.removeItem(LOCKED_KEY);
   touchActivity();
   set({ status: 'active', user });
+}
+
+/** "Ligar ao site": the Hub session goes on, but the public project needs a fresh Google credential (RF-HUB-44). */
+export async function connectSite(): Promise<string | undefined> {
+  if (session.status !== 'active') return undefined;
+  try {
+    const result = await reauthenticateWithPopup(session.user, provider);
+    await connectPublic(GoogleAuthProvider.credentialFromResult(result));
+    return undefined;
+  } catch (error) {
+    return messageFor(error);
+  }
 }
 
 /** "Terminar sessão": sign out and remove the cached documents of this browser (RF-HUB-04). */

@@ -62,7 +62,7 @@ src/
 ├── app/                 # shell: router, layout, theme, providers, sync indicator
 ├── core/
 │   ├── auth/            # Auth & Session (owner gate, idle lock)
-│   ├── firebase/        # SDK init (emulators in dev), persistent cache
+│   ├── firebase/        # SDK init (emulators in dev), persistent cache; second app `public`, memory cache
 │   ├── drive/           # Drive service + upload queue
 │   ├── backup/          # backup worker, crypto, retention, restore
 │   ├── push/            # push subscription + service worker glue
@@ -76,7 +76,8 @@ src/
 ├── features/
 │   ├── finance/         # Finance module UI (routes, components, hooks)
 │   ├── tech/            # Tech module UI (+ pdf/, qr/)
-│   └── test/            # Test module UI (catalog management, publish)
+│   ├── test/            # Test module UI (catalog management, publish)
+│   └── site/            # Site module UI (messages; from S1 on, contents and publish). Public project only
 └── check/               # separate Vite entry for castros-check (no Firebase import allowed)
 ```
 
@@ -87,6 +88,7 @@ src/
 | `features/finance` | `domain/finance`, `domain/shared`, `core/*`, `contracts` | `features/tech`, `domain/tech` |
 | `features/tech` | `domain/tech`, `domain/shared`, `core/*`, `contracts` | `features/finance`, `domain/finance` |
 | `features/test` | `domain/shared`, `core/*`, `contracts` | `features/finance`, `features/tech` |
+| `features/site` | `domain/shared`, `core/*`, `contracts` | `features/finance`, `features/tech` |
 | `domain/**` | `domain/shared`, `contracts` | React, Firebase, `core/*` (pure TypeScript) |
 | `check/**` | `domain/shared`, `contracts`, QR codec | `firebase/*`, `core/auth`, `features/*` |
 

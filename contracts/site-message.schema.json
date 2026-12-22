@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/site-message.schema.json",
+  "title": "Message from the contact page of the public site",
+  "description": "Stored at messages/{messageId} of the public Firebase project (ADR-0016). Created once by an anonymous visitor, readable only by the owner. Not a quote request (lead): it has no device and never becomes a work order by itself. Deleted 90 days after createdAt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "contactBy", "message", "lang", "consent", "status", "createdAt", "schemaVersion"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "contactBy": {
+      "x-type-name": "SiteMessageContactBy",
+      "description": "Which of phoneE164 and email is present. The page has one field and tells them apart.",
+      "enum": ["phone", "email"]
+    },
+    "phoneE164": {
+      "$ref": "common.schema.json#/$defs/phoneE164"
+    },
+    "email": {
+      "$ref": "common.schema.json#/$defs/email"
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "lang": {
+      "x-type-name": "SiteLang",
+      "description": "Language of the page the message was sent from.",
+      "enum": ["pt", "en"]
+    },
+    "consent": {
+      "description": "The visitor accepted the privacy notice.",
+      "const": true
+    },
+    "status": {
+      "x-type-name": "SiteMessageStatus",
+      "enum": ["received", "answered"]
+    },
+    "createdAt": {
+      "$ref": "common.schema.json#/$defs/instant"
+    },
+    "schemaVersion": {
+      "const": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "contactBy": { "const": "phone" } } },
+      "then": { "required": ["phoneE164"] }
+    },
+    {
+      "if": { "properties": { "contactBy": { "const": "email" } } },
+      "then": { "required": ["email"] }
+    }
+  ]
+}

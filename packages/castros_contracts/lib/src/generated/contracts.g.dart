@@ -11,5 +11,6 @@ export 'public_tracking.g.dart';
 export 'qr_payload.g.dart';
 export 'review.g.dart';
 export 'site_content.g.dart';
+export 'site_message.g.dart';
 export 'test_catalog.g.dart';
 export 'wo_document.g.dart';

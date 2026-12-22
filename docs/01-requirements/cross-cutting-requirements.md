@@ -16,7 +16,7 @@
 | E8 — Backups e reposição | US-HUB-12 | RF-HUB-33…37 | R1 (manual); R5 (automático e cifrado) |
 | E9 — Auditoria | US-HUB-13 | RF-HUB-38…39 | R1 |
 | E10 — Dashboards diários ("Hoje") | US-HUB-14 | RF-HUB-41…43 | R1 (base); cresce com cada módulo |
-| E11 — Módulo Site | US-HUB-15…17 | RF-HUB-44…54 | S1 (conteúdos e publicação); S2 (pedidos, avaliações, trabalhos, estatísticas) |
+| E11 — Módulo Site | US-HUB-15…18 | RF-HUB-44…55 | S0 (44 e 55, mensagens de contacto); S1 (conteúdos e publicação); S2 (pedidos, avaliações, trabalhos, estatísticas) |
 
 ---
 
@@ -216,3 +216,11 @@ O site público (`castrosfix.pt`) vive no repositório [`castros-site`](https://
 | **RF-HUB-51** | **Pedidos de orçamento**: lista no módulo e no "Hoje", com resposta por WhatsApp, telefone ou e-mail, estado (recebido, contactado) e conversão em cliente + WO pelas regras da [Tech](https://github.com/castros-labs/castros-tech/blob/main/docs/04-domain/public-site.md). | • Converter duas vezes o mesmo pedido cria uma só WO.<br>• O texto do visitante aparece sempre como texto simples. |
 | **RF-HUB-52** | **Estatísticas**: visitas por dia, página de entrada e origem, a partir de `siteStats`. Sem dados sobre pessoas. | • O gráfico de 30 dias faz ≤ 30 leituras.<br>• Um dia que chegou às 2000 visitas aparece como "2000 ou mais". |
 | **RF-HUB-53** | **Interruptor "Formulários abertos"** (`site/settings.formsOpen`), com efeito imediato, e limpeza ao abrir o módulo: pedidos com mais de 90 dias e contadores de pedidos com mais de 7 dias. | • Desligado, as regras recusam pedidos e avaliações.<br>• Fica desligado em produção até ao Grande teste final. |
+
+### US-HUB-18 — Ler e responder às mensagens do site · `M` · S0
+
+**Como** dono, **quero** ler no Hub o que me escrevem na página Contactos **para** responder sem depender do WhatsApp do visitante.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-HUB-55** | **Mensagens do site** ([ADR-0016](../adr/0016-contact-messages-before-final-test.md)): lista da mais recente para a mais antiga, com resposta por e-mail, WhatsApp ou telefone, estado (por responder, respondida) e apagar com confirmação. Interruptor **"Receber mensagens do site"** (`site/settings.messagesOpen`), com efeito imediato. Ao abrir, apaga as mensagens com mais de 90 dias e os contadores com mais de 7. | • Desligado, ou sem definições, as regras recusam mensagens. Os pedidos de orçamento têm interruptor próprio e não mudam.<br>• O texto do visitante aparece sempre como texto simples, e uma mensagem com dados inválidos só pode ser apagada.<br>• Nenhuma mensagem fica guardada no browser nem entra nos backups.<br>• Não há aviso automático: o site indica o WhatsApp para casos urgentes. |

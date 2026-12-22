@@ -2,7 +2,7 @@ import { defaultParseSearch, Link, useRouterState } from '@tanstack/react-router
 import { cn } from '../components/cn.ts';
 import { lastRouteOf, moduleOf, MODULES } from './modules.ts';
 
-/** Finance / Tech / Test, each with its accent colour. Switching keeps the module's last route (RF-HUB-06). */
+/** Finance / Tech / Test / Site, each with its accent colour. Switching keeps the module's last route (RF-HUB-06). */
 export function ModuleSwitcher({ className }: { className?: string }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const current = moduleOf(pathname)?.id;

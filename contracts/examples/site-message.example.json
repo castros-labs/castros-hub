@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Cliente A",
+    "contactBy": "phone",
+    "phoneE164": "+351910000001",
+    "message": "Boa tarde. Reparam colunas portáteis?",
+    "lang": "pt",
+    "consent": true,
+    "status": "received",
+    "createdAt": "2026-12-01T10:00:00Z",
+    "schemaVersion": 1
+  },
+  {
+    "name": "Cliente C",
+    "contactBy": "email",
+    "email": "cliente.c@example.com",
+    "message": "Hello. Do you repair cameras?",
+    "lang": "en",
+    "consent": true,
+    "status": "answered",
+    "createdAt": "2026-12-02T18:30:00Z",
+    "schemaVersion": 1
+  }
+]

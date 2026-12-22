@@ -38,7 +38,7 @@ Talk to the owner in **European Portuguese (PT-PT)**. Code, comments, commit mes
 - **0 €/month**: Firebase Spark only. No Cloud Functions, no Cloud Storage, no paid APIs or plans.
 - **No Admin SDK key** anywhere. CI uses the rules-restricted bot user and a Hosting-only service account ([ADR-0006](docs/adr/0006-least-privilege-automation.md)). Actions pinned by SHA; no `pull_request_target`.
 - **Secrets** only in the git-ignored `.env` (names in `.env.example`) or in GitHub Secrets. Never read, print or commit them.
-- **No real data** in any environment until the final test passes. Examples, fixtures and seeds are **anonymised**: no real people, shops or brands ("Loja A", "Correio registado").
+- **No real data** in any environment until the final test passes. One exception: messages from the contact page of the site ([ADR-0016](docs/adr/0016-contact-messages-before-final-test.md)). Examples, fixtures and seeds are **anonymised**: no real people, shops or brands ("Loja A", "Correio registado").
 - **Finance and Tech never share collections.** The only link is `bridge/` with idempotent IDs ([ADR-0003](docs/adr/0003-single-project-logical-isolation.md)).
 - Client-facing documents (PDFs, exports, `/check`) never show **costs, margins or device unlock codes**. The unlock code is hidden until "Mostrar" and cannot be copied ([ADR-0010](docs/adr/0010-device-unlock-code-hobby-scope.md)).
 - **Design**: minimalist, simple and intuitive, following [`brand/README.md`](brand/README.md) (logo, black `#050505` and white, Inter, WCAG AA).

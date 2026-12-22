@@ -8,6 +8,9 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_MESSAGING_SENDER_ID?: string;
   readonly VITE_GOOGLE_OAUTH_CLIENT_ID?: string;
   readonly VITE_VAPID_PUBLIC_KEY?: string;
+  readonly VITE_PUBLIC_FIREBASE_API_KEY?: string;
+  readonly VITE_PUBLIC_FIREBASE_PROJECT_ID?: string;
+  readonly VITE_PUBLIC_FIREBASE_APP_ID?: string;
   readonly VITE_USE_EMULATORS?: string;
 }
 
