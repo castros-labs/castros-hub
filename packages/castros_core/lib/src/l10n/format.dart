@@ -17,6 +17,9 @@ abstract final class PtFormat {
 
   static String money(Money amount) => cents(amount.cents);
 
+  /// Text of an amount inside an input: `1234,56`, without grouping or symbol.
+  static String euroInput(Money amount) => amount.toString().replaceAll('.', ',');
+
   /// `2026-02-01` → `01/02/2026`.
   static String date(LisbonDate date) =>
       '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';

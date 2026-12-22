@@ -35,5 +35,8 @@ abstract final class CoreStrings {
       'Configure um bloqueio de ecrã (PIN, padrão ou impressão digital) no telemóvel para usar esta app.';
   static const unlockLockedOut = 'Demasiadas tentativas. Aguarde e tente novamente.';
   static const unlockFailed = 'Não foi possível confirmar a identidade.';
+  static const amountRequired = 'Indique o valor.';
+  static const amountInvalid = 'Valor inválido. Exemplo: 1234,56';
+  static const amountNegative = 'O valor não pode ser negativo.';
   static String comingSoon(String release) => 'Em construção. Este módulo chega no $release.';
 }
