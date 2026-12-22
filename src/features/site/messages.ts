@@ -85,8 +85,8 @@ export async function cleanUp(now = Date.now()): Promise<void> {
 /** Where to answer. The address is encoded: a visitor could write "a@b.pt?bcc=…". */
 export function answerLinks(message: SiteMessage): { label: string; href: string }[] {
   if (message.email) {
-    const address = encodeURIComponent(message.email).replace('%40', '@');
-    const subject = message.lang === 'en' ? 'Your message to castro’s' : 'A sua mensagem à castro’s';
+    const address = message.email.split('@').map(encodeURIComponent).join('@');
+    const subject = message.lang === 'en' ? 'Your message to castro’s' : 'A sua mensagem ao castro’s';
     return [{ label: 'E-mail', href: `mailto:${address}?subject=${encodeURIComponent(subject)}` }];
   }
   if (!message.phoneE164) return [];
