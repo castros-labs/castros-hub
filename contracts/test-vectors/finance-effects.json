@@ -1,5 +1,5 @@
 {
-  "description": "Effects matrix of castros-finance (docs/04-domain/transactions-and-third-parties.md): what one transaction adds to each document. Every value is an increment() in cents; reversing (edit, delete) is the same with the sign changed. Documents and fields that do not change are left out: a zero is never listed. Category kinds and groups come from seed/finance-categories.json. entities: +1 in the category of the transaction, for income and expenses with an entity and a category that is not neutral. Not covered: the allocation of card payments to statements.",
+  "description": "Effects matrix of castros-finance (docs/04-domain/transactions-and-third-parties.md): what one transaction adds to each document. Every value is an increment() in cents; reversing (edit, delete) is the same with the sign changed. Documents and fields that do not change are left out: a zero is never listed. Category kinds and groups come from seed/finance-categories.json. entities: +1 in the category of the transaction, for income and expenses with an entity and a category that is not neutral. statements: what is added to totalCents; statementPayments: what is added to paidCents (how a payment is allocated: finance-card-statements.json).",
   "cases": [
     {
       "note": "despesa simples",
@@ -572,7 +572,7 @@
       }
     },
     {
-      "note": "pagamento do cartão: a distribuição pelos extratos é outra regra",
+      "note": "pagamento do cartão, sem distribuição guardada",
       "transaction": {
         "type": "transfer",
         "status": "confirmed",
@@ -596,6 +596,42 @@
             "neutralCents": 20000,
             "txCount": 1
           }
+        }
+      }
+    },
+    {
+      "note": "pagamento do cartão distribuído por dois extratos",
+      "transaction": {
+        "type": "transfer",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "cardPayment",
+        "categorySource": "manual",
+        "amountCents": 20000,
+        "accountId": "multibanco",
+        "toAccountId": "cartaoB",
+        "statementPayments": {
+          "cartaoB_2026-02": 15000,
+          "cartaoB_2026-03": 5000
+        },
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": -20000,
+          "cartaoB": 20000
+        },
+        "summaries": {
+          "2026-03": {
+            "neutralCents": 20000,
+            "txCount": 1
+          }
+        },
+        "statementPayments": {
+          "cartaoB_2026-02": 15000,
+          "cartaoB_2026-03": 5000
         }
       }
     },

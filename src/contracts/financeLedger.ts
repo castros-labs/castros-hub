@@ -89,6 +89,8 @@ export const FinanceTransactionSchema = z.strictObject({
   direction: FinanceDirectionSchema.optional(),
   /** {accountId}_{closingMonth} of a credit card transaction. */
   statementId: z.string().regex(new RegExp("^.{1,128}_[0-9]{4}-(0[1-9]|1[0-2])$", "u")).optional(),
+  /** Statement id → cents: how a payment to a credit card (transfer) was allocated. Adds up to amountCents; an edit or a delete reverses exactly this. */
+  statementPayments: z.record(z.string(), PositiveCentsSchema).optional(),
   roundUp: FinanceTransactionRoundUpSchema.optional(),
   thirdParty: FinanceThirdPartyShareSchema.optional(),
   recurringId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),

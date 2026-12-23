@@ -18,6 +18,8 @@ export const FinanceCreditCardSchema = z.strictObject({
   paymentDay: z.int().min(1).max(31),
   /** Account that pays the statement. */
   paymentAccountId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
+  /** Statement that holds the opening debt. Absent = there is none. */
+  openingStatementId: z.string().regex(new RegExp("^.{1,128}_[0-9]{4}-(0[1-9]|1[0-2])$", "u")).optional(),
 });
 export type FinanceCreditCard = z.infer<typeof FinanceCreditCardSchema>;
 
@@ -131,6 +133,7 @@ export const FinanceAlertsSchema = z.strictObject({
   warrantyDays: z.int().min(1).max(365).optional(),
   vehicleOffsetsDays: z.array(z.int().min(0).max(365)).max(5).refine(uniqueItems, "Items must be unique").optional(),
   vehicleCountdownDays: z.int().min(1).max(365).optional(),
+  /** Not used: the reminder follows the payment day of each card. */
   cardReminderDay: z.int().min(1).max(28).optional(),
   pprReminderDay: z.int().min(1).max(28).optional(),
 });

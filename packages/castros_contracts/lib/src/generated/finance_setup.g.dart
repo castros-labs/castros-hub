@@ -6,8 +6,9 @@ import '../runtime/json.dart';
 import '../time/lisbon_date.dart';
 import 'defs.g.dart';
 
-final _re0 = RegExp(r'^#[0-9A-F]{6}$', unicode: true);
-final _re1 = RegExp(r'^[a-zA-Z]{2,24}$', unicode: true);
+final _re0 = RegExp(r'^.{1,128}_[0-9]{4}-(0[1-9]|1[0-2])$', unicode: true);
+final _re1 = RegExp(r'^#[0-9A-F]{6}$', unicode: true);
+final _re2 = RegExp(r'^[a-zA-Z]{2,24}$', unicode: true);
 
 /// Decides the net worth bucket (RF-FIN-02).
 enum FinanceAccountType {
@@ -42,13 +43,14 @@ final class FinanceCreditCard {
     required this.closingDay,
     required this.paymentDay,
     this.paymentAccountId,
+    this.openingStatementId,
   });
 
   factory FinanceCreditCard.fromJson(Object? json, [String path = r'$']) {
     final m = J.object(
       json,
       path,
-      allowed: const {'limitCents', 'closingDay', 'paymentDay', 'paymentAccountId'},
+      allowed: const {'limitCents', 'closingDay', 'paymentDay', 'paymentAccountId', 'openingStatementId'},
       required: const ['limitCents', 'closingDay', 'paymentDay'],
     );
     return FinanceCreditCard(
@@ -57,6 +59,9 @@ final class FinanceCreditCard {
       paymentDay: J.integer(m['paymentDay'], '$path/paymentDay', minimum: 1, maximum: 31),
       paymentAccountId: m.containsKey('paymentAccountId')
           ? J.string(m['paymentAccountId'], '$path/paymentAccountId', minLength: 1, maxLength: 128)
+          : null,
+      openingStatementId: m.containsKey('openingStatementId')
+          ? J.string(m['openingStatementId'], '$path/openingStatementId', pattern: _re0)
           : null,
     );
   }
@@ -72,16 +77,23 @@ final class FinanceCreditCard {
   /// Account that pays the statement.
   final String? paymentAccountId;
 
+  /// Statement that holds the opening debt. Absent = there is none.
+  final String? openingStatementId;
+
   FinanceCreditCard copyWith({
     Money? limitCents,
     int? closingDay,
     int? paymentDay,
     Object? paymentAccountId = J.unset,
+    Object? openingStatementId = J.unset,
   }) => FinanceCreditCard(
     limitCents: limitCents ?? this.limitCents,
     closingDay: closingDay ?? this.closingDay,
     paymentDay: paymentDay ?? this.paymentDay,
     paymentAccountId: identical(paymentAccountId, J.unset) ? this.paymentAccountId : paymentAccountId as String?,
+    openingStatementId: identical(openingStatementId, J.unset)
+        ? this.openingStatementId
+        : openingStatementId as String?,
   );
 
   @override
@@ -91,20 +103,22 @@ final class FinanceCreditCard {
           limitCents == other.limitCents &&
           closingDay == other.closingDay &&
           paymentDay == other.paymentDay &&
-          paymentAccountId == other.paymentAccountId;
+          paymentAccountId == other.paymentAccountId &&
+          openingStatementId == other.openingStatementId;
 
   @override
-  int get hashCode => Object.hashAll([limitCents, closingDay, paymentDay, paymentAccountId]);
+  int get hashCode => Object.hashAll([limitCents, closingDay, paymentDay, paymentAccountId, openingStatementId]);
 
   @override
   String toString() =>
-      'FinanceCreditCard(limitCents: $limitCents, closingDay: $closingDay, paymentDay: $paymentDay, paymentAccountId: $paymentAccountId)';
+      'FinanceCreditCard(limitCents: $limitCents, closingDay: $closingDay, paymentDay: $paymentDay, paymentAccountId: $paymentAccountId, openingStatementId: $openingStatementId)';
 
   Map<String, Object?> toJson() => {
     'limitCents': limitCents.cents,
     'closingDay': closingDay,
     'paymentDay': paymentDay,
     'paymentAccountId': ?paymentAccountId,
+    'openingStatementId': ?openingStatementId,
   };
 }
 
@@ -174,7 +188,7 @@ final class FinanceAccount {
           : null,
       includeInNetWorth: J.boolean(m['includeInNetWorth'], '$path/includeInNetWorth'),
       creditCard: m.containsKey('creditCard') ? FinanceCreditCard.fromJson(m['creditCard'], '$path/creditCard') : null,
-      color: m.containsKey('color') ? J.string(m['color'], '$path/color', pattern: _re0) : null,
+      color: m.containsKey('color') ? J.string(m['color'], '$path/color', pattern: _re1) : null,
       order: J.integer(m['order'], '$path/order', minimum: 0),
       archived: J.boolean(m['archived'], '$path/archived'),
       schemaVersion: J.integer(m['schemaVersion'], '$path/schemaVersion', minimum: 1),
@@ -556,7 +570,7 @@ final class FinanceCategory {
       group: FinanceCategoryGroup.fromJson(m['group'], '$path/group'),
       kind: FinanceCategoryKind.fromJson(m['kind'], '$path/kind'),
       system: J.boolean(m['system'], '$path/system'),
-      icon: J.string(m['icon'], '$path/icon', pattern: _re1),
+      icon: J.string(m['icon'], '$path/icon', pattern: _re2),
       order: J.integer(m['order'], '$path/order', minimum: 0),
       archived: J.boolean(m['archived'], '$path/archived'),
       schemaVersion: J.integer(m['schemaVersion'], '$path/schemaVersion', minimum: 1),
@@ -852,6 +866,7 @@ final class FinanceAlerts {
 
   final int? vehicleCountdownDays;
 
+  /// Not used: the reminder follows the payment day of each card.
   final int? cardReminderDay;
 
   final int? pprReminderDay;

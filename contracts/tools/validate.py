@@ -17,17 +17,21 @@ Checks beyond JSON Schema:
     by the categorisation vectors; the starter rules have normalised keywords and
     a category that suits their type.
   * Ledger effects: every transaction fits its schema, uses a seeded category, the
-    summary explains what left or entered the accounts, and the entity counts +1.
+    summary explains what left or entered the accounts, and the entity counts +1;
+    a card payment is allocated in full, to statements of the card that receives it.
+  * Card statements: dues, credit, status and allocation follow the rules.
   * Site content: checksum matches; public tracking ids are the SHA-256 of their input.
   * WO document: subtotal/total/labour arithmetic is consistent.
 """
 import binascii
+import calendar
 import hashlib
 import json
 import re
 import sys
 import unicodedata
 import zlib
+from datetime import date
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
@@ -241,6 +245,11 @@ for case in load("test-vectors/finance-effects.json")["cases"]:
     counts = "entityId" in tx and tx["status"] == "confirmed" and kind != "neutral"
     if expected.get("entities") != ({tx["entityId"]: {tx["categoryId"]: 1}} if counts else None):
         errors.append(f"{label}: wrong entity statistics")
+    payments = tx.get("statementPayments")
+    if expected.get("statementPayments") != payments:
+        errors.append(f"{label}: wrong statement payments")
+    if payments and (sum(payments.values()) != tx["amountCents"] or any(k.rsplit("_", 1)[0] != tx["toAccountId"] for k in payments)):
+        errors.append(f"{label}: the allocation does not match the payment")
     for month, summary in expected.get("summaries", {}).items():
         if month != tx["accountingMonth"]:
             errors.append(f"{label}: summary {month} is not the accounting month")
@@ -249,6 +258,47 @@ for case in load("test-vectors/finance-effects.json")["cases"]:
             total = sum(summary.get(k, 0) for k in ("incomeCents", "expenseCents", "activityInCents", "activityOutCents", "neutralCents", "roundUpCents"))
             if abs(expected["accounts"][tx["accountId"]]) != total:
                 errors.append(f"{label}: the summary adds up to {total}, the account moves {expected['accounts'][tx['accountId']]}")
+
+# ---------------------------------------------------------------- card statements
+def card_dues(statements: list[dict]) -> tuple[list[int], int]:
+    dues, credit, excess = [], 0, 0
+    for s in statements:
+        left = s["totalCents"] - s["paidCents"]
+        from_payments = min(max(s["paidCents"], 0), max(-left, 0))
+        excess += from_payments
+        credit += max(-left, 0) - from_payments
+        used = min(max(left, 0), credit)
+        credit -= used
+        dues.append(max(left, 0) - used)
+    for i, due in enumerate(dues):
+        used = min(due, excess)
+        dues[i] -= used
+        excess -= used
+    return dues, credit + excess
+
+
+card_vectors = load("test-vectors/finance-card-statements.json")
+for case in card_vectors["balances"]:
+    label = f"finance-card-statements: {case['note']}"
+    dues, credit = card_dues(case["statements"])
+    if [e["dueCents"] for e in case["expected"]] != dues or case["expectedCreditCents"] != credit:
+        errors.append(f"{label}: expected {dues}, credit {credit}")
+    for s, e in zip(case["statements"], case["expected"]):
+        year, month = map(int, s["closingMonth"].split("-"))
+        end = date(year, month, min(case["creditCard"]["closingDay"], calendar.monthrange(year, month)[1]))
+        status = "open" if date.fromisoformat(case["today"]) <= end else "closed" if e["dueCents"] else "paid"
+        if e["status"] != status:
+            errors.append(f"{label}: {s['closingMonth']} must be {status}")
+for case in card_vectors["allocation"]:
+    left, expected = case["amountCents"], {}
+    for s, due in zip(case["statements"], card_dues(case["statements"])[0]):
+        if pay := min(left, due):
+            expected[s["closingMonth"]] = pay
+            left -= pay
+    if left:
+        expected[case["openMonth"]] = expected.get(case["openMonth"], 0) + left
+    if case["expected"] != expected:
+        errors.append(f"finance-card-statements: {case['note']}: expected {expected}")
 
 if errors:
     print("FAILED")

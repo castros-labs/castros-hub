@@ -395,6 +395,7 @@ final class FinanceTransaction {
     this.toAccountId,
     this.direction,
     this.statementId,
+    this.statementPayments,
     this.roundUp,
     this.thirdParty,
     this.recurringId,
@@ -428,6 +429,7 @@ final class FinanceTransaction {
         'toAccountId',
         'direction',
         'statementId',
+        'statementPayments',
         'roundUp',
         'thirdParty',
         'recurringId',
@@ -488,6 +490,9 @@ final class FinanceTransaction {
           : null,
       direction: m.containsKey('direction') ? FinanceDirection.fromJson(m['direction'], '$path/direction') : null,
       statementId: m.containsKey('statementId') ? J.string(m['statementId'], '$path/statementId', pattern: _re2) : null,
+      statementPayments: m.containsKey('statementPayments')
+          ? J.map(m['statementPayments'], '$path/statementPayments', (e1, p1) => Defs.positiveCents(e1, p1))
+          : null,
       roundUp: m.containsKey('roundUp') ? FinanceTransactionRoundUp.fromJson(m['roundUp'], '$path/roundUp') : null,
       thirdParty: m.containsKey('thirdParty')
           ? FinanceThirdPartyShare.fromJson(m['thirdParty'], '$path/thirdParty')
@@ -550,6 +555,9 @@ final class FinanceTransaction {
   /// {accountId}_{closingMonth} of a credit card transaction.
   final String? statementId;
 
+  /// Statement id → cents: how a payment to a credit card (transfer) was allocated. Adds up to amountCents; an edit or a delete reverses exactly this.
+  final Map<String, Money>? statementPayments;
+
   final FinanceTransactionRoundUp? roundUp;
 
   final FinanceThirdPartyShare? thirdParty;
@@ -592,6 +600,7 @@ final class FinanceTransaction {
     Object? toAccountId = J.unset,
     Object? direction = J.unset,
     Object? statementId = J.unset,
+    Object? statementPayments = J.unset,
     Object? roundUp = J.unset,
     Object? thirdParty = J.unset,
     Object? recurringId = J.unset,
@@ -619,6 +628,9 @@ final class FinanceTransaction {
     toAccountId: identical(toAccountId, J.unset) ? this.toAccountId : toAccountId as String?,
     direction: identical(direction, J.unset) ? this.direction : direction as FinanceDirection?,
     statementId: identical(statementId, J.unset) ? this.statementId : statementId as String?,
+    statementPayments: identical(statementPayments, J.unset)
+        ? this.statementPayments
+        : statementPayments as Map<String, Money>?,
     roundUp: identical(roundUp, J.unset) ? this.roundUp : roundUp as FinanceTransactionRoundUp?,
     thirdParty: identical(thirdParty, J.unset) ? this.thirdParty : thirdParty as FinanceThirdPartyShare?,
     recurringId: identical(recurringId, J.unset) ? this.recurringId : recurringId as String?,
@@ -651,6 +663,7 @@ final class FinanceTransaction {
           toAccountId == other.toAccountId &&
           direction == other.direction &&
           statementId == other.statementId &&
+          J.eq(statementPayments, other.statementPayments) &&
           roundUp == other.roundUp &&
           thirdParty == other.thirdParty &&
           recurringId == other.recurringId &&
@@ -680,6 +693,7 @@ final class FinanceTransaction {
     toAccountId,
     direction,
     statementId,
+    J.hash(statementPayments),
     roundUp,
     thirdParty,
     recurringId,
@@ -695,7 +709,7 @@ final class FinanceTransaction {
 
   @override
   String toString() =>
-      'FinanceTransaction(type: $type, status: $status, transactionDate: $transactionDate, accountingMonth: $accountingMonth, description: $description, entityId: $entityId, entityName: $entityName, categoryId: $categoryId, categorySource: $categorySource, amountCents: $amountCents, accountId: $accountId, paymentMethodId: $paymentMethodId, toAccountId: $toAccountId, direction: $direction, statementId: $statementId, roundUp: $roundUp, thirdParty: $thirdParty, recurringId: $recurringId, bridgeEventId: $bridgeEventId, warrantyId: $warrantyId, receipt: $receipt, receiptPending: $receiptPending, tradeId: $tradeId, notes: $notes, deletedAt: $deletedAt, schemaVersion: $schemaVersion)';
+      'FinanceTransaction(type: $type, status: $status, transactionDate: $transactionDate, accountingMonth: $accountingMonth, description: $description, entityId: $entityId, entityName: $entityName, categoryId: $categoryId, categorySource: $categorySource, amountCents: $amountCents, accountId: $accountId, paymentMethodId: $paymentMethodId, toAccountId: $toAccountId, direction: $direction, statementId: $statementId, statementPayments: $statementPayments, roundUp: $roundUp, thirdParty: $thirdParty, recurringId: $recurringId, bridgeEventId: $bridgeEventId, warrantyId: $warrantyId, receipt: $receipt, receiptPending: $receiptPending, tradeId: $tradeId, notes: $notes, deletedAt: $deletedAt, schemaVersion: $schemaVersion)';
 
   Map<String, Object?> toJson() => {
     'type': type.wire,
@@ -713,6 +727,8 @@ final class FinanceTransaction {
     'toAccountId': ?toAccountId,
     if (direction case final x0?) 'direction': x0.wire,
     'statementId': ?statementId,
+    if (statementPayments case final x0?)
+      'statementPayments': {for (final MapEntry(:key, value: x1) in x0.entries) key: x1.cents},
     if (roundUp case final x0?) 'roundUp': x0.toJson(),
     if (thirdParty case final x0?) 'thirdParty': x0.toJson(),
     'recurringId': ?recurringId,
