@@ -113,6 +113,8 @@ gcloud iam service-accounts add-iam-policy-binding "$SA" --project "$P" --role r
 
 Check: `gcloud iam service-accounts keys list --iam-account "$SA" --managed-by user` lists nothing. To cut access at once, disable the provider or the service account.
 
+A new provider takes a few minutes to work. Until then the deploy fails with *The target service indicated by the "audience" parameters is invalid*: run it again.
+
 **For the public site**, the same block runs against the public project, with the repository `castros-site` instead of `castros-hub`: `P=castros-labs-public; E=production` (and `P=castros-labs-public-dev; E=dev` from S1), `REPO_ID=1507228061`, and `castros-site` as the provider name in `create-oidc`. The account of one project has no access to the other.
 
 ## RB-12 — Set up a public project
@@ -124,7 +126,7 @@ Once for `castros-labs-public`, with the contact messages ([ADR-0016](../adr/001
 3. Register the web app (Hub), put its three values in the variables `VITE_PUBLIC_FIREBASE_*` of the GitHub environment and deploy the Hub. In S2, register the Android app (Tech). Do **not** add the SHA-1 of Tech here: a package + SHA-1 pair can exist in one Google project only, and it belongs to the private one.
 4. Sign in once from the Hub, so that the account exists, then grant the claim (RB-01) with `--project castros-labs-public`. `castros-labs-public-dev` is added to the script in S1. Then press "Ligar ao site" again.
 5. Turn off self-service sign-up.
-6. Restrict the API keys: the Hub addresses for the web key (the site uses none), the Tech packages for the Android key.
+6. Restrict the API keys: the Hub address for the web key ([list](environments.md#addresses-of-the-web-keys); the site uses none), the Tech packages for the Android key.
 7. Check: the Hub's Site module opens, and another Google account is refused.
 8. Turn on "Receber mensagens do site", send a fictitious message from the contact page, read it in the Hub and delete it. **Only then** publish the site with the form.
 
