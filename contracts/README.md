@@ -9,7 +9,7 @@ JSON Schema (draft 2020-12) is the **single source of truth** for every data str
 | [`test-catalog.schema.json`](test-catalog.schema.json) | Hub → Firestore → Hosting → Test | Hub (publish) | Exporter job, Castro's Test, `/check`, Castro's Tech (checklists, index resolution) |
 | [`bridge-event.schema.json`](bridge-event.schema.json) | Tech → Finance | Castro's Tech | castros-finance, Hub Finance module |
 | [`finance-setup.schema.json`](finance-setup.schema.json) | castros-finance ↔ Hub Finance module (through Firestore) | Both | Both. Settings, accounts, payment methods, categories, portfolios. `createdAt` and `updatedAt` are left out: the repositories write them |
-| [`finance-ledger.schema.json`](finance-ledger.schema.json) | castros-finance ↔ Hub Finance module (through Firestore) | Both, only through their Ledger Writer | Both. Transactions, monthly summaries, credit card statements |
+| [`finance-ledger.schema.json`](finance-ledger.schema.json) | castros-finance ↔ Hub Finance module (through Firestore) | Both, only through their Ledger Writer | Both. Transactions, monthly summaries, credit card statements, entities, categorisation rules |
 | [`wo-document.schema.json`](wo-document.schema.json) | Tech domain → two PDF renderers | Castro's Tech, Hub Tech module | Flutter `pdf`, `@react-pdf/renderer`. **Client-facing only**: client prices and gift lines, no costs or margins |
 | [`site-content.schema.json`](site-content.schema.json) | Hub → public Firestore → site build | Hub Site module (publish) | castros-site (build) |
 | [`lead.schema.json`](lead.schema.json) | Site visitor → Tech/Hub | castros-site (quote form) | Castro's Tech, Hub. **Untrusted input** |
@@ -44,6 +44,7 @@ JSON Schema (draft 2020-12) is the **single source of truth** for every data str
 | File | Content |
 |---|---|
 | [`seed/finance-categories.json`](seed/finance-categories.json) | The 23 categories of the setup wizard (RF-FIN-07). The keys are the document IDs used by the finance vectors |
+| [`seed/finance-category-rules.json`](seed/finance-category-rules.json) | The 13 optional starter rules (RF-FIN-21): generic keywords, already normalised |
 
 Run the checks locally:
 

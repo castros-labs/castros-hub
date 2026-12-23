@@ -1,5 +1,5 @@
 {
-  "description": "Effects matrix of castros-finance (docs/04-domain/transactions-and-third-parties.md): what one transaction adds to each document. Every value is an increment() in cents; reversing (edit, delete) is the same with the sign changed. Documents and fields that do not change are left out: a zero is never listed. Category kinds and groups come from seed/finance-categories.json. Not covered: entity statistics and the allocation of card payments to statements.",
+  "description": "Effects matrix of castros-finance (docs/04-domain/transactions-and-third-parties.md): what one transaction adds to each document. Every value is an increment() in cents; reversing (edit, delete) is the same with the sign changed. Documents and fields that do not change are left out: a zero is never listed. Category kinds and groups come from seed/finance-categories.json. entities: +1 in the category of the transaction, for income and expenses with an entity and a category that is not neutral. Not covered: the allocation of card payments to statements.",
   "cases": [
     {
       "note": "despesa simples",
@@ -786,6 +786,204 @@
         "amountCents": 4374,
         "accountId": "multibanco",
         "schemaVersion": 1
+      },
+      "expected": {}
+    },
+    {
+      "note": "despesa com comerciante: +1 na categoria",
+      "transaction": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "supermarket",
+        "categorySource": "manual",
+        "amountCents": 4374,
+        "accountId": "multibanco",
+        "schemaVersion": 1,
+        "entityId": "hiperA",
+        "entityName": "Loja A"
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": -4374
+        },
+        "summaries": {
+          "2026-03": {
+            "expenseCents": 4374,
+            "byCategory": {
+              "supermarket": 4374
+            },
+            "byGroup": {
+              "essentials": 4374
+            },
+            "txCount": 1
+          }
+        },
+        "entities": {
+          "hiperA": {
+            "supermarket": 1
+          }
+        }
+      }
+    },
+    {
+      "note": "comerciante sem categoria: sem estatística",
+      "transaction": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categorySource": "uncategorized",
+        "amountCents": 4374,
+        "accountId": "multibanco",
+        "schemaVersion": 1,
+        "entityId": "hiperA",
+        "entityName": "Loja A"
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": -4374
+        },
+        "summaries": {
+          "2026-03": {
+            "expenseCents": 4374,
+            "txCount": 1
+          }
+        }
+      }
+    },
+    {
+      "note": "atividade também conta para o comerciante",
+      "transaction": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "secondHand",
+        "categorySource": "manual",
+        "amountCents": 1500,
+        "accountId": "multibanco",
+        "schemaVersion": 1,
+        "entityId": "marketplaceA",
+        "entityName": "Loja A"
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": -1500
+        },
+        "summaries": {
+          "2026-03": {
+            "activityOutCents": 1500,
+            "txCount": 1
+          }
+        },
+        "entities": {
+          "marketplaceA": {
+            "secondHand": 1
+          }
+        }
+      }
+    },
+    {
+      "note": "receita com comerciante",
+      "transaction": {
+        "type": "income",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "refunds",
+        "categorySource": "manual",
+        "amountCents": 3000,
+        "accountId": "multibanco",
+        "thirdParty": {
+          "thirdPartyId": "familiarA",
+          "sharePct": 50,
+          "shareCents": 1500
+        },
+        "schemaVersion": 1,
+        "entityId": "lojaOnlineA",
+        "entityName": "Loja A"
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": 3000
+        },
+        "summaries": {
+          "2026-03": {
+            "incomeCents": 1500,
+            "byCategory": {
+              "refunds": 1500
+            },
+            "byGroup": {
+              "income": 1500
+            },
+            "neutralCents": 1500,
+            "txCount": 1
+          }
+        },
+        "thirdParties": {
+          "familiarA": -1500
+        },
+        "entities": {
+          "lojaOnlineA": {
+            "refunds": 1
+          }
+        }
+      }
+    },
+    {
+      "note": "categoria neutra: sem estatística",
+      "transaction": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "castrosTech",
+        "categorySource": "manual",
+        "amountCents": 7000,
+        "accountId": "cartaoB",
+        "statementId": "cartaoB_2026-03",
+        "bridgeEventId": "evt1",
+        "schemaVersion": 1,
+        "entityId": "hiperA",
+        "entityName": "Loja A"
+      },
+      "expected": {
+        "accounts": {
+          "cartaoB": -7000
+        },
+        "summaries": {
+          "2026-03": {
+            "neutralCents": 7000,
+            "txCount": 1
+          }
+        },
+        "statements": {
+          "cartaoB_2026-03": 7000
+        }
+      }
+    },
+    {
+      "note": "pendente com comerciante: sem efeitos",
+      "transaction": {
+        "type": "expense",
+        "status": "pending",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "supermarket",
+        "categorySource": "manual",
+        "amountCents": 4374,
+        "accountId": "multibanco",
+        "schemaVersion": 1,
+        "entityId": "hiperA",
+        "entityName": "Loja A"
       },
       "expected": {}
     }

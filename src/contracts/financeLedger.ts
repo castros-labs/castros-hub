@@ -160,3 +160,69 @@ export const FinanceCardStatementSchema = z.strictObject({
   schemaVersion: z.int().min(1),
 });
 export type FinanceCardStatement = z.infer<typeof FinanceCardStatementSchema>;
+
+/** finance/main/entities/{entityId}: a merchant, employer or broker, one per company (RF-FIN-11). */
+export const FinanceEntitySchema = z.strictObject({
+  /** As the owner wants to see it. */
+  name: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 120, "Must have at most 120 characters"),
+  /** normalizeText(name): finds the entity again, whatever the case and the accents. */
+  normalizedName: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 120, "Must have at most 120 characters"),
+  /** Category id → transactions of this entity in it (RF-FIN-25). increment() only. */
+  categoryStats: z.record(z.string(), z.int()).optional(),
+  lastUsedAt: InstantSchema.optional(),
+  defaultPaymentMethodId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
+  /** Name printed on the first receipt. */
+  legalName: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 200, "Must have at most 200 characters").optional(),
+  /** Issuer NIFs. A NIF belongs to one entity only. */
+  nifs: z.array(z.string().regex(new RegExp("^[0-9]{9}$", "u"))).optional(),
+  notes: z.string().refine((s) => cpLen(s) <= 1000, "Must have at most 1000 characters").optional(),
+  /** Merge in progress: the entity that stays (RF-FIN-87). */
+  mergingInto: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
+  /** Merged into another entity. null or absent = active. */
+  deletedAt: z.iso.datetime({ offset: true }).nullable().optional(),
+  /** Document version, starts at 1. */
+  schemaVersion: z.int().min(1),
+});
+export type FinanceEntity = z.infer<typeof FinanceEntitySchema>;
+
+/** Levels 1a, 1b and 2 of the categorisation (RF-FIN-21). */
+export const FinanceRuleKindSchema = z.enum(["entityKeyword", "globalKeyword", "entityType"]);
+export type FinanceRuleKind = z.infer<typeof FinanceRuleKindSchema>;
+
+/** learned: created from a correction (RF-FIN-24). */
+export const FinanceRuleSourceSchema = z.enum(["manual", "learned"]);
+export type FinanceRuleSource = z.infer<typeof FinanceRuleSourceSchema>;
+
+/** finance/main/categoryRules/{ruleId} */
+export const FinanceCategoryRuleSchema = z.strictObject({
+  kind: FinanceRuleKindSchema,
+  /** entityKeyword and entityType. */
+  entityId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
+  /** entityKeyword and globalKeyword. Stored as normalizeText(keyword); a prefix that starts a word. */
+  keyword: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 60, "Must have at most 60 characters").optional(),
+  /** Required for entityType; an optional filter for the keywords. */
+  transactionType: FinanceTransactionTypeSchema.optional(),
+  categoryId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters"),
+  /** Lower first, within the same level. */
+  priority: z.int().min(0),
+  enabled: z.boolean(),
+  source: FinanceRuleSourceSchema,
+  /** Times it was applied. A statistic: editing or deleting a transaction does not lower it. */
+  hits: z.int().min(0).optional(),
+  lastHitAt: InstantSchema.optional(),
+  /** Document version, starts at 1. */
+  schemaVersion: z.int().min(1),
+}).superRefine((v, ctx) => {
+  if (v.kind === "entityKeyword") {
+    if (v.entityId === undefined) ctx.addIssue({ code: "custom", path: ["entityId"], message: "Required when kind is \"entityKeyword\"" });
+    if (v.keyword === undefined) ctx.addIssue({ code: "custom", path: ["keyword"], message: "Required when kind is \"entityKeyword\"" });
+  }
+  if (v.kind === "globalKeyword") {
+    if (v.keyword === undefined) ctx.addIssue({ code: "custom", path: ["keyword"], message: "Required when kind is \"globalKeyword\"" });
+  }
+  if (v.kind === "entityType") {
+    if (v.entityId === undefined) ctx.addIssue({ code: "custom", path: ["entityId"], message: "Required when kind is \"entityType\"" });
+    if (v.transactionType === undefined) ctx.addIssue({ code: "custom", path: ["transactionType"], message: "Required when kind is \"entityType\"" });
+  }
+});
+export type FinanceCategoryRule = z.infer<typeof FinanceCategoryRuleSchema>;

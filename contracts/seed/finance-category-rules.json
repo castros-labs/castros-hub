@@ -1,0 +1,131 @@
+{
+  "description": "The 13 optional starter rules (RF-FIN-21, castros-finance docs/07-seed-data.md). Generic keywords only: rules of a merchant are created by the owner or learned. Keys are the document IDs, so importing twice creates nothing twice. Values are exact finance/main/categoryRules documents.",
+  "schema": "finance-ledger.schema.json#/$defs/financeCategoryRule",
+  "items": {
+    "starter-gasolina": {
+      "kind": "globalKeyword",
+      "keyword": "gasolina",
+      "categoryId": "vehicles",
+      "priority": 20,
+      "enabled": true,
+      "source": "manual",
+      "schemaVersion": 1
+    },
+    "starter-gasoleo": {
+      "kind": "globalKeyword",
+      "keyword": "gasoleo",
+      "categoryId": "vehicles",
+      "priority": 20,
+      "enabled": true,
+      "source": "manual",
+      "schemaVersion": 1
+    },
+    "starter-portagem": {
+      "kind": "globalKeyword",
+      "keyword": "portagem",
+      "categoryId": "vehicles",
+      "priority": 20,
+      "enabled": true,
+      "source": "manual",
+      "schemaVersion": 1
+    },
+    "starter-estacionamento": {
+      "kind": "globalKeyword",
+      "keyword": "estacionamento",
+      "categoryId": "vehicles",
+      "priority": 20,
+      "enabled": true,
+      "source": "manual",
+      "schemaVersion": 1
+    },
+    "starter-propina": {
+      "kind": "globalKeyword",
+      "keyword": "propina",
+      "categoryId": "education",
+      "priority": 20,
+      "enabled": true,
+      "source": "manual",
+      "schemaVersion": 1
+    },
+    "starter-farmacia": {
+      "kind": "globalKeyword",
+      "keyword": "farmacia",
+      "transactionType": "expense",
+      "categoryId": "healthSport",
+      "priority": 20,
+      "enabled": true,
+      "source": "manual",
+      "schemaVersion": 1
+    },
+    "starter-ginasio": {
+      "kind": "globalKeyword",
+      "keyword": "ginasio",
+      "transactionType": "expense",
+      "categoryId": "healthSport",
+      "priority": 20,
+      "enabled": true,
+      "source": "manual",
+      "schemaVersion": 1
+    },
+    "starter-renda": {
+      "kind": "globalKeyword",
+      "keyword": "renda",
+      "transactionType": "expense",
+      "categoryId": "home",
+      "priority": 20,
+      "enabled": true,
+      "source": "manual",
+      "schemaVersion": 1
+    },
+    "starter-eletricidade": {
+      "kind": "globalKeyword",
+      "keyword": "eletricidade",
+      "transactionType": "expense",
+      "categoryId": "home",
+      "priority": 20,
+      "enabled": true,
+      "source": "manual",
+      "schemaVersion": 1
+    },
+    "starter-assinatura": {
+      "kind": "globalKeyword",
+      "keyword": "assinatura",
+      "transactionType": "expense",
+      "categoryId": "subscriptions",
+      "priority": 20,
+      "enabled": true,
+      "source": "manual",
+      "schemaVersion": 1
+    },
+    "starter-devolucao": {
+      "kind": "globalKeyword",
+      "keyword": "devolucao",
+      "transactionType": "income",
+      "categoryId": "refunds",
+      "priority": 20,
+      "enabled": true,
+      "source": "manual",
+      "schemaVersion": 1
+    },
+    "starter-cashback": {
+      "kind": "globalKeyword",
+      "keyword": "cashback",
+      "transactionType": "income",
+      "categoryId": "cashbackInterest",
+      "priority": 20,
+      "enabled": true,
+      "source": "manual",
+      "schemaVersion": 1
+    },
+    "starter-salario": {
+      "kind": "globalKeyword",
+      "keyword": "salario",
+      "transactionType": "income",
+      "categoryId": "salary",
+      "priority": 20,
+      "enabled": true,
+      "source": "manual",
+      "schemaVersion": 1
+    }
+  }
+}

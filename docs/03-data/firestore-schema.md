@@ -157,17 +157,19 @@ Seeded on onboarding with the 23 categories of [`contracts/seed/finance-categori
 |---|---|---|
 | `kind` | enum | `entityKeyword` (entity + keyword), `globalKeyword`, `entityType` (entity + transaction type) |
 | `entityId` | string | Required for `entityKeyword` and `entityType` |
-| `keyword` | string | Lower-case, without accents (normalised) |
-| `transactionType` | enum | For `entityType` |
-| `categoryId` | string | Result |
+| `keyword` | string ≤60 | Required for `entityKeyword` and `globalKeyword`. Lower-case, without accents (`normalizeText`) |
+| `transactionType` | enum | Required for `entityType`; optional filter for the keywords |
+| `categoryId` | string | Result. The rule only counts for the transaction types that this category suits, and not while it is archived |
 | `priority` | int | Lower = evaluated first (within the same level) |
 | `enabled` | bool | |
 | `source` | enum | `manual`, `learned` (created from a correction) |
-| `hits`, `lastHitAt` | int, timestamp | Statistics |
+| `hits`, `lastHitAt` | int, timestamp | Times it was applied (`increment`). Not lowered by an edit or a delete |
+
+Shape: `financeCategoryRule` in [`finance-ledger.schema.json`](../../contracts/finance-ledger.schema.json). The 13 optional starter rules come from [`contracts/seed/finance-category-rules.json`](../../contracts/seed/finance-category-rules.json), with fixed IDs (`starter-{keyword}`).
 
 ### `finance/main/entities/{entityId}`
 
-`name`, `normalizedName` (search, dedupe), `categoryStats: map<categoryId, int>` (history level of the algorithm, via `increment`), `lastUsedAt`, `defaultPaymentMethodId`, `nifs: string[]` (issuer NIFs: the entity's identity; a NIF belongs to one entity only, united on merge), `legalName` (optional, from the first receipt), `notes`, `deletedAt` and `mergingInto` (merge in progress). Edited in the Hub "ficha do comerciante" ([entities](https://github.com/castros-labs/castros-finance/blob/main/docs/04-domain/transactions-and-third-parties.md#entities-merchants)).
+`name`, `normalizedName` (search, dedupe), `categoryStats: map<categoryId, int>` (history level of the algorithm, via `increment`), `lastUsedAt`, `defaultPaymentMethodId`, `nifs: string[]` (issuer NIFs: the entity's identity; a NIF belongs to one entity only, united on merge), `legalName` (optional, from the first receipt), `notes`, `deletedAt` and `mergingInto` (merge in progress). Created in the same batch as its first transaction. `lastUsedAt` uses the device's clock, to order the recent ones offline. Shape: `financeEntity` in [`finance-ledger.schema.json`](../../contracts/finance-ledger.schema.json). Edited in the Hub "ficha do comerciante" ([entities](https://github.com/castros-labs/castros-finance/blob/main/docs/04-domain/transactions-and-third-parties.md#entities-merchants)).
 
 ### `finance/main/thirdParties/{id}`
 
