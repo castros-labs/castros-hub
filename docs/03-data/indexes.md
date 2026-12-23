@@ -44,4 +44,4 @@ These fields are never queried. Exempting them saves index writes and storage:
 
 - Monthly summaries (`summaries/{YYYY-MM}`) and Tech `monthlyStats/{YYYY-MM}` are read by ID: 12 reads per yearly dashboard.
 - `clients` search: prefix range on `nameNormalized` (single-field). Inactive clients for anonymisation: range on `lastWorkOrderAt` (single-field).
-- `cardStatements` are read by ID (`{accountId}_{YYYY-MM}`).
+- `cardStatements`: the whole collection (12 documents per card and year, cached), because a payment goes to the oldest statement with debt. The payments of a statement: `statementPayments.{id} > 0` on `transactions` (single-field).
