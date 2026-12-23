@@ -99,7 +99,9 @@ classDiagram
     +String id
     +Transaction template
     +int dayOfMonth
+    +bool variableAmount
     +Date nextDueDate
+    +Month endMonth
     +bool active
   }
   class CardStatement {

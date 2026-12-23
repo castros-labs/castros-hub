@@ -180,7 +180,9 @@ Shape: `financeCategoryRule` in [`finance-ledger.schema.json`](../../contracts/f
 
 ### `finance/main/recurring/{id}`
 
-`template` (map with the transaction fields), `dayOfMonth` (1–28), `nextDueDate`, `lastGeneratedMonth`, `active`. When due, the app creates a `pending` transaction.
+`template` (what the owner typed: type, description, entity, category, amount, method or accounts, third party, "Sem Round Up", notes), `dayOfMonth` (1–28), `variableAmount` (the owner types the amount before confirming), `nextDueDate`, `lastGeneratedMonth`, `endMonth` (the last one; absent = no end), `active`. Shape: [`finance-ledger.schema.json`](../../contracts/finance-ledger.schema.json); vectors: [`finance-recurring.json`](../../contracts/test-vectors/finance-recurring.json).
+
+When a month is due, the app creates the `pending` transaction `rec-{id}-{YYYY-MM}` in a batch of its own, together with the new `nextDueDate` and `lastGeneratedMonth`. The receipt of that batch has the same id (`writes/rec-{id}-{YYYY-MM}`), and a receipt can only be created once: a second device that tries the same month is refused whole, so it never turns a confirmed transaction back into a pending one.
 
 ### `finance/main/cardStatements/{accountId}_{YYYY-MM}`
 
@@ -202,7 +204,7 @@ The opening debt of a card is in `totalCents` of the statement of its opening da
 
 ### `finance/main/writes/{writeId}`
 
-`at` (= request time) and nothing else. A receipt: **every batch that writes under `finance/main` creates one**, with an auto-ID, whoever writes it (Finance app, Hub, confirmation of a bridge event).
+`at` (= request time) and nothing else. A receipt: **every batch that writes under `finance/main` creates one**, with an auto-ID (the one that creates a month of a recurring transaction has a fixed ID, see `recurring` above), whoever writes it (Finance app, Hub, confirmation of a bridge event).
 
 `increment()` is not idempotent, and the SDKs send a batch again when its confirmation is lost, with nothing that tells the server it is the same one. The rules only let a receipt be created. In a repeated batch it already exists, so the server refuses the batch as a whole with `permission-denied`. The client then reads the receipt from the server: if it exists, the batch had been applied and there is no error to show.
 
