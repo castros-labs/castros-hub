@@ -97,10 +97,20 @@ service cloud.firestore {
       allow create, update: if isOwner() && validTransaction(incoming());
     }
 
-    // Every other finance collection (1 level) — transactions excluded above
+    // Write receipts: every batch creates one. An SDK that lost the confirmation sends the batch
+    // again; the receipt then exists, so this is an update and the whole batch is refused.
+    match /finance/main/writes/{writeId} {
+      allow read: if isOwner();
+      allow create: if isOwner()
+        && incoming().keys().hasOnly(['at'])
+        && incoming().at == request.time;
+      allow update, delete: if false;
+    }
+
+    // Every other finance collection (1 level) — transactions and writes excluded above
     match /finance/main/{collection}/{docId} {
       allow read: if isOwner();
-      allow write: if isOwner() && collection != 'transactions';
+      allow write: if isOwner() && !(collection in ['transactions', 'writes']);
     }
 
     // Nested event logs (savingsCertificates/{lot}/events, pprPlans/{id}/events)
