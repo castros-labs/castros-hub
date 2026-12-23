@@ -128,6 +128,19 @@ export const FinancePortfolioSchema = z.strictObject({
 });
 export type FinancePortfolio = z.infer<typeof FinancePortfolioSchema>;
 
+/** finance/main/thirdParties/{id}: a person with whom the owner has something to settle (RF-FIN-17). */
+export const FinanceThirdPartySchema = z.strictObject({
+  name: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 60, "Must have at most 60 characters"),
+  /** What was to settle before the first transaction. Positive = they owe the owner. */
+  openingBalanceCents: SignedCentsSchema,
+  /** Opening balance + parts -/+ settlements, only ever changed with increment(). Positive = they owe the owner. */
+  balanceCents: SignedCentsSchema,
+  archived: z.boolean(),
+  /** Document version, starts at 1. */
+  schemaVersion: z.int().min(1),
+});
+export type FinanceThirdParty = z.infer<typeof FinanceThirdPartySchema>;
+
 /** Alert settings (RF-FIN-08). */
 export const FinanceAlertsSchema = z.strictObject({
   warrantyDays: z.int().min(1).max(365).optional(),

@@ -32,9 +32,12 @@ export type FinanceTransactionRoundUp = z.infer<typeof FinanceTransactionRoundUp
 /** Part of the amount that belongs to a third party (RF-FIN-15, 16). */
 export const FinanceThirdPartyShareSchema = z.strictObject({
   thirdPartyId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters"),
+  /** The part in percent. When fixed, only the nearest one (1 to 100), for reference. */
   sharePct: z.int().min(1).max(100),
-  /** amountCents x sharePct / 100, rounded half-even. */
+  /** amountCents x sharePct / 100, rounded half-even; or the amount the owner typed, when fixed. */
   shareCents: CentsSchema,
+  /** The owner typed the part in euros: a new amount keeps it, up to the whole amount. Settlements never have it. */
+  fixed: z.boolean().optional(),
 });
 export type FinanceThirdPartyShare = z.infer<typeof FinanceThirdPartyShareSchema>;
 

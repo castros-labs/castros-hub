@@ -812,6 +812,85 @@ final class FinancePortfolio {
   };
 }
 
+/// finance/main/thirdParties/{id}: a person with whom the owner has something to settle (RF-FIN-17).
+final class FinanceThirdParty {
+  const FinanceThirdParty({
+    required this.name,
+    required this.openingBalanceCents,
+    required this.balanceCents,
+    required this.archived,
+    required this.schemaVersion,
+  });
+
+  factory FinanceThirdParty.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {'name', 'openingBalanceCents', 'balanceCents', 'archived', 'schemaVersion'},
+      required: const ['name', 'openingBalanceCents', 'balanceCents', 'archived', 'schemaVersion'],
+    );
+    return FinanceThirdParty(
+      name: J.string(m['name'], '$path/name', minLength: 1, maxLength: 60),
+      openingBalanceCents: Defs.signedCents(m['openingBalanceCents'], '$path/openingBalanceCents'),
+      balanceCents: Defs.signedCents(m['balanceCents'], '$path/balanceCents'),
+      archived: J.boolean(m['archived'], '$path/archived'),
+      schemaVersion: J.integer(m['schemaVersion'], '$path/schemaVersion', minimum: 1),
+    );
+  }
+
+  final String name;
+
+  /// What was to settle before the first transaction. Positive = they owe the owner.
+  final Money openingBalanceCents;
+
+  /// Opening balance + parts -/+ settlements, only ever changed with increment(). Positive = they owe the owner.
+  final Money balanceCents;
+
+  final bool archived;
+
+  /// Document version, starts at 1.
+  final int schemaVersion;
+
+  FinanceThirdParty copyWith({
+    String? name,
+    Money? openingBalanceCents,
+    Money? balanceCents,
+    bool? archived,
+    int? schemaVersion,
+  }) => FinanceThirdParty(
+    name: name ?? this.name,
+    openingBalanceCents: openingBalanceCents ?? this.openingBalanceCents,
+    balanceCents: balanceCents ?? this.balanceCents,
+    archived: archived ?? this.archived,
+    schemaVersion: schemaVersion ?? this.schemaVersion,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FinanceThirdParty &&
+          name == other.name &&
+          openingBalanceCents == other.openingBalanceCents &&
+          balanceCents == other.balanceCents &&
+          archived == other.archived &&
+          schemaVersion == other.schemaVersion;
+
+  @override
+  int get hashCode => Object.hashAll([name, openingBalanceCents, balanceCents, archived, schemaVersion]);
+
+  @override
+  String toString() =>
+      'FinanceThirdParty(name: $name, openingBalanceCents: $openingBalanceCents, balanceCents: $balanceCents, archived: $archived, schemaVersion: $schemaVersion)';
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'openingBalanceCents': openingBalanceCents.cents,
+    'balanceCents': balanceCents.cents,
+    'archived': archived,
+    'schemaVersion': schemaVersion,
+  };
+}
+
 /// Alert settings (RF-FIN-08).
 final class FinanceAlerts {
   const FinanceAlerts({

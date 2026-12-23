@@ -215,6 +215,48 @@
       }
     },
     {
+      "note": "despesa com a parte do terceiro em euros (13,50 €)",
+      "transaction": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "supermarket",
+        "categorySource": "manual",
+        "amountCents": 4000,
+        "accountId": "multibanco",
+        "thirdParty": {
+          "thirdPartyId": "familiarA",
+          "sharePct": 34,
+          "shareCents": 1350,
+          "fixed": true
+        },
+        "schemaVersion": 1
+      },
+      "expected": {
+        "accounts": {
+          "multibanco": -4000
+        },
+        "summaries": {
+          "2026-03": {
+            "expenseCents": 2650,
+            "byCategory": {
+              "supermarket": 2650
+            },
+            "byGroup": {
+              "essentials": 2650
+            },
+            "neutralCents": 1350,
+            "txCount": 1
+          }
+        },
+        "thirdParties": {
+          "familiarA": 1350
+        }
+      }
+    },
+    {
       "note": "despesa 100% por conta de terceiro: gasto meu zero",
       "transaction": {
         "type": "expense",

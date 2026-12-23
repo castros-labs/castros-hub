@@ -377,6 +377,42 @@
         }
       }
     },
+    "financeThirdParty": {
+      "x-type-name": "FinanceThirdParty",
+      "description": "finance/main/thirdParties/{id}: a person with whom the owner has something to settle (RF-FIN-17).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "openingBalanceCents",
+        "balanceCents",
+        "archived",
+        "schemaVersion"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "openingBalanceCents": {
+          "description": "What was to settle before the first transaction. Positive = they owe the owner.",
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "balanceCents": {
+          "description": "Opening balance + parts -/+ settlements, only ever changed with increment(). Positive = they owe the owner.",
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
     "financeAlerts": {
       "x-type-name": "FinanceAlerts",
       "description": "Alert settings (RF-FIN-08).",

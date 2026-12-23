@@ -1,0 +1,123 @@
+{
+  "description": "Third party's part of an expense or income (RF-FIN-15). By percentage: amountCents x sharePct / 100, half-even. Fixed: the cents the owner typed, more than zero and up to the amount; sharePct is then the nearest percentage, half-even, between 1 and 100. expected null = refused.",
+  "cases": [
+    {
+      "note": "40,00 € a 100%",
+      "amountCents": 4000,
+      "sharePct": 100,
+      "expected": {
+        "sharePct": 100,
+        "shareCents": 4000
+      }
+    },
+    {
+      "note": "40,00 € a 50/50",
+      "amountCents": 4000,
+      "sharePct": 50,
+      "expected": {
+        "sharePct": 50,
+        "shareCents": 2000
+      }
+    },
+    {
+      "note": "0,05 € a 50/50: 2,5 cêntimos arredonda para 2 (par)",
+      "amountCents": 5,
+      "sharePct": 50,
+      "expected": {
+        "sharePct": 50,
+        "shareCents": 2
+      }
+    },
+    {
+      "note": "0,07 € a 50/50: 3,5 cêntimos arredonda para 4 (par)",
+      "amountCents": 7,
+      "sharePct": 50,
+      "expected": {
+        "sharePct": 50,
+        "shareCents": 4
+      }
+    },
+    {
+      "note": "10,00 € a 33%",
+      "amountCents": 1000,
+      "sharePct": 33,
+      "expected": {
+        "sharePct": 33,
+        "shareCents": 330
+      }
+    },
+    {
+      "note": "0,01 € a 1%: a parte fica a zero",
+      "amountCents": 1,
+      "sharePct": 1,
+      "expected": {
+        "sharePct": 1,
+        "shareCents": 0
+      }
+    },
+    {
+      "note": "percentagem acima de 100",
+      "amountCents": 4000,
+      "sharePct": 101,
+      "expected": null
+    },
+    {
+      "note": "percentagem a zero",
+      "amountCents": 4000,
+      "sharePct": 0,
+      "expected": null
+    },
+    {
+      "note": "13,50 € em 40,00 €: 33,75% mostra 34%",
+      "amountCents": 4000,
+      "fixedCents": 1350,
+      "expected": {
+        "sharePct": 34,
+        "shareCents": 1350,
+        "fixed": true
+      }
+    },
+    {
+      "note": "valor igual ao total",
+      "amountCents": 4000,
+      "fixedCents": 4000,
+      "expected": {
+        "sharePct": 100,
+        "shareCents": 4000,
+        "fixed": true
+      }
+    },
+    {
+      "note": "valor muito pequeno: a percentagem nunca é zero",
+      "amountCents": 100000,
+      "fixedCents": 100,
+      "expected": {
+        "sharePct": 1,
+        "shareCents": 100,
+        "fixed": true
+      }
+    },
+    {
+      "note": "metade exata: 12,5% arredonda para 12 (par)",
+      "amountCents": 800,
+      "fixedCents": 100,
+      "expected": {
+        "sharePct": 12,
+        "shareCents": 100,
+        "fixed": true
+      }
+    },
+    {
+      "note": "valor maior do que o movimento",
+      "amountCents": 1000,
+      "fixedCents": 1350,
+      "expected": null
+    },
+    {
+      "note": "valor a zero",
+      "amountCents": 1000,
+      "fixedCents": 0,
+      "expected": null
+    }
+  ]
+}

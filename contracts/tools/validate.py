@@ -20,6 +20,8 @@ Checks beyond JSON Schema:
     summary explains what left or entered the accounts, and the entity counts +1;
     a card payment is allocated in full, to statements of the card that receives it.
   * Card statements: dues, credit, status and allocation follow the rules.
+  * Third party's part: percentages, fixed amounts and refusals follow the rules, and
+    the parts in the ledger effects are the ones their percentage gives.
   * Site content: checksum matches; public tracking ids are the SHA-256 of their input.
   * WO document: subtotal/total/labour arithmetic is consistent.
 """
@@ -32,6 +34,7 @@ import sys
 import unicodedata
 import zlib
 from datetime import date
+from fractions import Fraction
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
@@ -232,6 +235,23 @@ for rule_id, rule in load("seed/finance-category-rules.json")["items"].items():
     elif kind != "activity" and rule.get("transactionType", kind) != kind:
         errors.append(f"{label}: {rule['categoryId']} ({kind}) does not suit {rule['transactionType']}")
 
+# ---------------------------------------------------------------- third party's part
+def third_party_share(amount: int, pct: int | None = None, fixed: int | None = None) -> dict | None:
+    # round() of a Fraction is half-even, like Money.ratio.
+    if fixed is not None:
+        if not 0 < fixed <= amount:
+            return None
+        return {"sharePct": min(max(round(Fraction(fixed * 100, amount)), 1), 100), "shareCents": fixed, "fixed": True}
+    if not 1 <= pct <= 100:
+        return None
+    return {"sharePct": pct, "shareCents": round(Fraction(amount * pct, 100))}
+
+
+for case in load("test-vectors/finance-third-party-share.json")["cases"]:
+    share = third_party_share(case["amountCents"], case.get("sharePct"), case.get("fixedCents"))
+    if share != case["expected"]:
+        errors.append(f"finance-third-party-share: {case['note']}: expected {share}")
+
 # ---------------------------------------------------------------- ledger effects
 tx_schema = Draft202012Validator(
     {"$ref": BASE + "finance-ledger.schema.json#/$defs/financeTransaction"}, registry=registry, format_checker=FormatChecker()
@@ -245,6 +265,10 @@ for case in load("test-vectors/finance-effects.json")["cases"]:
     counts = "entityId" in tx and tx["status"] == "confirmed" and kind != "neutral"
     if expected.get("entities") != ({tx["entityId"]: {tx["categoryId"]: 1}} if counts else None):
         errors.append(f"{label}: wrong entity statistics")
+    if party := tx.get("thirdParty"):
+        fixed = party["shareCents"] if party.get("fixed") else None
+        if {"thirdPartyId": party["thirdPartyId"], **(third_party_share(tx["amountCents"], party["sharePct"], fixed) or {})} != party:
+            errors.append(f"{label}: wrong part of the third party")
     payments = tx.get("statementPayments")
     if expected.get("statementPayments") != payments:
         errors.append(f"{label}: wrong statement payments")

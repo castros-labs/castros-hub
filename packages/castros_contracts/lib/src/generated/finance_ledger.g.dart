@@ -140,34 +140,46 @@ final class FinanceTransactionRoundUp {
 
 /// Part of the amount that belongs to a third party (RF-FIN-15, 16).
 final class FinanceThirdPartyShare {
-  const FinanceThirdPartyShare({required this.thirdPartyId, required this.sharePct, required this.shareCents});
+  const FinanceThirdPartyShare({
+    required this.thirdPartyId,
+    required this.sharePct,
+    required this.shareCents,
+    this.fixed,
+  });
 
   factory FinanceThirdPartyShare.fromJson(Object? json, [String path = r'$']) {
     final m = J.object(
       json,
       path,
-      allowed: const {'thirdPartyId', 'sharePct', 'shareCents'},
+      allowed: const {'thirdPartyId', 'sharePct', 'shareCents', 'fixed'},
       required: const ['thirdPartyId', 'sharePct', 'shareCents'],
     );
     return FinanceThirdPartyShare(
       thirdPartyId: J.string(m['thirdPartyId'], '$path/thirdPartyId', minLength: 1, maxLength: 128),
       sharePct: J.integer(m['sharePct'], '$path/sharePct', minimum: 1, maximum: 100),
       shareCents: Defs.cents(m['shareCents'], '$path/shareCents'),
+      fixed: m.containsKey('fixed') ? J.boolean(m['fixed'], '$path/fixed') : null,
     );
   }
 
   final String thirdPartyId;
 
+  /// The part in percent. When fixed, only the nearest one (1 to 100), for reference.
   final int sharePct;
 
-  /// amountCents x sharePct / 100, rounded half-even.
+  /// amountCents x sharePct / 100, rounded half-even; or the amount the owner typed, when fixed.
   final Money shareCents;
 
-  FinanceThirdPartyShare copyWith({String? thirdPartyId, int? sharePct, Money? shareCents}) => FinanceThirdPartyShare(
-    thirdPartyId: thirdPartyId ?? this.thirdPartyId,
-    sharePct: sharePct ?? this.sharePct,
-    shareCents: shareCents ?? this.shareCents,
-  );
+  /// The owner typed the part in euros: a new amount keeps it, up to the whole amount. Settlements never have it.
+  final bool? fixed;
+
+  FinanceThirdPartyShare copyWith({String? thirdPartyId, int? sharePct, Money? shareCents, Object? fixed = J.unset}) =>
+      FinanceThirdPartyShare(
+        thirdPartyId: thirdPartyId ?? this.thirdPartyId,
+        sharePct: sharePct ?? this.sharePct,
+        shareCents: shareCents ?? this.shareCents,
+        fixed: identical(fixed, J.unset) ? this.fixed : fixed as bool?,
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -175,16 +187,22 @@ final class FinanceThirdPartyShare {
       other is FinanceThirdPartyShare &&
           thirdPartyId == other.thirdPartyId &&
           sharePct == other.sharePct &&
-          shareCents == other.shareCents;
+          shareCents == other.shareCents &&
+          fixed == other.fixed;
 
   @override
-  int get hashCode => Object.hashAll([thirdPartyId, sharePct, shareCents]);
+  int get hashCode => Object.hashAll([thirdPartyId, sharePct, shareCents, fixed]);
 
   @override
   String toString() =>
-      'FinanceThirdPartyShare(thirdPartyId: $thirdPartyId, sharePct: $sharePct, shareCents: $shareCents)';
+      'FinanceThirdPartyShare(thirdPartyId: $thirdPartyId, sharePct: $sharePct, shareCents: $shareCents, fixed: $fixed)';
 
-  Map<String, Object?> toJson() => {'thirdPartyId': thirdPartyId, 'sharePct': sharePct, 'shareCents': shareCents.cents};
+  Map<String, Object?> toJson() => {
+    'thirdPartyId': thirdPartyId,
+    'sharePct': sharePct,
+    'shareCents': shareCents.cents,
+    'fixed': ?fixed,
+  };
 }
 
 enum FinanceReceiptMimeType {
