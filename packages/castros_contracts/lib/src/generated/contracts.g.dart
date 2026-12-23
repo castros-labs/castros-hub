@@ -4,6 +4,7 @@
 export 'bridge_event.g.dart';
 export 'common.g.dart';
 export 'finance_categories_seed.g.dart';
+export 'finance_category_rules_seed.g.dart';
 export 'finance_ledger.g.dart';
 export 'finance_setup.g.dart';
 export 'lead.g.dart';

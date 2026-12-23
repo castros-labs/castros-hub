@@ -44,14 +44,28 @@ castros-finance and Castro's Test never connect to the public project.
 ## Prerequisites (R0 checklist)
 
 - [ ] Google account with 2-Step Verification on
-- [ ] Create `castros-labs-dev` and `castros-labs-prod` on Spark, **without** linking a billing account
-- [ ] Firestore in Native mode, location `eur3` (or `europe-west1`); the location is permanent
-- [ ] Hosting sites `castros-hub`, `castros-check` (+ `-dev`); confirm the IDs are free
-- [ ] Auth providers: Google (owner) + Email/Password (bot only); disable self-service sign-up in the UI
+- [x] Create `castros-labs-dev` and `castros-labs-prod` on Spark, **without** linking a billing account
+- [x] Firestore in Native mode, location `eur3`; the location is permanent
+- [x] Hosting sites `castros-hub`, `castros-check` (+ `-dev`); confirm the IDs are free
+- [x] Auth provider Google (owner), owner claim, self-service sign-up off
+- [ ] Auth provider Email/Password (bot only)
 - [ ] OAuth consent screen: External, **In production**, scope `drive.file`, app name "Castro's Hub"
-- [ ] API key restrictions (HTTP referrers, Android package + SHA-1)
+- [x] API key restrictions: web keys ([addresses](#addresses-of-the-web-keys)), Android key of `dev` (package + SHA-1)
+- [ ] Android key of `prod`, with the release signing key
 - [x] GitHub org `castros-labs`, public repos, rulesets on `main` (PR required, status checks, linear history), Dependabot, CodeQL, secret scanning with push protection
 - [x] GitHub environment `production` with the owner as required reviewer (all repos), `dev` in castros-hub
+
+### Addresses of the web keys
+
+Google Cloud → APIs & Services → Credentials → *Browser key* → Application restrictions → Websites. Exactly these, with `https://` and `/*`:
+
+| Project | Addresses |
+|---|---|
+| `castros-labs-dev` | `http://localhost:5173/*`, `https://castros-hub-dev.web.app/*`, `https://castros-labs-dev.firebaseapp.com/*` |
+| `castros-labs-prod` | `https://castros-hub.web.app/*`, `https://castros-labs-prod.firebaseapp.com/*` |
+| `castros-labs-public` | `https://castros-hub.web.app/*` |
+
+The `firebaseapp.com` address is the page that handles the Google window: without it the window opens and closes at once, and `getProjectConfig` answers 403. The public project does not need it, because the window always belongs to the private one. If the key also has API restrictions, they must include *Identity Toolkit API* and *Token Service API*.
 
 ## Prerequisites of the public site
 
@@ -60,15 +74,15 @@ S0:
 - [x] Create `castros-labs-public` on Spark, **without** a billing account and without Google Analytics (project number `435537484455`)
 - [x] Hosting site `castrosfix`
 - [ ] Domain `castrosfix.pt` (+ `www` redirect)
-- [ ] Keyless deploy for `castros-site` ([RB-11](runbooks.md#rb-11--set-up-keyless-hosting-deploys-once-per-project))
+- [x] Keyless deploy for `castros-site` ([RB-11](runbooks.md#rb-11--set-up-keyless-hosting-deploys-once-per-project))
 
 Contact messages, in `castros-labs-public` ([RB-12](runbooks.md#rb-12--set-up-a-public-project)):
 
-- [ ] Hub in production working: domain authorised, owner claim, self-service sign-up off
-- [ ] Firestore in Native mode, location `eur3`; rules and indexes deployed
-- [ ] Hub web app registered, and its three variables in the environment `production` of castros-hub
-- [ ] Google sign-in accepting the client ID of `castros-labs-prod`, owner claim, self-service sign-up off, API key restricted
-- [ ] A fictitious message sent from the site and read in the Hub
+- [x] Hub in production working: domain authorised, owner claim, self-service sign-up off
+- [x] Firestore in Native mode, location `eur3`; rules and indexes deployed
+- [x] Hub web app registered, and its three variables in the environment `production` of castros-hub
+- [x] Google sign-in accepting the client ID of `castros-labs-prod`, owner claim, self-service sign-up off, API key restricted
+- [x] A fictitious message sent from the site and read in the Hub
 
 S1, in each public project ([RB-12](runbooks.md#rb-12--set-up-a-public-project)):
 

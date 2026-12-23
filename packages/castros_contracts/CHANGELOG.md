@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Entities and categorisation rules of castros-finance (`finance-ledger`), with the 13 starter rules.
+- `normalizeText`: text without accents or case, to compare names and keywords.
+
 ## 0.5.0
 
 - Message from the contact page of the public site (ADR-0016): `site-message`.

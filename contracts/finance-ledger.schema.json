@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://castros-labs.github.io/castros-hub/contracts/finance-ledger.schema.json",
   "title": "castros-finance ledger documents",
-  "description": "Documents under finance/main that only the Ledger Writer changes, in one atomic batch: transactions, monthly summaries and credit card statements. Totals change with increment() only. createdAt and updatedAt are Firestore timestamps handled by the repositories and are not part of these shapes.",
+  "description": "Documents under finance/main that only the Ledger Writer changes, in one atomic batch: transactions, monthly summaries, credit card statements and the statistics of the entities. Also the categorisation rules, which use the transaction types. Totals change with increment() only. createdAt and updatedAt are Firestore timestamps handled by the repositories and are not part of these shapes.",
   "$defs": {
     "financeTransactionType": {
       "enum": [
@@ -500,6 +500,217 @@
           "minimum": 1
         }
       }
+    },
+    "financeEntity": {
+      "x-type-name": "FinanceEntity",
+      "description": "finance/main/entities/{entityId}: a merchant, employer or broker, one per company (RF-FIN-11).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "normalizedName",
+        "schemaVersion"
+      ],
+      "properties": {
+        "name": {
+          "description": "As the owner wants to see it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "normalizedName": {
+          "description": "normalizeText(name): finds the entity again, whatever the case and the accents.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "categoryStats": {
+          "description": "Category id → transactions of this entity in it (RF-FIN-25). increment() only.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "lastUsedAt": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "defaultPaymentMethodId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "legalName": {
+          "description": "Name printed on the first receipt.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "nifs": {
+          "description": "Issuer NIFs. A NIF belongs to one entity only.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9]{9}$"
+          }
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "mergingInto": {
+          "description": "Merge in progress: the entity that stays (RF-FIN-87).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "deletedAt": {
+          "description": "Merged into another entity. null or absent = active.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "financeRuleKind": {
+      "description": "Levels 1a, 1b and 2 of the categorisation (RF-FIN-21).",
+      "enum": [
+        "entityKeyword",
+        "globalKeyword",
+        "entityType"
+      ]
+    },
+    "financeRuleSource": {
+      "description": "learned: created from a correction (RF-FIN-24).",
+      "enum": [
+        "manual",
+        "learned"
+      ]
+    },
+    "financeCategoryRule": {
+      "x-type-name": "FinanceCategoryRule",
+      "description": "finance/main/categoryRules/{ruleId}",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "categoryId",
+        "priority",
+        "enabled",
+        "source",
+        "schemaVersion"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/financeRuleKind"
+        },
+        "entityId": {
+          "description": "entityKeyword and entityType.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "keyword": {
+          "description": "entityKeyword and globalKeyword. Stored as normalizeText(keyword); a prefix that starts a word.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "transactionType": {
+          "description": "Required for entityType; an optional filter for the keywords.",
+          "$ref": "#/$defs/financeTransactionType"
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "priority": {
+          "description": "Lower first, within the same level.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "source": {
+          "$ref": "#/$defs/financeRuleSource"
+        },
+        "hits": {
+          "description": "Times it was applied. A statistic: editing or deleting a transaction does not lower it.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "lastHitAt": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "entityKeyword"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "entityId",
+              "keyword"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "globalKeyword"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "keyword"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "entityType"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "entityId",
+              "transactionType"
+            ]
+          }
+        }
+      ]
     }
   }
 }

@@ -1,5 +1,5 @@
 {
-  "description": "Categorisation precedence: neutral types → system category; L1a entity+keyword; L1b global keyword; L2 entity+type; L3 history (top category with >=2 uses and >=50% of the entity's uses of that kind) as suggestion; else uncategorized. Text normalised (NFD, no accents, lower-case, collapsed spaces); keyword must start at a word boundary. Ties: priority asc, longer keyword, id.",
+  "description": "Categorisation precedence: neutral types → system category; L1a entity+keyword; L1b global keyword; L2 entity+type; L3 history (top category with >=2 uses and >=50% of the entity's uses of that kind) as suggestion; else uncategorized. Text normalised (NFD, no accents, lower-case, collapsed spaces); keyword must start at a word boundary. Ties: priority asc, longer keyword, id. A rule or a history category only counts when its category suits the transaction type and is in categoryKinds, which leaves out the archived ones; otherwise the next one is tried.",
   "categoryKinds": {
     "supermarket": "expense",
     "vehicles": "expense",
@@ -109,6 +109,14 @@
       "categoryId": "gamesLeisure",
       "priority": 30,
       "enabled": false
+    },
+    {
+      "id": "r12",
+      "kind": "globalKeyword",
+      "keyword": "ginasio",
+      "categoryId": "healthSport",
+      "priority": 20,
+      "enabled": true
     }
   ],
   "entityCategoryStats": {
@@ -122,6 +130,10 @@
     },
     "lojaD": {
       "technology": 1
+    },
+    "lojaE": {
+      "healthSport": 3,
+      "shopping": 2
     }
   },
   "cases": [
@@ -274,6 +286,46 @@
       },
       "expectedCategoryId": null,
       "expectedSource": "uncategorized"
+    },
+    {
+      "note": "Categoria de despesa não serve numa receita → a regra não conta",
+      "transaction": {
+        "type": "income",
+        "entityId": "hiperA",
+        "description": "Gasolina devolvida"
+      },
+      "expectedCategoryId": null,
+      "expectedSource": "uncategorized"
+    },
+    {
+      "note": "Regra que não serve para o tipo → passa à seguinte",
+      "transaction": {
+        "type": "income",
+        "entityId": "cartaoA",
+        "description": "Cashback gasóleo"
+      },
+      "expectedCategoryId": "cashbackInterest",
+      "expectedSource": "ruleEntity"
+    },
+    {
+      "note": "Regra para uma categoria arquivada (fora de categoryKinds) não conta",
+      "transaction": {
+        "type": "expense",
+        "entityId": "novaLoja",
+        "description": "Ginásio de março"
+      },
+      "expectedCategoryId": null,
+      "expectedSource": "uncategorized"
+    },
+    {
+      "note": "Histórico ignora as categorias arquivadas",
+      "transaction": {
+        "type": "expense",
+        "entityId": "lojaE",
+        "description": "Coisas"
+      },
+      "expectedCategoryId": "shopping",
+      "expectedSource": "history"
     },
     {
       "note": "Transferência para cartão → Pagamento de Cartão",

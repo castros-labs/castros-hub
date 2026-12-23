@@ -10,6 +10,7 @@ import 'defs.g.dart';
 final _re0 = RegExp(r'^https://(drive|docs)\.google\.com/', unicode: true);
 final _re1 = RegExp(r'^[a-f0-9]{64}$', unicode: true);
 final _re2 = RegExp(r'^.{1,128}_[0-9]{4}-(0[1-9]|1[0-2])$', unicode: true);
+final _re3 = RegExp(r'^[0-9]{9}$', unicode: true);
 
 enum FinanceTransactionType {
   income('income'),
@@ -1062,6 +1063,386 @@ final class FinanceCardStatement {
     'status': status.wire,
     if (closedAt case final x0?) 'closedAt': J.instantToJson(x0),
     if (paidAt case final x0?) 'paidAt': J.instantToJson(x0),
+    'schemaVersion': schemaVersion,
+  };
+}
+
+/// finance/main/entities/{entityId}: a merchant, employer or broker, one per company (RF-FIN-11).
+final class FinanceEntity {
+  const FinanceEntity({
+    required this.name,
+    required this.normalizedName,
+    this.categoryStats,
+    this.lastUsedAt,
+    this.defaultPaymentMethodId,
+    this.legalName,
+    this.nifs,
+    this.notes,
+    this.mergingInto,
+    this.deletedAt,
+    required this.schemaVersion,
+  });
+
+  factory FinanceEntity.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {
+        'name',
+        'normalizedName',
+        'categoryStats',
+        'lastUsedAt',
+        'defaultPaymentMethodId',
+        'legalName',
+        'nifs',
+        'notes',
+        'mergingInto',
+        'deletedAt',
+        'schemaVersion',
+      },
+      required: const ['name', 'normalizedName', 'schemaVersion'],
+    );
+    return FinanceEntity(
+      name: J.string(m['name'], '$path/name', minLength: 1, maxLength: 120),
+      normalizedName: J.string(m['normalizedName'], '$path/normalizedName', minLength: 1, maxLength: 120),
+      categoryStats: m.containsKey('categoryStats')
+          ? J.map(m['categoryStats'], '$path/categoryStats', (e1, p1) => J.integer(e1, p1))
+          : null,
+      lastUsedAt: m.containsKey('lastUsedAt') ? Defs.instant(m['lastUsedAt'], '$path/lastUsedAt') : null,
+      defaultPaymentMethodId: m.containsKey('defaultPaymentMethodId')
+          ? J.string(m['defaultPaymentMethodId'], '$path/defaultPaymentMethodId', minLength: 1, maxLength: 128)
+          : null,
+      legalName: m.containsKey('legalName')
+          ? J.string(m['legalName'], '$path/legalName', minLength: 1, maxLength: 200)
+          : null,
+      nifs: m.containsKey('nifs') ? J.list(m['nifs'], '$path/nifs', (e1, p1) => J.string(e1, p1, pattern: _re3)) : null,
+      notes: m.containsKey('notes') ? J.string(m['notes'], '$path/notes', maxLength: 1000) : null,
+      mergingInto: m.containsKey('mergingInto')
+          ? J.string(m['mergingInto'], '$path/mergingInto', minLength: 1, maxLength: 128)
+          : null,
+      deletedAt: m.containsKey('deletedAt')
+          ? Nullable(J.nullable(m['deletedAt'], '$path/deletedAt', (e1, p1) => J.instant(e1, p1)))
+          : null,
+      schemaVersion: J.integer(m['schemaVersion'], '$path/schemaVersion', minimum: 1),
+    );
+  }
+
+  /// As the owner wants to see it.
+  final String name;
+
+  /// normalizeText(name): finds the entity again, whatever the case and the accents.
+  final String normalizedName;
+
+  /// Category id → transactions of this entity in it (RF-FIN-25). increment() only.
+  final Map<String, int>? categoryStats;
+
+  final DateTime? lastUsedAt;
+
+  final String? defaultPaymentMethodId;
+
+  /// Name printed on the first receipt.
+  final String? legalName;
+
+  /// Issuer NIFs. A NIF belongs to one entity only.
+  final List<String>? nifs;
+
+  final String? notes;
+
+  /// Merge in progress: the entity that stays (RF-FIN-87).
+  final String? mergingInto;
+
+  /// Merged into another entity. null or absent = active.
+  final Nullable<DateTime>? deletedAt;
+
+  /// Document version, starts at 1.
+  final int schemaVersion;
+
+  FinanceEntity copyWith({
+    String? name,
+    String? normalizedName,
+    Object? categoryStats = J.unset,
+    Object? lastUsedAt = J.unset,
+    Object? defaultPaymentMethodId = J.unset,
+    Object? legalName = J.unset,
+    Object? nifs = J.unset,
+    Object? notes = J.unset,
+    Object? mergingInto = J.unset,
+    Object? deletedAt = J.unset,
+    int? schemaVersion,
+  }) => FinanceEntity(
+    name: name ?? this.name,
+    normalizedName: normalizedName ?? this.normalizedName,
+    categoryStats: identical(categoryStats, J.unset) ? this.categoryStats : categoryStats as Map<String, int>?,
+    lastUsedAt: identical(lastUsedAt, J.unset) ? this.lastUsedAt : lastUsedAt as DateTime?,
+    defaultPaymentMethodId: identical(defaultPaymentMethodId, J.unset)
+        ? this.defaultPaymentMethodId
+        : defaultPaymentMethodId as String?,
+    legalName: identical(legalName, J.unset) ? this.legalName : legalName as String?,
+    nifs: identical(nifs, J.unset) ? this.nifs : nifs as List<String>?,
+    notes: identical(notes, J.unset) ? this.notes : notes as String?,
+    mergingInto: identical(mergingInto, J.unset) ? this.mergingInto : mergingInto as String?,
+    deletedAt: identical(deletedAt, J.unset) ? this.deletedAt : deletedAt as Nullable<DateTime>?,
+    schemaVersion: schemaVersion ?? this.schemaVersion,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FinanceEntity &&
+          name == other.name &&
+          normalizedName == other.normalizedName &&
+          J.eq(categoryStats, other.categoryStats) &&
+          lastUsedAt == other.lastUsedAt &&
+          defaultPaymentMethodId == other.defaultPaymentMethodId &&
+          legalName == other.legalName &&
+          J.eq(nifs, other.nifs) &&
+          notes == other.notes &&
+          mergingInto == other.mergingInto &&
+          deletedAt == other.deletedAt &&
+          schemaVersion == other.schemaVersion;
+
+  @override
+  int get hashCode => Object.hashAll([
+    name,
+    normalizedName,
+    J.hash(categoryStats),
+    lastUsedAt,
+    defaultPaymentMethodId,
+    legalName,
+    J.hash(nifs),
+    notes,
+    mergingInto,
+    deletedAt,
+    schemaVersion,
+  ]);
+
+  @override
+  String toString() =>
+      'FinanceEntity(name: $name, normalizedName: $normalizedName, categoryStats: $categoryStats, lastUsedAt: $lastUsedAt, defaultPaymentMethodId: $defaultPaymentMethodId, legalName: $legalName, nifs: $nifs, notes: $notes, mergingInto: $mergingInto, deletedAt: $deletedAt, schemaVersion: $schemaVersion)';
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'normalizedName': normalizedName,
+    'categoryStats': ?categoryStats,
+    if (lastUsedAt case final x0?) 'lastUsedAt': J.instantToJson(x0),
+    'defaultPaymentMethodId': ?defaultPaymentMethodId,
+    'legalName': ?legalName,
+    'nifs': ?nifs,
+    'notes': ?notes,
+    'mergingInto': ?mergingInto,
+    if (deletedAt case final x0?)
+      'deletedAt': switch (x0.value) {
+        final x1? => J.instantToJson(x1),
+        _ => null,
+      },
+    'schemaVersion': schemaVersion,
+  };
+}
+
+/// Levels 1a, 1b and 2 of the categorisation (RF-FIN-21).
+enum FinanceRuleKind {
+  entityKeyword('entityKeyword'),
+  globalKeyword('globalKeyword'),
+  entityType('entityType');
+
+  const FinanceRuleKind(this.wire);
+
+  /// Value in JSON.
+  final String wire;
+
+  static FinanceRuleKind fromJson(Object? json, [String path = r'$']) {
+    for (final v in values) {
+      if (v.wire == json) return v;
+    }
+    J.fail(path, 'must be one of "entityKeyword", "globalKeyword", "entityType"');
+  }
+}
+
+/// learned: created from a correction (RF-FIN-24).
+enum FinanceRuleSource {
+  manual('manual'),
+  learned('learned');
+
+  const FinanceRuleSource(this.wire);
+
+  /// Value in JSON.
+  final String wire;
+
+  static FinanceRuleSource fromJson(Object? json, [String path = r'$']) {
+    for (final v in values) {
+      if (v.wire == json) return v;
+    }
+    J.fail(path, 'must be one of "manual", "learned"');
+  }
+}
+
+/// finance/main/categoryRules/{ruleId}
+final class FinanceCategoryRule {
+  const FinanceCategoryRule({
+    required this.kind,
+    this.entityId,
+    this.keyword,
+    this.transactionType,
+    required this.categoryId,
+    required this.priority,
+    required this.enabled,
+    required this.source,
+    this.hits,
+    this.lastHitAt,
+    required this.schemaVersion,
+  });
+
+  factory FinanceCategoryRule.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {
+        'kind',
+        'entityId',
+        'keyword',
+        'transactionType',
+        'categoryId',
+        'priority',
+        'enabled',
+        'source',
+        'hits',
+        'lastHitAt',
+        'schemaVersion',
+      },
+      required: const ['kind', 'categoryId', 'priority', 'enabled', 'source', 'schemaVersion'],
+    );
+    if (m['kind'] == 'entityKeyword') {
+      J.requireKey(m, 'entityId', path, 'when kind is "entityKeyword"');
+      J.requireKey(m, 'keyword', path, 'when kind is "entityKeyword"');
+    }
+    if (m['kind'] == 'globalKeyword') {
+      J.requireKey(m, 'keyword', path, 'when kind is "globalKeyword"');
+    }
+    if (m['kind'] == 'entityType') {
+      J.requireKey(m, 'entityId', path, 'when kind is "entityType"');
+      J.requireKey(m, 'transactionType', path, 'when kind is "entityType"');
+    }
+    return FinanceCategoryRule(
+      kind: FinanceRuleKind.fromJson(m['kind'], '$path/kind'),
+      entityId: m.containsKey('entityId')
+          ? J.string(m['entityId'], '$path/entityId', minLength: 1, maxLength: 128)
+          : null,
+      keyword: m.containsKey('keyword') ? J.string(m['keyword'], '$path/keyword', minLength: 1, maxLength: 60) : null,
+      transactionType: m.containsKey('transactionType')
+          ? FinanceTransactionType.fromJson(m['transactionType'], '$path/transactionType')
+          : null,
+      categoryId: J.string(m['categoryId'], '$path/categoryId', minLength: 1, maxLength: 128),
+      priority: J.integer(m['priority'], '$path/priority', minimum: 0),
+      enabled: J.boolean(m['enabled'], '$path/enabled'),
+      source: FinanceRuleSource.fromJson(m['source'], '$path/source'),
+      hits: m.containsKey('hits') ? J.integer(m['hits'], '$path/hits', minimum: 0) : null,
+      lastHitAt: m.containsKey('lastHitAt') ? Defs.instant(m['lastHitAt'], '$path/lastHitAt') : null,
+      schemaVersion: J.integer(m['schemaVersion'], '$path/schemaVersion', minimum: 1),
+    );
+  }
+
+  final FinanceRuleKind kind;
+
+  /// entityKeyword and entityType.
+  final String? entityId;
+
+  /// entityKeyword and globalKeyword. Stored as normalizeText(keyword); a prefix that starts a word.
+  final String? keyword;
+
+  /// Required for entityType; an optional filter for the keywords.
+  final FinanceTransactionType? transactionType;
+
+  final String categoryId;
+
+  /// Lower first, within the same level.
+  final int priority;
+
+  final bool enabled;
+
+  final FinanceRuleSource source;
+
+  /// Times it was applied. A statistic: editing or deleting a transaction does not lower it.
+  final int? hits;
+
+  final DateTime? lastHitAt;
+
+  /// Document version, starts at 1.
+  final int schemaVersion;
+
+  FinanceCategoryRule copyWith({
+    FinanceRuleKind? kind,
+    Object? entityId = J.unset,
+    Object? keyword = J.unset,
+    Object? transactionType = J.unset,
+    String? categoryId,
+    int? priority,
+    bool? enabled,
+    FinanceRuleSource? source,
+    Object? hits = J.unset,
+    Object? lastHitAt = J.unset,
+    int? schemaVersion,
+  }) => FinanceCategoryRule(
+    kind: kind ?? this.kind,
+    entityId: identical(entityId, J.unset) ? this.entityId : entityId as String?,
+    keyword: identical(keyword, J.unset) ? this.keyword : keyword as String?,
+    transactionType: identical(transactionType, J.unset)
+        ? this.transactionType
+        : transactionType as FinanceTransactionType?,
+    categoryId: categoryId ?? this.categoryId,
+    priority: priority ?? this.priority,
+    enabled: enabled ?? this.enabled,
+    source: source ?? this.source,
+    hits: identical(hits, J.unset) ? this.hits : hits as int?,
+    lastHitAt: identical(lastHitAt, J.unset) ? this.lastHitAt : lastHitAt as DateTime?,
+    schemaVersion: schemaVersion ?? this.schemaVersion,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FinanceCategoryRule &&
+          kind == other.kind &&
+          entityId == other.entityId &&
+          keyword == other.keyword &&
+          transactionType == other.transactionType &&
+          categoryId == other.categoryId &&
+          priority == other.priority &&
+          enabled == other.enabled &&
+          source == other.source &&
+          hits == other.hits &&
+          lastHitAt == other.lastHitAt &&
+          schemaVersion == other.schemaVersion;
+
+  @override
+  int get hashCode => Object.hashAll([
+    kind,
+    entityId,
+    keyword,
+    transactionType,
+    categoryId,
+    priority,
+    enabled,
+    source,
+    hits,
+    lastHitAt,
+    schemaVersion,
+  ]);
+
+  @override
+  String toString() =>
+      'FinanceCategoryRule(kind: $kind, entityId: $entityId, keyword: $keyword, transactionType: $transactionType, categoryId: $categoryId, priority: $priority, enabled: $enabled, source: $source, hits: $hits, lastHitAt: $lastHitAt, schemaVersion: $schemaVersion)';
+
+  Map<String, Object?> toJson() => {
+    'kind': kind.wire,
+    'entityId': ?entityId,
+    'keyword': ?keyword,
+    if (transactionType case final x0?) 'transactionType': x0.wire,
+    'categoryId': categoryId,
+    'priority': priority,
+    'enabled': enabled,
+    'source': source.wire,
+    'hits': ?hits,
+    if (lastHitAt case final x0?) 'lastHitAt': J.instantToJson(x0),
     'schemaVersion': schemaVersion,
   };
 }

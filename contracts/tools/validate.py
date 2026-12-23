@@ -14,9 +14,10 @@ Checks beyond JSON Schema:
     payload, matches its canonical JSON, and the first case reproduces the
     qr-codec example.
   * Seed documents fit their schema; the finance categories match the kinds used
-    by the categorisation vectors.
-  * Ledger effects: every transaction fits its schema, uses a seeded category, and
-    the summary explains what left or entered the accounts.
+    by the categorisation vectors; the starter rules have normalised keywords and
+    a category that suits their type.
+  * Ledger effects: every transaction fits its schema, uses a seeded category, the
+    summary explains what left or entered the accounts, and the entity counts +1.
   * Site content: checksum matches; public tracking ids are the SHA-256 of their input.
   * WO document: subtotal/total/labour arithmetic is consistent.
 """
@@ -25,6 +26,7 @@ import hashlib
 import json
 import re
 import sys
+import unicodedata
 import zlib
 from pathlib import Path
 
@@ -40,6 +42,12 @@ errors: list[str] = []
 
 def load(rel: str):
     return json.loads((ROOT / rel).read_text(encoding="utf-8"))
+
+
+def normalize_text(text: str) -> str:
+    """Twin of normalizeText in castros_contracts."""
+    plain = "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
+    return " ".join(plain.lower().split())
 
 
 def canon(obj) -> str:
@@ -210,6 +218,15 @@ if len(categories) != 23:
 for cat, kind in load("test-vectors/finance-categorization.json")["categoryKinds"].items():
     if categories.get(cat, {}).get("kind") != kind:
         errors.append(f"finance-categories: {cat} must exist with kind {kind} (finance-categorization.json)")
+for rule_id, rule in load("seed/finance-category-rules.json")["items"].items():
+    label = f"finance-category-rules: {rule_id}"
+    kind = categories.get(rule["categoryId"], {}).get("kind")
+    if rule["keyword"] != normalize_text(rule["keyword"]):
+        errors.append(f"{label}: the keyword is not normalised")
+    if kind not in ("income", "expense", "activity"):
+        errors.append(f"{label}: {rule['categoryId']} is not a category that a rule can give")
+    elif kind != "activity" and rule.get("transactionType", kind) != kind:
+        errors.append(f"{label}: {rule['categoryId']} ({kind}) does not suit {rule['transactionType']}")
 
 # ---------------------------------------------------------------- ledger effects
 tx_schema = Draft202012Validator(
@@ -220,6 +237,10 @@ for case in load("test-vectors/finance-effects.json")["cases"]:
     errors += [f"{label}: {e.message}" for e in tx_schema.iter_errors(tx)]
     if "categoryId" in tx and tx["categoryId"] not in categories:
         errors.append(f"{label}: unknown category {tx['categoryId']}")
+    kind = categories.get(tx.get("categoryId"), {}).get("kind", "neutral")
+    counts = "entityId" in tx and tx["status"] == "confirmed" and kind != "neutral"
+    if expected.get("entities") != ({tx["entityId"]: {tx["categoryId"]: 1}} if counts else None):
+        errors.append(f"{label}: wrong entity statistics")
     for month, summary in expected.get("summaries", {}).items():
         if month != tx["accountingMonth"]:
             errors.append(f"{label}: summary {month} is not the accounting month")
