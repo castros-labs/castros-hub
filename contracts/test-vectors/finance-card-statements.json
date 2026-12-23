@@ -1,0 +1,576 @@
+{
+  "description": "Credit card statements (castros-finance docs/04-domain/credit-card-cycle.md). due starts as total - paid, never below 0. What was paid in excess goes to the oldest debt of any statement; a credit that is not a payment (refund, cashback) only to the newer statements, and before the excess. What nobody needs is the available credit. status: open while today <= periodEnd, then paid (due = 0) or closed. allocation: the oldest statement with debt first; the rest is credit in the open statement (openMonth), which may not exist yet. Statements are given and returned from the oldest to the newest.",
+  "balances": [
+    {
+      "note": "sem extratos",
+      "today": "2026-01-10",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "statements": [],
+      "expected": [],
+      "expectedCreditCents": 0
+    },
+    {
+      "note": "extrato em curso no último dia do período",
+      "today": "2026-01-15",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": 25000,
+          "paidCents": 0
+        }
+      ],
+      "expected": [
+        {
+          "dueCents": 25000,
+          "status": "open"
+        }
+      ],
+      "expectedCreditCents": 0
+    },
+    {
+      "note": "fecha no dia seguinte",
+      "today": "2026-01-16",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": 25000,
+          "paidCents": 0
+        }
+      ],
+      "expected": [
+        {
+          "dueCents": 25000,
+          "status": "closed"
+        }
+      ],
+      "expectedCreditCents": 0
+    },
+    {
+      "note": "pagamento parcial mantém-no fechado",
+      "today": "2026-01-20",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": 25000,
+          "paidCents": 10000
+        }
+      ],
+      "expected": [
+        {
+          "dueCents": 15000,
+          "status": "closed"
+        }
+      ],
+      "expectedCreditCents": 0
+    },
+    {
+      "note": "pago por inteiro",
+      "today": "2026-01-20",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": 25000,
+          "paidCents": 25000
+        }
+      ],
+      "expected": [
+        {
+          "dueCents": 0,
+          "status": "paid"
+        }
+      ],
+      "expectedCreditCents": 0
+    },
+    {
+      "note": "adiantamento total: em curso até fechar",
+      "today": "2026-01-10",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": 25000,
+          "paidCents": 25000
+        }
+      ],
+      "expected": [
+        {
+          "dueCents": 0,
+          "status": "open"
+        }
+      ],
+      "expectedCreditCents": 0
+    },
+    {
+      "note": "só créditos: pago no fecho e o crédito fica disponível",
+      "today": "2026-01-20",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": -1000,
+          "paidCents": 0
+        }
+      ],
+      "expected": [
+        {
+          "dueCents": 0,
+          "status": "paid"
+        }
+      ],
+      "expectedCreditCents": 1000
+    },
+    {
+      "note": "devolução num extrato pago abate no seguinte",
+      "today": "2026-01-20",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": 20000,
+          "paidCents": 25000
+        },
+        {
+          "closingMonth": "2026-02",
+          "totalCents": 8000,
+          "paidCents": 0
+        }
+      ],
+      "expected": [
+        {
+          "dueCents": 0,
+          "status": "paid"
+        },
+        {
+          "dueCents": 3000,
+          "status": "open"
+        }
+      ],
+      "expectedCreditCents": 0
+    },
+    {
+      "note": "crédito maior do que o extrato seguinte passa para o outro",
+      "today": "2026-02-20",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": 0,
+          "paidCents": 10000
+        },
+        {
+          "closingMonth": "2026-02",
+          "totalCents": 4000,
+          "paidCents": 0
+        },
+        {
+          "closingMonth": "2026-03",
+          "totalCents": 9000,
+          "paidCents": 0
+        }
+      ],
+      "expected": [
+        {
+          "dueCents": 0,
+          "status": "paid"
+        },
+        {
+          "dueCents": 0,
+          "status": "paid"
+        },
+        {
+          "dueCents": 3000,
+          "status": "open"
+        }
+      ],
+      "expectedCreditCents": 0
+    },
+    {
+      "note": "crédito de um extrato mais recente não paga o antigo",
+      "today": "2026-01-20",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": 25000,
+          "paidCents": 0
+        },
+        {
+          "closingMonth": "2026-02",
+          "totalCents": -1000,
+          "paidCents": 0
+        }
+      ],
+      "expected": [
+        {
+          "dueCents": 25000,
+          "status": "closed"
+        },
+        {
+          "dueCents": 0,
+          "status": "open"
+        }
+      ],
+      "expectedCreditCents": 1000
+    },
+    {
+      "note": "compra tardia reabre um extrato pago",
+      "today": "2026-01-20",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": 26000,
+          "paidCents": 25000
+        }
+      ],
+      "expected": [
+        {
+          "dueCents": 1000,
+          "status": "closed"
+        }
+      ],
+      "expectedCreditCents": 0
+    },
+    {
+      "note": "compra já paga que muda para o extrato anterior continua paga",
+      "today": "2026-01-20",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": 10000,
+          "paidCents": 0
+        },
+        {
+          "closingMonth": "2026-02",
+          "totalCents": 0,
+          "paidCents": 10000
+        }
+      ],
+      "expected": [
+        {
+          "dueCents": 0,
+          "status": "paid"
+        },
+        {
+          "dueCents": 0,
+          "status": "open"
+        }
+      ],
+      "expectedCreditCents": 0
+    },
+    {
+      "note": "o excesso de pagamento paga o antigo, o cashback não",
+      "today": "2026-01-20",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": 10000,
+          "paidCents": 0
+        },
+        {
+          "closingMonth": "2026-02",
+          "totalCents": -1000,
+          "paidCents": 4000
+        }
+      ],
+      "expected": [
+        {
+          "dueCents": 6000,
+          "status": "closed"
+        },
+        {
+          "dueCents": 0,
+          "status": "open"
+        }
+      ],
+      "expectedCreditCents": 1000
+    },
+    {
+      "note": "fecho a 31 em fevereiro",
+      "today": "2026-02-28",
+      "creditCard": {
+        "closingDay": 31,
+        "paymentDay": 10
+      },
+      "statements": [
+        {
+          "closingMonth": "2026-02",
+          "totalCents": 5000,
+          "paidCents": 0
+        }
+      ],
+      "expected": [
+        {
+          "dueCents": 5000,
+          "status": "open"
+        }
+      ],
+      "expectedCreditCents": 0
+    }
+  ],
+  "allocation": [
+    {
+      "note": "CC-07: adiantamento a meio do ciclo",
+      "amountCents": 20000,
+      "openMonth": "2026-02",
+      "statements": [
+        {
+          "closingMonth": "2026-02",
+          "totalCents": 30000,
+          "paidCents": 0
+        }
+      ],
+      "expected": {
+        "2026-02": 20000
+      }
+    },
+    {
+      "note": "CC-08: primeiro o fechado mais antigo",
+      "amountCents": 30000,
+      "openMonth": "2026-02",
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": 25000,
+          "paidCents": 0
+        },
+        {
+          "closingMonth": "2026-02",
+          "totalCents": 8000,
+          "paidCents": 0
+        }
+      ],
+      "expected": {
+        "2026-01": 25000,
+        "2026-02": 5000
+      }
+    },
+    {
+      "note": "pagamento exato do extrato fechado",
+      "amountCents": 25000,
+      "openMonth": "2026-02",
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": 25000,
+          "paidCents": 0
+        },
+        {
+          "closingMonth": "2026-02",
+          "totalCents": 8000,
+          "paidCents": 0
+        }
+      ],
+      "expected": {
+        "2026-01": 25000
+      }
+    },
+    {
+      "note": "pagamento parcial",
+      "amountCents": 10000,
+      "openMonth": "2026-02",
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": 25000,
+          "paidCents": 0
+        },
+        {
+          "closingMonth": "2026-02",
+          "totalCents": 8000,
+          "paidCents": 0
+        }
+      ],
+      "expected": {
+        "2026-01": 10000
+      }
+    },
+    {
+      "note": "excedente fica no extrato em curso",
+      "amountCents": 40000,
+      "openMonth": "2026-02",
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": 25000,
+          "paidCents": 0
+        },
+        {
+          "closingMonth": "2026-02",
+          "totalCents": 8000,
+          "paidCents": 0
+        }
+      ],
+      "expected": {
+        "2026-01": 25000,
+        "2026-02": 15000
+      }
+    },
+    {
+      "note": "sem dívida: tudo para o extrato em curso, que ainda não existe",
+      "amountCents": 5000,
+      "openMonth": "2026-02",
+      "statements": [],
+      "expected": {
+        "2026-02": 5000
+      }
+    },
+    {
+      "note": "ignora os extratos já pagos",
+      "amountCents": 5000,
+      "openMonth": "2026-03",
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": 25000,
+          "paidCents": 25000
+        },
+        {
+          "closingMonth": "2026-02",
+          "totalCents": 8000,
+          "paidCents": 0
+        },
+        {
+          "closingMonth": "2026-03",
+          "totalCents": 1000,
+          "paidCents": 0
+        }
+      ],
+      "expected": {
+        "2026-02": 5000
+      }
+    },
+    {
+      "note": "conta com o crédito que vem de trás",
+      "amountCents": 10000,
+      "openMonth": "2026-02",
+      "statements": [
+        {
+          "closingMonth": "2026-01",
+          "totalCents": 20000,
+          "paidCents": 25000
+        },
+        {
+          "closingMonth": "2026-02",
+          "totalCents": 8000,
+          "paidCents": 0
+        }
+      ],
+      "expected": {
+        "2026-02": 10000
+      }
+    }
+  ],
+  "opening": [
+    {
+      "note": "dívida inicial no extrato em curso nesse dia",
+      "openingDate": "2026-12-23",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "openingBalanceCents": -25000,
+      "expected": {
+        "closingMonth": "2027-01",
+        "totalCents": 25000
+      }
+    },
+    {
+      "note": "no dia do fecho ainda é o extrato desse mês",
+      "openingDate": "2026-01-15",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "openingBalanceCents": -100,
+      "expected": {
+        "closingMonth": "2026-01",
+        "totalCents": 100
+      }
+    },
+    {
+      "note": "sem dívida não há extrato",
+      "openingDate": "2026-01-15",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "openingBalanceCents": 0,
+      "expected": null
+    }
+  ],
+  "paymentDate": [
+    {
+      "note": "fecha a 15 e paga a 16",
+      "closingMonth": "2026-01",
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      },
+      "expected": "2026-01-16"
+    },
+    {
+      "note": "fecha a 20 e paga a 5 do mês seguinte",
+      "closingMonth": "2026-12",
+      "creditCard": {
+        "closingDay": 20,
+        "paymentDay": 5
+      },
+      "expected": "2027-01-05"
+    },
+    {
+      "note": "dia de pagamento que o mês não tem",
+      "closingMonth": "2026-02",
+      "creditCard": {
+        "closingDay": 20,
+        "paymentDay": 31
+      },
+      "expected": "2026-02-28"
+    }
+  ]
+}

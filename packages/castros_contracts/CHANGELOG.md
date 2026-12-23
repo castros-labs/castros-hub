@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+
+- Payments of credit card statements: `statementPayments` in a transaction and `openingStatementId` in the card terms.
+
 ## 0.6.0
 
 - Entities and categorisation rules of castros-finance (`finance-ledger`), with the 13 starter rules.

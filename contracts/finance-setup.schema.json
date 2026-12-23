@@ -47,6 +47,11 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128
+        },
+        "openingStatementId": {
+          "description": "Statement that holds the opening debt. Absent = there is none.",
+          "type": "string",
+          "pattern": "^.{1,128}_[0-9]{4}-(0[1-9]|1[0-2])$"
         }
       }
     },
@@ -400,6 +405,7 @@
           "maximum": 365
         },
         "cardReminderDay": {
+          "description": "Not used: the reminder follows the payment day of each card.",
           "type": "integer",
           "minimum": 1,
           "maximum": 28

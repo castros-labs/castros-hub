@@ -78,7 +78,7 @@ flowchart LR
 |---|---|---|
 | `onboardingCompletedAt` | timestamp | Opening balances done |
 | `fundingKeyMap` | map `{fundingKey: accountId}` | Maps Tech `fundingKey`s to finance accounts (bridge) |
-| `alerts` | map | `{ warrantyDays: 30, vehicleOffsetsDays: [30,15,7], vehicleCountdownDays: 90, cardReminderDay: 16, pprReminderDay: 28 }` |
+| `alerts` | map | `{ warrantyDays: 30, vehicleOffsetsDays: [30,15,7], vehicleCountdownDays: 90, pprReminderDay: 28 }`. The card reminder follows the payment day of each card |
 | `defaultPaymentMethodId` | string | Pre-selected in quick add |
 | `netWorthGoals` | map `{"2027": cents}` | Annual net worth goals |
 
@@ -94,7 +94,7 @@ flowchart LR
 | `balanceCents` | int | ✔ | Maintained with `increment()` in the same batch as each transaction |
 | `operationalBufferCents` | int | | For the Calculadora (e.g. 50000). The only place buffers are stored |
 | `includeInNetWorth` | bool | ✔ | |
-| `creditCard` | map | | Only for `creditCard`: `{ limitCents, closingDay: 15, paymentDay: 16, paymentAccountId }` |
+| `creditCard` | map | | Only for `creditCard`: `{ limitCents, closingDay: 15, paymentDay: 16, paymentAccountId, openingStatementId }` |
 | `order`, `archived` | int, bool | ✔ | UI |
 | `color` | string | | `#RRGGBB` |
 
@@ -126,6 +126,7 @@ flowchart LR
 | `toAccountId` | string | | Destination for `transfer`, and for `investment` into CA/PPR accounts |
 | `direction` | enum | | `in` / `out`: required for `investment` (out = buy/contribution, in = sale/redemption) and `settlement` (in = third party pays me) |
 | `statementId` | string | | Credit-card statement (`{accountId}_{closingMonth}`). Stored, like `accountingMonth` |
+| `statementPayments` | map `<statementId, int>` | | Payment to a credit card (`transfer`): cents allocated to each statement. Adds up to `amountCents`. An edit or a delete reverses exactly this |
 | `roundUp` | map | | `{ cents, skipped, portfolioId }` (expenses only) |
 | `thirdParty` | map | | `{ thirdPartyId, sharePct (1–100), shareCents }` |
 | `recurringId` | string | | |
@@ -182,6 +183,8 @@ Shape: `financeCategoryRule` in [`finance-ledger.schema.json`](../../contracts/f
 ### `finance/main/cardStatements/{accountId}_{YYYY-MM}`
 
 `accountId`, `accountingMonth`, `periodStart` (day 16 of the previous month), `periodEnd` (day 15), `totalCents`, `paidCents` (both via `increment`), `status` (`open` → `closed` → `paid`), `closedAt`, `paidAt`.
+
+The opening debt of a card is in `totalCents` of the statement of its opening date (`accounts/{id}.creditCard.openingStatementId`), so the dues of all the statements add up to the debt of the card. `status` is written when an app opens and can be behind: clients calculate it from the dates and the amounts, with the credit carried from older statements. Rules: [credit card cycle](https://github.com/castros-labs/castros-finance/blob/main/docs/04-domain/credit-card-cycle.md); vectors: [`finance-card-statements.json`](../../contracts/test-vectors/finance-card-statements.json).
 
 ### `finance/main/summaries/{YYYY-MM}`
 
