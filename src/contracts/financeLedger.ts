@@ -231,3 +231,51 @@ export const FinanceCategoryRuleSchema = z.strictObject({
   }
 });
 export type FinanceCategoryRule = z.infer<typeof FinanceCategoryRuleSchema>;
+
+/** What the owner typed once and the app repeats. Only income, expense and transfer. Without a date, a month or effects: those are decided when each month is confirmed. */
+export const FinanceRecurringTemplateSchema = z.strictObject({
+  type: FinanceTransactionTypeSchema,
+  description: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 120, "Must have at most 120 characters"),
+  entityId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
+  entityName: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 120, "Must have at most 120 characters").optional(),
+  /** Absent = "Por categorizar". */
+  categoryId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
+  categorySource: FinanceCategorySourceSchema,
+  /** With variableAmount, the last amount confirmed. */
+  amountCents: PositiveCentsSchema,
+  /** Source account; the account credited by an income. */
+  accountId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters"),
+  paymentMethodId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
+  toAccountId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
+  /** "Sem Round Up" every month. */
+  skipRoundUp: z.boolean().optional(),
+  thirdParty: FinanceThirdPartyShareSchema.optional(),
+  notes: z.string().refine((s) => cpLen(s) <= 1000, "Must have at most 1000 characters").optional(),
+}).superRefine((v, ctx) => {
+  if (v.type === "expense") {
+    if (v.paymentMethodId === undefined) ctx.addIssue({ code: "custom", path: ["paymentMethodId"], message: "Required when type is \"expense\"" });
+  }
+  if (v.type === "transfer") {
+    if (v.toAccountId === undefined) ctx.addIssue({ code: "custom", path: ["toAccountId"], message: "Required when type is \"transfer\"" });
+  }
+});
+export type FinanceRecurringTemplate = z.infer<typeof FinanceRecurringTemplateSchema>;
+
+/** finance/main/recurring/{id}: a monthly transaction (RF-FIN-18). When a month is due, the app creates the pending transaction rec-{id}-{YYYY-MM}. */
+export const FinanceRecurringSchema = z.strictObject({
+  template: FinanceRecurringTemplateSchema,
+  dayOfMonth: z.int().min(1).max(28),
+  /** The amount changes every month: the owner types it before confirming. */
+  variableAmount: z.boolean(),
+  /** First date without a transaction yet, always on dayOfMonth. */
+  nextDueDate: IsoDateSchema,
+  /** Absent until the first one is created. */
+  lastGeneratedMonth: IsoMonthSchema.optional(),
+  /** Month of the last one. Absent = no end. */
+  endMonth: IsoMonthSchema.optional(),
+  /** false: stopped by the owner, or the last one was created. */
+  active: z.boolean(),
+  /** Document version, starts at 1. */
+  schemaVersion: z.int().min(1),
+});
+export type FinanceRecurring = z.infer<typeof FinanceRecurringSchema>;

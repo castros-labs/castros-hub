@@ -1,0 +1,214 @@
+{
+  "description": "Recurring transactions (castros-finance docs/04-domain/transactions-and-third-parties.md#recurring-items-pending). due: from nextDueDate on, one month at a time, every date that is not after today and whose month is not after endMonth is created; nextDueDate moves to the month after the last one; active ends when that month is after endMonth; remaining counts the months from nextDueDate to endMonth. first: the first date on dayOfMonth that is not before from and whose month is after the month in after (the last one that already has a transaction).",
+  "due": [
+    {
+      "note": "ainda não chegou o dia",
+      "dayOfMonth": 5,
+      "nextDueDate": "2026-03-05",
+      "today": "2026-03-04",
+      "expected": {
+        "months": [],
+        "nextDueDate": "2026-03-05",
+        "active": true
+      }
+    },
+    {
+      "note": "no próprio dia",
+      "dayOfMonth": 5,
+      "nextDueDate": "2026-03-05",
+      "today": "2026-03-05",
+      "expected": {
+        "months": [
+          "2026-03"
+        ],
+        "nextDueDate": "2026-04-05",
+        "active": true
+      }
+    },
+    {
+      "note": "aberta mais tarde no mesmo mês",
+      "dayOfMonth": 5,
+      "nextDueDate": "2026-03-05",
+      "today": "2026-03-28",
+      "expected": {
+        "months": [
+          "2026-03"
+        ],
+        "nextDueDate": "2026-04-05",
+        "active": true
+      }
+    },
+    {
+      "note": "dois meses sem abrir a app criam dois",
+      "dayOfMonth": 5,
+      "nextDueDate": "2026-02-05",
+      "today": "2026-03-20",
+      "expected": {
+        "months": [
+          "2026-02",
+          "2026-03"
+        ],
+        "nextDueDate": "2026-04-05",
+        "active": true
+      }
+    },
+    {
+      "note": "no terceiro mês o dia ainda não chegou",
+      "dayOfMonth": 20,
+      "nextDueDate": "2026-02-20",
+      "today": "2026-04-19",
+      "expected": {
+        "months": [
+          "2026-02",
+          "2026-03"
+        ],
+        "nextDueDate": "2026-04-20",
+        "active": true
+      }
+    },
+    {
+      "note": "depois de criar, reabrir no mesmo dia não cria mais",
+      "dayOfMonth": 5,
+      "nextDueDate": "2026-04-05",
+      "today": "2026-03-05",
+      "expected": {
+        "months": [],
+        "nextDueDate": "2026-04-05",
+        "active": true
+      }
+    },
+    {
+      "note": "viragem do ano",
+      "dayOfMonth": 28,
+      "nextDueDate": "2026-11-28",
+      "today": "2027-01-28",
+      "expected": {
+        "months": [
+          "2026-11",
+          "2026-12",
+          "2027-01"
+        ],
+        "nextDueDate": "2027-02-28",
+        "active": true
+      }
+    },
+    {
+      "note": "dia 28 em fevereiro",
+      "dayOfMonth": 28,
+      "nextDueDate": "2026-02-28",
+      "today": "2026-02-28",
+      "expected": {
+        "months": [
+          "2026-02"
+        ],
+        "nextDueDate": "2026-03-28",
+        "active": true
+      }
+    },
+    {
+      "note": "faltam cinco, contando com o que ainda não chegou",
+      "dayOfMonth": 10,
+      "nextDueDate": "2026-08-10",
+      "today": "2026-08-09",
+      "endMonth": "2026-12",
+      "expected": {
+        "months": [],
+        "nextDueDate": "2026-08-10",
+        "active": true,
+        "remaining": 5
+      }
+    },
+    {
+      "note": "o último mês desativa o modelo",
+      "dayOfMonth": 10,
+      "nextDueDate": "2026-12-10",
+      "today": "2026-12-10",
+      "endMonth": "2026-12",
+      "expected": {
+        "months": [
+          "2026-12"
+        ],
+        "nextDueDate": "2027-01-10",
+        "active": false,
+        "remaining": 0
+      }
+    },
+    {
+      "note": "muito tempo sem abrir: para no último mês",
+      "dayOfMonth": 10,
+      "nextDueDate": "2026-10-10",
+      "today": "2027-03-01",
+      "endMonth": "2026-12",
+      "expected": {
+        "months": [
+          "2026-10",
+          "2026-11",
+          "2026-12"
+        ],
+        "nextDueDate": "2027-01-10",
+        "active": false,
+        "remaining": 0
+      }
+    },
+    {
+      "note": "o último mês já passou: não cria nada",
+      "dayOfMonth": 10,
+      "nextDueDate": "2027-01-10",
+      "today": "2027-01-10",
+      "endMonth": "2026-12",
+      "expected": {
+        "months": [],
+        "nextDueDate": "2027-01-10",
+        "active": false,
+        "remaining": 0
+      }
+    }
+  ],
+  "first": [
+    {
+      "note": "o dia ainda não passou este mês",
+      "dayOfMonth": 20,
+      "from": "2026-03-10",
+      "expected": "2026-03-20"
+    },
+    {
+      "note": "é hoje",
+      "dayOfMonth": 10,
+      "from": "2026-03-10",
+      "expected": "2026-03-10"
+    },
+    {
+      "note": "já passou: mês seguinte",
+      "dayOfMonth": 5,
+      "from": "2026-03-10",
+      "expected": "2026-04-05"
+    },
+    {
+      "note": "dezembro passa para janeiro",
+      "dayOfMonth": 5,
+      "from": "2026-12-23",
+      "expected": "2027-01-05"
+    },
+    {
+      "note": "este mês já tem um: mês seguinte",
+      "dayOfMonth": 20,
+      "from": "2026-03-10",
+      "after": "2026-03",
+      "expected": "2026-04-20"
+    },
+    {
+      "note": "já criado há meses: não volta atrás",
+      "dayOfMonth": 20,
+      "from": "2026-03-10",
+      "after": "2026-01",
+      "expected": "2026-03-20"
+    },
+    {
+      "note": "reativado: recomeça no próximo dia, sem os meses parados",
+      "dayOfMonth": 1,
+      "from": "2026-06-15",
+      "after": "2026-02",
+      "expected": "2026-07-01"
+    }
+  ]
+}

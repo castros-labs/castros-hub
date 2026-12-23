@@ -57,6 +57,13 @@ class _EuroFieldState extends State<EuroField> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    // Opened to change the amount: typing replaces it.
+    if (widget.autofocus) _controller.selection = TextSelection(baseOffset: 0, extentOffset: _controller.text.length);
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();

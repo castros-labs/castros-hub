@@ -2,7 +2,7 @@ name: castros_core
 description: >-
   Shared Flutter code for castros-finance and castros-tech (ADR-0011): Firebase init,
   Google sign-in with the owner claim gate, biometric lock, FLAG_SECURE, theme and pt-PT base.
-version: 0.3.6
+version: 0.3.7
 publish_to: none
 
 environment:
