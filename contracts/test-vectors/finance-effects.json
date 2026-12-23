@@ -1064,6 +1064,25 @@
         "entityName": "Loja A"
       },
       "expected": {}
+    },
+    {
+      "note": "mês saltado de um recorrente: sem efeitos",
+      "transaction": {
+        "type": "expense",
+        "status": "skipped",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "Teste",
+        "categoryId": "supermarket",
+        "categorySource": "manual",
+        "amountCents": 4374,
+        "accountId": "multibanco",
+        "schemaVersion": 1,
+        "entityId": "hiperA",
+        "entityName": "Loja A",
+        "recurringId": "renda"
+      },
+      "expected": {}
     }
   ]
 }

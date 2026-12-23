@@ -1480,3 +1480,321 @@ final class FinanceCategoryRule {
     'schemaVersion': schemaVersion,
   };
 }
+
+/// What the owner typed once and the app repeats. Only income, expense and transfer. Without a date, a month or effects: those are decided when each month is confirmed.
+final class FinanceRecurringTemplate {
+  const FinanceRecurringTemplate({
+    required this.type,
+    required this.description,
+    this.entityId,
+    this.entityName,
+    this.categoryId,
+    required this.categorySource,
+    required this.amountCents,
+    required this.accountId,
+    this.paymentMethodId,
+    this.toAccountId,
+    this.skipRoundUp,
+    this.thirdParty,
+    this.notes,
+  });
+
+  factory FinanceRecurringTemplate.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {
+        'type',
+        'description',
+        'entityId',
+        'entityName',
+        'categoryId',
+        'categorySource',
+        'amountCents',
+        'accountId',
+        'paymentMethodId',
+        'toAccountId',
+        'skipRoundUp',
+        'thirdParty',
+        'notes',
+      },
+      required: const ['type', 'description', 'categorySource', 'amountCents', 'accountId'],
+    );
+    if (m['type'] == 'expense') {
+      J.requireKey(m, 'paymentMethodId', path, 'when type is "expense"');
+    }
+    if (m['type'] == 'transfer') {
+      J.requireKey(m, 'toAccountId', path, 'when type is "transfer"');
+    }
+    return FinanceRecurringTemplate(
+      type: FinanceTransactionType.fromJson(m['type'], '$path/type'),
+      description: J.string(m['description'], '$path/description', minLength: 1, maxLength: 120),
+      entityId: m.containsKey('entityId')
+          ? J.string(m['entityId'], '$path/entityId', minLength: 1, maxLength: 128)
+          : null,
+      entityName: m.containsKey('entityName')
+          ? J.string(m['entityName'], '$path/entityName', minLength: 1, maxLength: 120)
+          : null,
+      categoryId: m.containsKey('categoryId')
+          ? J.string(m['categoryId'], '$path/categoryId', minLength: 1, maxLength: 128)
+          : null,
+      categorySource: FinanceCategorySource.fromJson(m['categorySource'], '$path/categorySource'),
+      amountCents: Defs.positiveCents(m['amountCents'], '$path/amountCents'),
+      accountId: J.string(m['accountId'], '$path/accountId', minLength: 1, maxLength: 128),
+      paymentMethodId: m.containsKey('paymentMethodId')
+          ? J.string(m['paymentMethodId'], '$path/paymentMethodId', minLength: 1, maxLength: 128)
+          : null,
+      toAccountId: m.containsKey('toAccountId')
+          ? J.string(m['toAccountId'], '$path/toAccountId', minLength: 1, maxLength: 128)
+          : null,
+      skipRoundUp: m.containsKey('skipRoundUp') ? J.boolean(m['skipRoundUp'], '$path/skipRoundUp') : null,
+      thirdParty: m.containsKey('thirdParty')
+          ? FinanceThirdPartyShare.fromJson(m['thirdParty'], '$path/thirdParty')
+          : null,
+      notes: m.containsKey('notes') ? J.string(m['notes'], '$path/notes', maxLength: 1000) : null,
+    );
+  }
+
+  final FinanceTransactionType type;
+
+  final String description;
+
+  final String? entityId;
+
+  final String? entityName;
+
+  /// Absent = "Por categorizar".
+  final String? categoryId;
+
+  final FinanceCategorySource categorySource;
+
+  /// With variableAmount, the last amount confirmed.
+  final Money amountCents;
+
+  /// Source account; the account credited by an income.
+  final String accountId;
+
+  final String? paymentMethodId;
+
+  final String? toAccountId;
+
+  /// "Sem Round Up" every month.
+  final bool? skipRoundUp;
+
+  final FinanceThirdPartyShare? thirdParty;
+
+  final String? notes;
+
+  FinanceRecurringTemplate copyWith({
+    FinanceTransactionType? type,
+    String? description,
+    Object? entityId = J.unset,
+    Object? entityName = J.unset,
+    Object? categoryId = J.unset,
+    FinanceCategorySource? categorySource,
+    Money? amountCents,
+    String? accountId,
+    Object? paymentMethodId = J.unset,
+    Object? toAccountId = J.unset,
+    Object? skipRoundUp = J.unset,
+    Object? thirdParty = J.unset,
+    Object? notes = J.unset,
+  }) => FinanceRecurringTemplate(
+    type: type ?? this.type,
+    description: description ?? this.description,
+    entityId: identical(entityId, J.unset) ? this.entityId : entityId as String?,
+    entityName: identical(entityName, J.unset) ? this.entityName : entityName as String?,
+    categoryId: identical(categoryId, J.unset) ? this.categoryId : categoryId as String?,
+    categorySource: categorySource ?? this.categorySource,
+    amountCents: amountCents ?? this.amountCents,
+    accountId: accountId ?? this.accountId,
+    paymentMethodId: identical(paymentMethodId, J.unset) ? this.paymentMethodId : paymentMethodId as String?,
+    toAccountId: identical(toAccountId, J.unset) ? this.toAccountId : toAccountId as String?,
+    skipRoundUp: identical(skipRoundUp, J.unset) ? this.skipRoundUp : skipRoundUp as bool?,
+    thirdParty: identical(thirdParty, J.unset) ? this.thirdParty : thirdParty as FinanceThirdPartyShare?,
+    notes: identical(notes, J.unset) ? this.notes : notes as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FinanceRecurringTemplate &&
+          type == other.type &&
+          description == other.description &&
+          entityId == other.entityId &&
+          entityName == other.entityName &&
+          categoryId == other.categoryId &&
+          categorySource == other.categorySource &&
+          amountCents == other.amountCents &&
+          accountId == other.accountId &&
+          paymentMethodId == other.paymentMethodId &&
+          toAccountId == other.toAccountId &&
+          skipRoundUp == other.skipRoundUp &&
+          thirdParty == other.thirdParty &&
+          notes == other.notes;
+
+  @override
+  int get hashCode => Object.hashAll([
+    type,
+    description,
+    entityId,
+    entityName,
+    categoryId,
+    categorySource,
+    amountCents,
+    accountId,
+    paymentMethodId,
+    toAccountId,
+    skipRoundUp,
+    thirdParty,
+    notes,
+  ]);
+
+  @override
+  String toString() =>
+      'FinanceRecurringTemplate(type: $type, description: $description, entityId: $entityId, entityName: $entityName, categoryId: $categoryId, categorySource: $categorySource, amountCents: $amountCents, accountId: $accountId, paymentMethodId: $paymentMethodId, toAccountId: $toAccountId, skipRoundUp: $skipRoundUp, thirdParty: $thirdParty, notes: $notes)';
+
+  Map<String, Object?> toJson() => {
+    'type': type.wire,
+    'description': description,
+    'entityId': ?entityId,
+    'entityName': ?entityName,
+    'categoryId': ?categoryId,
+    'categorySource': categorySource.wire,
+    'amountCents': amountCents.cents,
+    'accountId': accountId,
+    'paymentMethodId': ?paymentMethodId,
+    'toAccountId': ?toAccountId,
+    'skipRoundUp': ?skipRoundUp,
+    if (thirdParty case final x0?) 'thirdParty': x0.toJson(),
+    'notes': ?notes,
+  };
+}
+
+/// finance/main/recurring/{id}: a monthly transaction (RF-FIN-18). When a month is due, the app creates the pending transaction rec-{id}-{YYYY-MM}.
+final class FinanceRecurring {
+  const FinanceRecurring({
+    required this.template,
+    required this.dayOfMonth,
+    required this.variableAmount,
+    required this.nextDueDate,
+    this.lastGeneratedMonth,
+    this.endMonth,
+    required this.active,
+    required this.schemaVersion,
+  });
+
+  factory FinanceRecurring.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {
+        'template',
+        'dayOfMonth',
+        'variableAmount',
+        'nextDueDate',
+        'lastGeneratedMonth',
+        'endMonth',
+        'active',
+        'schemaVersion',
+      },
+      required: const ['template', 'dayOfMonth', 'variableAmount', 'nextDueDate', 'active', 'schemaVersion'],
+    );
+    return FinanceRecurring(
+      template: FinanceRecurringTemplate.fromJson(m['template'], '$path/template'),
+      dayOfMonth: J.integer(m['dayOfMonth'], '$path/dayOfMonth', minimum: 1, maximum: 28),
+      variableAmount: J.boolean(m['variableAmount'], '$path/variableAmount'),
+      nextDueDate: Defs.isoDate(m['nextDueDate'], '$path/nextDueDate'),
+      lastGeneratedMonth: m.containsKey('lastGeneratedMonth')
+          ? Defs.isoMonth(m['lastGeneratedMonth'], '$path/lastGeneratedMonth')
+          : null,
+      endMonth: m.containsKey('endMonth') ? Defs.isoMonth(m['endMonth'], '$path/endMonth') : null,
+      active: J.boolean(m['active'], '$path/active'),
+      schemaVersion: J.integer(m['schemaVersion'], '$path/schemaVersion', minimum: 1),
+    );
+  }
+
+  final FinanceRecurringTemplate template;
+
+  final int dayOfMonth;
+
+  /// The amount changes every month: the owner types it before confirming.
+  final bool variableAmount;
+
+  /// First date without a transaction yet, always on dayOfMonth.
+  final LisbonDate nextDueDate;
+
+  /// Absent until the first one is created.
+  final YearMonth? lastGeneratedMonth;
+
+  /// Month of the last one. Absent = no end.
+  final YearMonth? endMonth;
+
+  /// false: stopped by the owner, or the last one was created.
+  final bool active;
+
+  /// Document version, starts at 1.
+  final int schemaVersion;
+
+  FinanceRecurring copyWith({
+    FinanceRecurringTemplate? template,
+    int? dayOfMonth,
+    bool? variableAmount,
+    LisbonDate? nextDueDate,
+    Object? lastGeneratedMonth = J.unset,
+    Object? endMonth = J.unset,
+    bool? active,
+    int? schemaVersion,
+  }) => FinanceRecurring(
+    template: template ?? this.template,
+    dayOfMonth: dayOfMonth ?? this.dayOfMonth,
+    variableAmount: variableAmount ?? this.variableAmount,
+    nextDueDate: nextDueDate ?? this.nextDueDate,
+    lastGeneratedMonth: identical(lastGeneratedMonth, J.unset)
+        ? this.lastGeneratedMonth
+        : lastGeneratedMonth as YearMonth?,
+    endMonth: identical(endMonth, J.unset) ? this.endMonth : endMonth as YearMonth?,
+    active: active ?? this.active,
+    schemaVersion: schemaVersion ?? this.schemaVersion,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FinanceRecurring &&
+          template == other.template &&
+          dayOfMonth == other.dayOfMonth &&
+          variableAmount == other.variableAmount &&
+          nextDueDate == other.nextDueDate &&
+          lastGeneratedMonth == other.lastGeneratedMonth &&
+          endMonth == other.endMonth &&
+          active == other.active &&
+          schemaVersion == other.schemaVersion;
+
+  @override
+  int get hashCode => Object.hashAll([
+    template,
+    dayOfMonth,
+    variableAmount,
+    nextDueDate,
+    lastGeneratedMonth,
+    endMonth,
+    active,
+    schemaVersion,
+  ]);
+
+  @override
+  String toString() =>
+      'FinanceRecurring(template: $template, dayOfMonth: $dayOfMonth, variableAmount: $variableAmount, nextDueDate: $nextDueDate, lastGeneratedMonth: $lastGeneratedMonth, endMonth: $endMonth, active: $active, schemaVersion: $schemaVersion)';
+
+  Map<String, Object?> toJson() => {
+    'template': template.toJson(),
+    'dayOfMonth': dayOfMonth,
+    'variableAmount': variableAmount,
+    'nextDueDate': nextDueDate.toJson(),
+    if (lastGeneratedMonth case final x0?) 'lastGeneratedMonth': x0.toJson(),
+    if (endMonth case final x0?) 'endMonth': x0.toJson(),
+    'active': active,
+    'schemaVersion': schemaVersion,
+  };
+}

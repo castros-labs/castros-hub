@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+
+- Recurring transactions of castros-finance: `FinanceRecurring` and `FinanceRecurringTemplate`.
+
 ## 0.8.0
 
 - Third parties of castros-finance: the document `FinanceThirdParty`, and `fixed` for a part typed in euros.

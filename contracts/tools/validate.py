@@ -22,6 +22,7 @@ Checks beyond JSON Schema:
   * Card statements: dues, credit, status and allocation follow the rules.
   * Third party's part: percentages, fixed amounts and refusals follow the rules, and
     the parts in the ledger effects are the ones their percentage gives.
+  * Recurring: the months to create, the next date and what is left follow the rules.
   * Site content: checksum matches; public tracking ids are the SHA-256 of their input.
   * WO document: subtotal/total/labour arithmetic is consistent.
 """
@@ -323,6 +324,37 @@ for case in card_vectors["allocation"]:
         expected[case["openMonth"]] = expected.get(case["openMonth"], 0) + left
     if case["expected"] != expected:
         errors.append(f"finance-card-statements: {case['note']}: expected {expected}")
+
+# ---------------------------------------------------------------- recurring
+def month_index(month: str) -> int:
+    return int(month[:4]) * 12 + int(month[5:7]) - 1
+
+
+def month_date(index: int, day: int) -> date:
+    return date(index // 12, index % 12 + 1, day)
+
+
+recurring = load("test-vectors/finance-recurring.json")
+for case in recurring["due"]:
+    day, index = case["dayOfMonth"], month_index(case["nextDueDate"])
+    end = month_index(case["endMonth"]) if "endMonth" in case else None
+    months = []
+    while (end is None or index <= end) and month_date(index, day) <= date.fromisoformat(case["today"]):
+        months.append(month_date(index, day).isoformat()[:7])
+        index += 1
+    expected = {"months": months, "nextDueDate": month_date(index, day).isoformat(), "active": end is None or index <= end}
+    if end is not None:
+        expected["remaining"] = max(end - index + 1, 0)
+    if case["nextDueDate"][8:] != f"{day:02d}" or case["expected"] != expected:
+        errors.append(f"finance-recurring: {case['note']}: expected {expected}")
+for case in recurring["first"]:
+    index = month_index(case["from"])
+    if month_date(index, case["dayOfMonth"]) < date.fromisoformat(case["from"]):
+        index += 1
+    if "after" in case:
+        index = max(index, month_index(case["after"]) + 1)
+    if case["expected"] != month_date(index, case["dayOfMonth"]).isoformat():
+        errors.append(f"finance-recurring: {case['note']}: expected {month_date(index, case['dayOfMonth'])}")
 
 if errors:
     print("FAILED")
