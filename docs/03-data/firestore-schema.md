@@ -33,7 +33,7 @@ flowchart LR
 
   F --> Fm["main 📄"]
   Fm --> F1["accounts"] & F2["paymentMethods"] & F3["transactions"] & F4["categories"] & F5["categoryRules"] & F6["entities"] & F7["thirdParties"] & F8["recurring"] & F9["cardStatements"] & F10["summaries"] & F11["netWorthSnapshots"]
-  Fm --> F12["portfolios"] & F13["instruments"] & F14["trades"] & F15["savingsCertificates"] & F16["pprPlans"] & F17["challenges"] & F18["allocation"] & F19["warranties"] & F20["vehicles"] & F21["vehicleDeadlines"]
+  Fm --> F12["portfolios"] & F13["instruments"] & F14["trades"] & F15["savingsCertificates"] & F16["pprPlans"] & F17["challenges"] & F18["allocation"] & F19["warranties"] & F20["vehicles"] & F21["vehicleDeadlines"] & F22["writes"]
   F15 --> F15e["events"]
   F16 --> F16e["events"]
   F --> Fk["market 📄"] --> Fq["quotes"]
@@ -138,7 +138,7 @@ flowchart LR
 | `notes` | string ≤1000 | | Not indexed |
 | `deletedAt` | timestamp \| null | | Soft delete; summaries are decremented |
 
-**Write pattern (one atomic batch):** transaction + `accounts/{id}.balanceCents` (and `toAccountId`) + `summaries/{accountingMonth}` + `cardStatements/{id}` (if card) + `entities/{id}.categoryStats.{cat}` + `thirdParties/{id}.balanceCents`, all with `increment()`, so the batch works offline. Shapes: [`finance-ledger.schema.json`](../../contracts/finance-ledger.schema.json) (transactions, summaries, statements); effects: [`finance-effects.json`](../../contracts/test-vectors/finance-effects.json).
+**Write pattern (one atomic batch):** transaction + `accounts/{id}.balanceCents` (and `toAccountId`) + `summaries/{accountingMonth}` + `cardStatements/{id}` (if card) + `entities/{id}.categoryStats.{cat}` + `thirdParties/{id}.balanceCents`, all with `increment()`, so the batch works offline, + a receipt in [`writes`](#financemainwriteswriteid), so a batch that is sent twice counts once. Shapes: [`finance-ledger.schema.json`](../../contracts/finance-ledger.schema.json) (transactions, summaries, statements); effects: [`finance-effects.json`](../../contracts/test-vectors/finance-effects.json).
 
 ### `finance/main/categories/{categoryId}`
 
@@ -197,6 +197,14 @@ The opening debt of a card is in `totalCents` of the statement of its opening da
 | `byCategory` | map `<categoryId, int>` | Income and expense categories. What is missing to the totals is "Por categorizar" |
 | `byGroup` | map `<group, int>` | |
 | `txCount` | int | |
+
+### `finance/main/writes/{writeId}`
+
+`at` (= request time) and nothing else. A receipt: **every batch that writes under `finance/main` creates one**, with an auto-ID, whoever writes it (Finance app, Hub, confirmation of a bridge event).
+
+`increment()` is not idempotent, and the SDKs send a batch again when its confirmation is lost, with nothing that tells the server it is the same one. The rules only let a receipt be created. In a repeated batch it already exists, so the server refuses the batch as a whole with `permission-denied`. The client then reads the receipt from the server: if it exists, the batch had been applied and there is no error to show.
+
+Receipts are never changed or deleted, and no screen reads them.
 
 ### `finance/main/netWorthSnapshots/{YYYY-MM}`
 
@@ -345,6 +353,7 @@ The platform `tech` marks manual checklists (Consola, Desktop, Smartwatch, Outro
 | `transactions` | ~2 500 | 0.6 KB | ≈ 1.5 MB/year |
 | `workOrders` (+ subcollections) | ~80 WOs, ~600 docs | 1–5 KB | Diagnostics up to ~8 KB |
 | `summaries`, `monthlyStats` | 12 + 12 | 1 KB | Dashboards read these |
+| `finance/main/writes` | ~5 000 | 0.2 KB | ≈ 1 MB/year. One per batch, never read by a screen |
 | Everything | — | — | **< 20 MB after 5 years**, i.e. ~2% of the 1 GiB Spark limit |
 
 ---

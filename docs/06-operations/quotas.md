@@ -8,7 +8,7 @@
 |---|---|---|---|
 | Firestore storage | 1 GiB | < 20 MB after 5 years | > 50× |
 | Firestore reads | 50 000 / day | ~1 500–4 000 / day (listeners + dashboards from summaries) | > 10× |
-| Firestore writes | 20 000 / day | ~100–400 / day (each transaction batch ≈ 4–6 writes) | > 50× |
+| Firestore writes | 20 000 / day | ~100–400 / day (each transaction batch ≈ 5–7 writes, receipt included) | > 50× |
 | Firestore deletes | 20 000 / day | < 50 / day | large |
 | Firestore egress | 10 GiB / month | < 200 MB | large |
 | Hosting storage | 10 GB | Hub + check + APK (~30 MB) + catalogs | large |
