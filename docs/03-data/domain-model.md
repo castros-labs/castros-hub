@@ -92,6 +92,7 @@ classDiagram
   class ThirdParty {
     +String id
     +String name
+    +Cents openingBalanceCents
     +Cents balanceCents
   }
   class RecurringTemplate {
