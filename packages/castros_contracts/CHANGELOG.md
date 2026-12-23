@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+
+- Third parties of castros-finance: the document `FinanceThirdParty`, and `fixed` for a part typed in euros.
+
 ## 0.7.0
 
 - Payments of credit card statements: `statementPayments` in a transaction and `openingStatementId` in the card terms.

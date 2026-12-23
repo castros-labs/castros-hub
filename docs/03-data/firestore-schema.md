@@ -128,7 +128,7 @@ flowchart LR
 | `statementId` | string | | Credit-card statement (`{accountId}_{closingMonth}`). Stored, like `accountingMonth` |
 | `statementPayments` | map `<statementId, int>` | | Payment to a credit card (`transfer`): cents allocated to each statement. Adds up to `amountCents`. An edit or a delete reverses exactly this |
 | `roundUp` | map | | `{ cents, skipped, portfolioId }` (expenses only) |
-| `thirdParty` | map | | `{ thirdPartyId, sharePct (1–100), shareCents }` |
+| `thirdParty` | map | | `{ thirdPartyId, sharePct (1–100), shareCents, fixed? }`. `fixed: true` when the owner typed the part in euros: `sharePct` is then only the nearest percentage. A settlement has 100% and no `fixed` |
 | `recurringId` | string | | |
 | `bridgeEventId` | string | | Set when created from the bridge (makes the transaction neutral) |
 | `warrantyId` | string | | Link to warranty |
@@ -174,7 +174,9 @@ Shape: `financeCategoryRule` in [`finance-ledger.schema.json`](../../contracts/f
 
 ### `finance/main/thirdParties/{id}`
 
-`name`, `balanceCents` (positive = they owe the owner), `archived`.
+`name`, `openingBalanceCents` (what was to settle before the first transaction), `balanceCents` (positive = they owe the owner), `archived`. Shape: [`finance-setup.schema.json`](../../contracts/finance-setup.schema.json).
+
+`balanceCents` = opening balance + the parts of the expenses − the parts of the incomes − settlements `in` + settlements `out`. The name is only here: a transaction stores the id, so a new name needs no other write.
 
 ### `finance/main/recurring/{id}`
 

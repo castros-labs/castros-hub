@@ -86,11 +86,16 @@
         "sharePct": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 100
+          "maximum": 100,
+          "description": "The part in percent. When fixed, only the nearest one (1 to 100), for reference."
         },
         "shareCents": {
-          "description": "amountCents x sharePct / 100, rounded half-even.",
+          "description": "amountCents x sharePct / 100, rounded half-even; or the amount the owner typed, when fixed.",
           "$ref": "common.schema.json#/$defs/cents"
+        },
+        "fixed": {
+          "description": "The owner typed the part in euros: a new amount keeps it, up to the whole amount. Settlements never have it.",
+          "type": "boolean"
         }
       }
     },
