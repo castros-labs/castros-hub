@@ -491,6 +491,10 @@
             "$ref": "common.schema.json#/$defs/cents"
           }
         },
+        "lastDeletionAt": {
+          "description": "Server time of the last physical delete in a collection that clients keep in sync by updatedAt. A new value makes them read those collections again.",
+          "$ref": "common.schema.json#/$defs/instant"
+        },
         "schemaVersion": {
           "description": "Document version, starts at 1.",
           "type": "integer",

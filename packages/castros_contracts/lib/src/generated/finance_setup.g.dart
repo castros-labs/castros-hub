@@ -1003,6 +1003,7 @@ final class FinanceSettings {
     this.fundingKeyMap,
     this.alerts,
     this.netWorthGoals,
+    this.lastDeletionAt,
     required this.schemaVersion,
   });
 
@@ -1016,6 +1017,7 @@ final class FinanceSettings {
         'fundingKeyMap',
         'alerts',
         'netWorthGoals',
+        'lastDeletionAt',
         'schemaVersion',
       },
       required: const ['schemaVersion'],
@@ -1033,6 +1035,9 @@ final class FinanceSettings {
       alerts: m.containsKey('alerts') ? FinanceAlerts.fromJson(m['alerts'], '$path/alerts') : null,
       netWorthGoals: m.containsKey('netWorthGoals')
           ? J.map(m['netWorthGoals'], '$path/netWorthGoals', (e1, p1) => Defs.cents(e1, p1))
+          : null,
+      lastDeletionAt: m.containsKey('lastDeletionAt')
+          ? Defs.instant(m['lastDeletionAt'], '$path/lastDeletionAt')
           : null,
       schemaVersion: J.integer(m['schemaVersion'], '$path/schemaVersion', minimum: 1),
     );
@@ -1052,6 +1057,9 @@ final class FinanceSettings {
   /// Year → net worth goal in cents.
   final Map<String, Money>? netWorthGoals;
 
+  /// Server time of the last physical delete in a collection that clients keep in sync by updatedAt. A new value makes them read those collections again.
+  final DateTime? lastDeletionAt;
+
   /// Document version, starts at 1.
   final int schemaVersion;
 
@@ -1061,6 +1069,7 @@ final class FinanceSettings {
     Object? fundingKeyMap = J.unset,
     Object? alerts = J.unset,
     Object? netWorthGoals = J.unset,
+    Object? lastDeletionAt = J.unset,
     int? schemaVersion,
   }) => FinanceSettings(
     onboardingCompletedAt: identical(onboardingCompletedAt, J.unset)
@@ -1072,6 +1081,7 @@ final class FinanceSettings {
     fundingKeyMap: identical(fundingKeyMap, J.unset) ? this.fundingKeyMap : fundingKeyMap as Map<String, String>?,
     alerts: identical(alerts, J.unset) ? this.alerts : alerts as FinanceAlerts?,
     netWorthGoals: identical(netWorthGoals, J.unset) ? this.netWorthGoals : netWorthGoals as Map<String, Money>?,
+    lastDeletionAt: identical(lastDeletionAt, J.unset) ? this.lastDeletionAt : lastDeletionAt as DateTime?,
     schemaVersion: schemaVersion ?? this.schemaVersion,
   );
 
@@ -1084,6 +1094,7 @@ final class FinanceSettings {
           J.eq(fundingKeyMap, other.fundingKeyMap) &&
           alerts == other.alerts &&
           J.eq(netWorthGoals, other.netWorthGoals) &&
+          lastDeletionAt == other.lastDeletionAt &&
           schemaVersion == other.schemaVersion;
 
   @override
@@ -1093,12 +1104,13 @@ final class FinanceSettings {
     J.hash(fundingKeyMap),
     alerts,
     J.hash(netWorthGoals),
+    lastDeletionAt,
     schemaVersion,
   ]);
 
   @override
   String toString() =>
-      'FinanceSettings(onboardingCompletedAt: $onboardingCompletedAt, defaultPaymentMethodId: $defaultPaymentMethodId, fundingKeyMap: $fundingKeyMap, alerts: $alerts, netWorthGoals: $netWorthGoals, schemaVersion: $schemaVersion)';
+      'FinanceSettings(onboardingCompletedAt: $onboardingCompletedAt, defaultPaymentMethodId: $defaultPaymentMethodId, fundingKeyMap: $fundingKeyMap, alerts: $alerts, netWorthGoals: $netWorthGoals, lastDeletionAt: $lastDeletionAt, schemaVersion: $schemaVersion)';
 
   Map<String, Object?> toJson() => {
     if (onboardingCompletedAt case final x0?) 'onboardingCompletedAt': J.instantToJson(x0),
@@ -1107,6 +1119,7 @@ final class FinanceSettings {
     if (alerts case final x0?) 'alerts': x0.toJson(),
     if (netWorthGoals case final x0?)
       'netWorthGoals': {for (final MapEntry(:key, value: x1) in x0.entries) key: x1.cents},
+    if (lastDeletionAt case final x0?) 'lastDeletionAt': J.instantToJson(x0),
     'schemaVersion': schemaVersion,
   };
 }

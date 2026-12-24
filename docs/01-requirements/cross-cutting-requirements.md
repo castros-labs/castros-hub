@@ -178,7 +178,7 @@
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
 | **RF-HUB-41** | **Hub "Hoje"** (página inicial): "Atenção hoje" com os pendentes de todos os módulos ordenados por urgência (Finance, Tech, Test e sistema), resumo do mês por módulo e estado do sistema (último backup, workflows, quotas). | • Cada item abre a lista filtrada correspondente.<br>• Sem pendentes, o cartão diz "Nada pendente". |
-| **RF-HUB-42** | **Regras comuns dos ecrãs "Hoje"** (Hub, Finance, Tech, módulo Test): primeiro "Atenção", depois o mês; só agregados e consultas indexadas (**≤ 30 leituras** por abertura); funciona offline a partir da cache com a hora da última atualização; os números vêm das mesmas regras dos vetores partilhados. | • Abertura em < 1 s a partir da cache.<br>• Teste de integração conta as leituras por abertura. |
+| **RF-HUB-42** | **Regras comuns dos ecrãs "Hoje"** (Hub, Finance, Tech, módulo Test): primeiro "Atenção", depois o mês; só agregados e consultas indexadas (**≤ 30 leituras** por abertura normal; a primeira num aparelho, depois de terminar sessão ou de apagar algo pode ler tudo uma vez); funciona offline a partir da cache com a hora da última atualização; os números vêm das mesmas regras dos vetores partilhados. | • Abertura em < 1 s a partir da cache.<br>• Teste de integração conta as leituras por abertura. |
 | **RF-HUB-43** | **Personalização**: esconder e reordenar cartões por app (`system/settings.dashboards`); o cartão "Atenção" não pode ser escondido. | • A ordem escolhida no Hub para a Tech aplica-se também na app Tech. |
 
 ## E11 — Módulo Site

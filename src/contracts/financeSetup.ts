@@ -163,6 +163,8 @@ export const FinanceSettingsSchema = z.strictObject({
   alerts: FinanceAlertsSchema.optional(),
   /** Year → net worth goal in cents. */
   netWorthGoals: z.record(z.string(), CentsSchema).optional(),
+  /** Server time of the last physical delete in a collection that clients keep in sync by updatedAt. A new value makes them read those collections again. */
+  lastDeletionAt: InstantSchema.optional(),
   /** Document version, starts at 1. */
   schemaVersion: z.int().min(1),
 });

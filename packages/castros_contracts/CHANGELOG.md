@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0
+
+- `FinanceSettings.lastDeletionAt`: tells the clients to read the reference collections again after a physical delete.
+
 ## 0.10.0
 
 - Monthly summaries by day: `incomeByDay`, `expenseByDay` and `activityByDay` of `FinanceMonthSummary`.
