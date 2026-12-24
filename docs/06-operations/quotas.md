@@ -16,7 +16,7 @@
 | Authentication | Free for Google / email providers | 2 users (owner, bot) | — |
 | Cloud Functions, Cloud Storage, Scheduler, managed export | **Not available on Spark** | Not used (by design) | — |
 
-**Biggest risk:** a bug that creates a listener loop or recomputes dashboards from raw transactions. Mitigations: dashboards read `summaries/*` and `monthlyStats/*`, listeners are scoped to the visible month, and a reads counter in the Hub's debug panel (dev builds).
+**Biggest risk:** a bug that creates a listener loop or recomputes dashboards from raw transactions. Mitigations: dashboards read `summaries/*` and `monthlyStats/*`, listeners are scoped to the visible month, castros-finance reads only the changes of its reference collections, and a reads counter in the Hub's debug panel (dev builds).
 
 ## Firebase Spark — public project
 

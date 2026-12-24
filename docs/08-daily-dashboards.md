@@ -16,7 +16,7 @@ Full analysis (12-month charts, drill-downs) stays in the Hub dashboards of each
 | Order | "Atenção" first, then the month, then shortcuts. On a phone, the first screen shows the attention list and at most 4 other cards |
 | Empty is good | When nothing needs attention, the card says "Nada pendente" (not hidden), so the owner knows it was checked |
 | Tap-through | Every number opens the list behind it, with the same filter (e.g. "3 por pagar" → WOs delivered with payment ≠ paid) |
-| Data | Only aggregates (`summaries`, `monthlyStats`, counters) and small indexed queries; **≤ 30 document reads** per open; no full scans |
+| Data | Only aggregates (`summaries`, `monthlyStats`, counters) and small indexed queries; **≤ 30 document reads** per normal open; no full scans. Reference data comes from the local copy, and only its changes are read ([Changes only](03-data/firestore-schema.md)). The first open on a device, after signing out or after something was deleted reads everything once |
 | Offline | Rendered from the local cache in < 1 s; a "atualizado às hh:mm" label shows freshness |
 | Privacy | No client names in notifications. In castros-finance, an eye button on Início replaces the amounts of that screen with "•••"; the choice stays on the device |
 | Customisation | Cards can be hidden and reordered per app (`system/settings.dashboards.{app}`); the "Atenção" card is always first and cannot be hidden |

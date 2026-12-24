@@ -15,6 +15,7 @@
 | Instants | `timestamp` (`*At`), written with `serverTimestamp()` when possible |
 | Common fields | Every mutable document has `createdAt`, `updatedAt` (`timestamp`) and `schemaVersion` (`int`, starts at `1`) |
 | Soft delete | `deletedAt: timestamp \| null` on transactions, trades, warranties, work orders, parts, payments and overhead expenses. Physical deletes are rare and always audited |
+| Changes only | Clients keep a local copy of the finance reference collections (`accounts`, `paymentMethods`, `categories`, `portfolios`, `entities`, `categoryRules`, `cardStatements`, `thirdParties`, `recurring`) and ask the server only for `updatedAt >` their last sync. **Every write there sets `updatedAt: serverTimestamp()`, and every physical delete also sets `finance/main.lastDeletionAt`**, in the same batch: a deleted document never shows up in a query of changes. A script or a client that skips this leaves the others with old data for up to 30 days |
 | Optional fields | Written as absent (not `null`) unless `null` carries meaning (`woNumber`, `deletedAt`) |
 | Text limits | `description` ≤ 120 chars, `notes` ≤ 1000 chars, `summary` ≤ 200 chars (validated in rules for critical paths) |
 
@@ -81,6 +82,7 @@ flowchart LR
 | `alerts` | map | `{ warrantyDays: 30, vehicleOffsetsDays: [30,15,7], vehicleCountdownDays: 90, pprReminderDay: 28 }`. The card reminder follows the payment day of each card |
 | `defaultPaymentMethodId` | string | Pre-selected in quick add |
 | `netWorthGoals` | map `{"2027": cents}` | Annual net worth goals |
+| `lastDeletionAt` | timestamp | Last physical delete in a reference collection (see "Changes only" above). A new value makes every client read those collections again |
 
 ### `finance/main/accounts/{accountId}`
 
