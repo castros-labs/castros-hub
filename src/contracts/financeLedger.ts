@@ -138,6 +138,12 @@ export const FinanceMonthSummarySchema = z.strictObject({
   byCategory: z.record(z.string(), SignedCentsSchema).optional(),
   /** Group of the category → cents. */
   byGroup: z.record(z.string(), SignedCentsSchema).optional(),
+  /** Day of the month (01 to 31) → cents of incomeCents. A transaction dated before the accounting month (credit card) counts on day 01. Optional: months recorded before 0.10.0 do not have it. */
+  incomeByDay: z.record(z.string(), SignedCentsSchema).optional(),
+  /** Day of the month → cents of expenseCents, like incomeByDay. */
+  expenseByDay: z.record(z.string(), SignedCentsSchema).optional(),
+  /** Day of the month → activityInCents minus activityOutCents, like incomeByDay. */
+  activityByDay: z.record(z.string(), SignedCentsSchema).optional(),
   txCount: z.int(),
   /** Document version, starts at 1. */
   schemaVersion: z.int().min(1),

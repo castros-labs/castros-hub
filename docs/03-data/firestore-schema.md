@@ -65,7 +65,7 @@ flowchart LR
 | `lastBackupFile` | map `DriveFileRef` | Last backup written |
 | `backupEncryptionEnabled` | bool | Passphrase is **never** stored |
 | `idleLockMinutes` | int | Default 30 (5–120) |
-| `dashboards` | map | Per app `{hub, finance, tech, test}`: `{hiddenCards: [], order: []}` for the "Hoje" screens ([08-daily-dashboards](../08-daily-dashboards.md)); the "Atenção" card is always shown |
+| `dashboards` | map | Per app `{hub, finance, tech, test}`: `{hiddenCards: [], order: []}` for the "Hoje" screens ([08-daily-dashboards](../08-daily-dashboards.md)); the "Atenção" card is always shown. Contract: `dashboardLayout` of [`system.schema.json`](../../contracts/system.schema.json) |
 | `testApp` | map | `{ apkVersion, apkSha256, versionJsonDeployedAt }`, written by the owner identity after a release check (shown in the Hub Test dashboard) |
 
 ## `finance` domain
@@ -200,6 +200,7 @@ The opening debt of a card is in `totalCents` of the statement of its opening da
 | `investedCents`, `roundUpCents` | int | |
 | `byCategory` | map `<categoryId, int>` | Income and expense categories. What is missing to the totals is "Por categorizar" |
 | `byGroup` | map `<group, int>` | |
+| `incomeByDay`, `expenseByDay`, `activityByDay` | map `<"01"…"31", int>` | The same amounts by day (activities: in minus out), to compare with the same day of the previous month without reading transactions. A card purchase dated before the accounting month counts on day `01`. Months recorded before `contracts-v0.10.0` do not have them |
 | `txCount` | int | |
 
 ### `finance/main/writes/{writeId}`

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0
+
+- Monthly summaries by day: `incomeByDay`, `expenseByDay` and `activityByDay` of `FinanceMonthSummary`.
+- `DashboardLayout`: order and hidden cards of a "Hoje" screen.
+
 ## 0.9.0
 
 - Recurring transactions of castros-finance: `FinanceRecurring` and `FinanceRecurringTemplate`.

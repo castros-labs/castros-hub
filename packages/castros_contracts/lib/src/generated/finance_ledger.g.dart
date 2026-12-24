@@ -777,6 +777,9 @@ final class FinanceMonthSummary {
     required this.roundUpCents,
     this.byCategory,
     this.byGroup,
+    this.incomeByDay,
+    this.expenseByDay,
+    this.activityByDay,
     required this.txCount,
     required this.schemaVersion,
   });
@@ -795,6 +798,9 @@ final class FinanceMonthSummary {
         'roundUpCents',
         'byCategory',
         'byGroup',
+        'incomeByDay',
+        'expenseByDay',
+        'activityByDay',
         'txCount',
         'schemaVersion',
       },
@@ -824,6 +830,15 @@ final class FinanceMonthSummary {
       byGroup: m.containsKey('byGroup')
           ? J.map(m['byGroup'], '$path/byGroup', (e1, p1) => Defs.signedCents(e1, p1))
           : null,
+      incomeByDay: m.containsKey('incomeByDay')
+          ? J.map(m['incomeByDay'], '$path/incomeByDay', (e1, p1) => Defs.signedCents(e1, p1))
+          : null,
+      expenseByDay: m.containsKey('expenseByDay')
+          ? J.map(m['expenseByDay'], '$path/expenseByDay', (e1, p1) => Defs.signedCents(e1, p1))
+          : null,
+      activityByDay: m.containsKey('activityByDay')
+          ? J.map(m['activityByDay'], '$path/activityByDay', (e1, p1) => Defs.signedCents(e1, p1))
+          : null,
       txCount: J.integer(m['txCount'], '$path/txCount'),
       schemaVersion: J.integer(m['schemaVersion'], '$path/schemaVersion', minimum: 1),
     );
@@ -851,6 +866,15 @@ final class FinanceMonthSummary {
   /// Group of the category → cents.
   final Map<String, Money>? byGroup;
 
+  /// Day of the month (01 to 31) → cents of incomeCents. A transaction dated before the accounting month (credit card) counts on day 01. Optional: months recorded before 0.10.0 do not have it.
+  final Map<String, Money>? incomeByDay;
+
+  /// Day of the month → cents of expenseCents, like incomeByDay.
+  final Map<String, Money>? expenseByDay;
+
+  /// Day of the month → activityInCents minus activityOutCents, like incomeByDay.
+  final Map<String, Money>? activityByDay;
+
   final int txCount;
 
   /// Document version, starts at 1.
@@ -866,6 +890,9 @@ final class FinanceMonthSummary {
     Money? roundUpCents,
     Object? byCategory = J.unset,
     Object? byGroup = J.unset,
+    Object? incomeByDay = J.unset,
+    Object? expenseByDay = J.unset,
+    Object? activityByDay = J.unset,
     int? txCount,
     int? schemaVersion,
   }) => FinanceMonthSummary(
@@ -878,6 +905,9 @@ final class FinanceMonthSummary {
     roundUpCents: roundUpCents ?? this.roundUpCents,
     byCategory: identical(byCategory, J.unset) ? this.byCategory : byCategory as Map<String, Money>?,
     byGroup: identical(byGroup, J.unset) ? this.byGroup : byGroup as Map<String, Money>?,
+    incomeByDay: identical(incomeByDay, J.unset) ? this.incomeByDay : incomeByDay as Map<String, Money>?,
+    expenseByDay: identical(expenseByDay, J.unset) ? this.expenseByDay : expenseByDay as Map<String, Money>?,
+    activityByDay: identical(activityByDay, J.unset) ? this.activityByDay : activityByDay as Map<String, Money>?,
     txCount: txCount ?? this.txCount,
     schemaVersion: schemaVersion ?? this.schemaVersion,
   );
@@ -895,6 +925,9 @@ final class FinanceMonthSummary {
           roundUpCents == other.roundUpCents &&
           J.eq(byCategory, other.byCategory) &&
           J.eq(byGroup, other.byGroup) &&
+          J.eq(incomeByDay, other.incomeByDay) &&
+          J.eq(expenseByDay, other.expenseByDay) &&
+          J.eq(activityByDay, other.activityByDay) &&
           txCount == other.txCount &&
           schemaVersion == other.schemaVersion;
 
@@ -909,13 +942,16 @@ final class FinanceMonthSummary {
     roundUpCents,
     J.hash(byCategory),
     J.hash(byGroup),
+    J.hash(incomeByDay),
+    J.hash(expenseByDay),
+    J.hash(activityByDay),
     txCount,
     schemaVersion,
   ]);
 
   @override
   String toString() =>
-      'FinanceMonthSummary(incomeCents: $incomeCents, expenseCents: $expenseCents, activityInCents: $activityInCents, activityOutCents: $activityOutCents, neutralCents: $neutralCents, investedCents: $investedCents, roundUpCents: $roundUpCents, byCategory: $byCategory, byGroup: $byGroup, txCount: $txCount, schemaVersion: $schemaVersion)';
+      'FinanceMonthSummary(incomeCents: $incomeCents, expenseCents: $expenseCents, activityInCents: $activityInCents, activityOutCents: $activityOutCents, neutralCents: $neutralCents, investedCents: $investedCents, roundUpCents: $roundUpCents, byCategory: $byCategory, byGroup: $byGroup, incomeByDay: $incomeByDay, expenseByDay: $expenseByDay, activityByDay: $activityByDay, txCount: $txCount, schemaVersion: $schemaVersion)';
 
   Map<String, Object?> toJson() => {
     'incomeCents': incomeCents.cents,
@@ -927,6 +963,11 @@ final class FinanceMonthSummary {
     'roundUpCents': roundUpCents.cents,
     if (byCategory case final x0?) 'byCategory': {for (final MapEntry(:key, value: x1) in x0.entries) key: x1.cents},
     if (byGroup case final x0?) 'byGroup': {for (final MapEntry(:key, value: x1) in x0.entries) key: x1.cents},
+    if (incomeByDay case final x0?) 'incomeByDay': {for (final MapEntry(:key, value: x1) in x0.entries) key: x1.cents},
+    if (expenseByDay case final x0?)
+      'expenseByDay': {for (final MapEntry(:key, value: x1) in x0.entries) key: x1.cents},
+    if (activityByDay case final x0?)
+      'activityByDay': {for (final MapEntry(:key, value: x1) in x0.entries) key: x1.cents},
     'txCount': txCount,
     'schemaVersion': schemaVersion,
   };

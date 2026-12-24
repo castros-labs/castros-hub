@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/system.schema.json",
+  "title": "Owner settings shared by the Hub and the apps",
+  "description": "Parts of system/settings that more than one client writes.",
+  "$defs": {
+    "dashboardLayout": {
+      "description": "system/settings.dashboards.{app}: cards of a \"Hoje\" screen (RF-HUB-43). Card ids belong to each app: an unknown one is ignored, one that is missing from order goes last, and the attention card is never here.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "order",
+        "hiddenCards"
+      ],
+      "properties": {
+        "order": {
+          "description": "Card ids, first to last.",
+          "type": "array",
+          "maxItems": 30,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "hiddenCards": {
+          "description": "Card ids that are not shown.",
+          "type": "array",
+          "maxItems": 30,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        }
+      }
+    }
+  }
+}

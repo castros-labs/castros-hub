@@ -441,6 +441,27 @@
             "$ref": "common.schema.json#/$defs/signedCents"
           }
         },
+        "incomeByDay": {
+          "description": "Day of the month (01 to 31) → cents of incomeCents. A transaction dated before the accounting month (credit card) counts on day 01. Optional: months recorded before 0.10.0 do not have it.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "common.schema.json#/$defs/signedCents"
+          }
+        },
+        "expenseByDay": {
+          "description": "Day of the month → cents of expenseCents, like incomeByDay.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "common.schema.json#/$defs/signedCents"
+          }
+        },
+        "activityByDay": {
+          "description": "Day of the month → activityInCents minus activityOutCents, like incomeByDay.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "common.schema.json#/$defs/signedCents"
+          }
+        },
         "txCount": {
           "type": "integer"
         },
