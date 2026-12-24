@@ -1,0 +1,587 @@
+{
+  "description": "\"Este mês\" of castros-finance (docs/04-domain/net-worth-and-dashboards.md). current and previous are monthly summaries: a field that is missing is zero. previous is compared up to the same day; the last day of the month, or a day that the previous month does not have, takes its whole total. Before that the days have to add up to the totals, otherwise expected.previous is null. savingsRatePct = (income + activity - expense) / income, whole percent, half-even, null without income. topCategories: the 3 highest expense categories above zero; categoryId null is \"Por categorizar\" (what is missing to expenseCents). Category kinds come from seed/finance-categories.json.",
+  "cases": [
+    {
+      "note": "mesmo dia: conta o próprio dia 10 e não o dia 11",
+      "today": "2026-12-10",
+      "current": {
+        "incomeCents": 100000,
+        "expenseCents": 42050,
+        "activityInCents": 0,
+        "activityOutCents": 0,
+        "byCategory": {
+          "salary": 100000,
+          "supermarket": 20000,
+          "restaurants": 8050,
+          "home": 10000,
+          "healthSport": 4000
+        }
+      },
+      "previous": {
+        "incomeCents": 150000,
+        "expenseCents": 90000,
+        "activityInCents": 3000,
+        "activityOutCents": 1000,
+        "incomeByDay": {
+          "01": 100000,
+          "28": 50000
+        },
+        "expenseByDay": {
+          "01": 20000,
+          "10": 15000,
+          "11": 5000,
+          "30": 50000
+        },
+        "activityByDay": {
+          "05": 3000,
+          "20": -1000
+        }
+      },
+      "expected": {
+        "current": {
+          "incomeCents": 100000,
+          "expenseCents": 42050,
+          "activityCents": 0,
+          "savingsRatePct": 58
+        },
+        "previous": {
+          "date": "2026-11-10",
+          "incomeCents": 100000,
+          "expenseCents": 35000,
+          "activityCents": 3000,
+          "savingsRatePct": 68
+        },
+        "topCategories": [
+          {
+            "categoryId": "supermarket",
+            "cents": 20000
+          },
+          {
+            "categoryId": "home",
+            "cents": 10000
+          },
+          {
+            "categoryId": "restaurants",
+            "cents": 8050
+          }
+        ]
+      }
+    },
+    {
+      "note": "último dia do mês: o mês anterior completo",
+      "today": "2026-02-28",
+      "current": {
+        "incomeCents": 1000,
+        "expenseCents": 500
+      },
+      "previous": {
+        "incomeCents": 2000,
+        "expenseCents": 1500,
+        "incomeByDay": {
+          "31": 2000
+        },
+        "expenseByDay": {
+          "01": 1000,
+          "30": 500
+        }
+      },
+      "expected": {
+        "current": {
+          "incomeCents": 1000,
+          "expenseCents": 500,
+          "activityCents": 0,
+          "savingsRatePct": 50
+        },
+        "previous": {
+          "date": "2026-01-31",
+          "incomeCents": 2000,
+          "expenseCents": 1500,
+          "activityCents": 0,
+          "savingsRatePct": 25
+        },
+        "topCategories": [
+          {
+            "categoryId": null,
+            "cents": 500
+          }
+        ]
+      }
+    },
+    {
+      "note": "dia 31 depois de um mês mais curto: o mês anterior completo",
+      "today": "2026-03-31",
+      "current": {
+        "expenseCents": 500
+      },
+      "previous": {
+        "expenseCents": 700,
+        "expenseByDay": {
+          "28": 700
+        }
+      },
+      "expected": {
+        "current": {
+          "incomeCents": 0,
+          "expenseCents": 500,
+          "activityCents": 0,
+          "savingsRatePct": null
+        },
+        "previous": {
+          "date": "2026-02-28",
+          "incomeCents": 0,
+          "expenseCents": 700,
+          "activityCents": 0,
+          "savingsRatePct": null
+        },
+        "topCategories": [
+          {
+            "categoryId": null,
+            "cents": 500
+          }
+        ]
+      }
+    },
+    {
+      "note": "dia 30 depois de fevereiro: o mês anterior completo",
+      "today": "2026-03-30",
+      "current": {
+        "expenseCents": 500
+      },
+      "previous": {
+        "expenseCents": 700,
+        "expenseByDay": {
+          "28": 700
+        }
+      },
+      "expected": {
+        "current": {
+          "incomeCents": 0,
+          "expenseCents": 500,
+          "activityCents": 0,
+          "savingsRatePct": null
+        },
+        "previous": {
+          "date": "2026-02-28",
+          "incomeCents": 0,
+          "expenseCents": 700,
+          "activityCents": 0,
+          "savingsRatePct": null
+        },
+        "topCategories": [
+          {
+            "categoryId": null,
+            "cents": 500
+          }
+        ]
+      }
+    },
+    {
+      "note": "janeiro compara com dezembro do ano anterior",
+      "today": "2027-01-02",
+      "current": {
+        "expenseCents": 100
+      },
+      "previous": {
+        "expenseCents": 900,
+        "expenseByDay": {
+          "02": 300,
+          "03": 600
+        }
+      },
+      "expected": {
+        "current": {
+          "incomeCents": 0,
+          "expenseCents": 100,
+          "activityCents": 0,
+          "savingsRatePct": null
+        },
+        "previous": {
+          "date": "2026-12-02",
+          "incomeCents": 0,
+          "expenseCents": 300,
+          "activityCents": 0,
+          "savingsRatePct": null
+        },
+        "topCategories": [
+          {
+            "categoryId": null,
+            "cents": 100
+          }
+        ]
+      }
+    },
+    {
+      "note": "compra com cartão feita antes do mês: conta desde o dia 1",
+      "today": "2026-12-01",
+      "current": {
+        "expenseCents": 100
+      },
+      "previous": {
+        "expenseCents": 5000,
+        "expenseByDay": {
+          "01": 4000,
+          "02": 1000
+        }
+      },
+      "expected": {
+        "current": {
+          "incomeCents": 0,
+          "expenseCents": 100,
+          "activityCents": 0,
+          "savingsRatePct": null
+        },
+        "previous": {
+          "date": "2026-11-01",
+          "incomeCents": 0,
+          "expenseCents": 4000,
+          "activityCents": 0,
+          "savingsRatePct": null
+        },
+        "topCategories": [
+          {
+            "categoryId": null,
+            "cents": 100
+          }
+        ]
+      }
+    },
+    {
+      "note": "mês anterior sem dias: sem comparação",
+      "today": "2026-12-10",
+      "current": {
+        "expenseCents": 100
+      },
+      "previous": {
+        "expenseCents": 5000
+      },
+      "expected": {
+        "current": {
+          "incomeCents": 0,
+          "expenseCents": 100,
+          "activityCents": 0,
+          "savingsRatePct": null
+        },
+        "previous": null,
+        "topCategories": [
+          {
+            "categoryId": null,
+            "cents": 100
+          }
+        ]
+      }
+    },
+    {
+      "note": "mês anterior só com parte dos dias: sem comparação",
+      "today": "2026-12-10",
+      "current": {
+        "expenseCents": 100
+      },
+      "previous": {
+        "incomeCents": 1000,
+        "expenseCents": 5000,
+        "incomeByDay": {
+          "01": 1000
+        },
+        "expenseByDay": {
+          "09": 4000
+        }
+      },
+      "expected": {
+        "current": {
+          "incomeCents": 0,
+          "expenseCents": 100,
+          "activityCents": 0,
+          "savingsRatePct": null
+        },
+        "previous": null,
+        "topCategories": [
+          {
+            "categoryId": null,
+            "cents": 100
+          }
+        ]
+      }
+    },
+    {
+      "note": "sem dias, mas no último dia do mês: o total basta",
+      "today": "2026-12-31",
+      "current": {
+        "expenseCents": 100
+      },
+      "previous": {
+        "incomeCents": 10000,
+        "expenseCents": 5000
+      },
+      "expected": {
+        "current": {
+          "incomeCents": 0,
+          "expenseCents": 100,
+          "activityCents": 0,
+          "savingsRatePct": null
+        },
+        "previous": {
+          "date": "2026-11-30",
+          "incomeCents": 10000,
+          "expenseCents": 5000,
+          "activityCents": 0,
+          "savingsRatePct": 50
+        },
+        "topCategories": [
+          {
+            "categoryId": null,
+            "cents": 100
+          }
+        ]
+      }
+    },
+    {
+      "note": "sem mês anterior: sem comparação",
+      "today": "2026-12-10",
+      "current": {
+        "expenseCents": 100
+      },
+      "previous": null,
+      "expected": {
+        "current": {
+          "incomeCents": 0,
+          "expenseCents": 100,
+          "activityCents": 0,
+          "savingsRatePct": null
+        },
+        "previous": null,
+        "topCategories": [
+          {
+            "categoryId": null,
+            "cents": 100
+          }
+        ]
+      }
+    },
+    {
+      "note": "sem movimentos este mês",
+      "today": "2026-12-10",
+      "current": {},
+      "previous": {
+        "expenseCents": 300,
+        "expenseByDay": {
+          "05": 300
+        }
+      },
+      "expected": {
+        "current": {
+          "incomeCents": 0,
+          "expenseCents": 0,
+          "activityCents": 0,
+          "savingsRatePct": null
+        },
+        "previous": {
+          "date": "2026-11-10",
+          "incomeCents": 0,
+          "expenseCents": 300,
+          "activityCents": 0,
+          "savingsRatePct": null
+        },
+        "topCategories": []
+      }
+    },
+    {
+      "note": "taxa negativa: gastei mais do que recebi",
+      "today": "2026-12-10",
+      "current": {
+        "incomeCents": 10000,
+        "expenseCents": 12500
+      },
+      "previous": null,
+      "expected": {
+        "current": {
+          "incomeCents": 10000,
+          "expenseCents": 12500,
+          "activityCents": 0,
+          "savingsRatePct": -25
+        },
+        "previous": null,
+        "topCategories": [
+          {
+            "categoryId": null,
+            "cents": 12500
+          }
+        ]
+      }
+    },
+    {
+      "note": "taxa arredondada half-even: 12,5 % dá 12",
+      "today": "2026-12-10",
+      "current": {
+        "incomeCents": 1000,
+        "expenseCents": 875
+      },
+      "previous": null,
+      "expected": {
+        "current": {
+          "incomeCents": 1000,
+          "expenseCents": 875,
+          "activityCents": 0,
+          "savingsRatePct": 12
+        },
+        "previous": null,
+        "topCategories": [
+          {
+            "categoryId": null,
+            "cents": 875
+          }
+        ]
+      }
+    },
+    {
+      "note": "taxa arredondada half-even: 37,5 % dá 38",
+      "today": "2026-12-10",
+      "current": {
+        "incomeCents": 1000,
+        "expenseCents": 625
+      },
+      "previous": null,
+      "expected": {
+        "current": {
+          "incomeCents": 1000,
+          "expenseCents": 625,
+          "activityCents": 0,
+          "savingsRatePct": 38
+        },
+        "previous": null,
+        "topCategories": [
+          {
+            "categoryId": null,
+            "cents": 625
+          }
+        ]
+      }
+    },
+    {
+      "note": "as atividades contam para a poupança",
+      "today": "2026-12-10",
+      "current": {
+        "incomeCents": 10000,
+        "expenseCents": 5000,
+        "activityInCents": 500,
+        "activityOutCents": 2500
+      },
+      "previous": null,
+      "expected": {
+        "current": {
+          "incomeCents": 10000,
+          "expenseCents": 5000,
+          "activityCents": -2000,
+          "savingsRatePct": 30
+        },
+        "previous": null,
+        "topCategories": [
+          {
+            "categoryId": null,
+            "cents": 5000
+          }
+        ]
+      }
+    },
+    {
+      "note": "empate: por identificador, e \"Por categorizar\" no fim",
+      "today": "2026-12-10",
+      "current": {
+        "expenseCents": 4000,
+        "byCategory": {
+          "supermarket": 1000,
+          "home": 1000,
+          "restaurants": 1000
+        }
+      },
+      "previous": null,
+      "expected": {
+        "current": {
+          "incomeCents": 0,
+          "expenseCents": 4000,
+          "activityCents": 0,
+          "savingsRatePct": null
+        },
+        "previous": null,
+        "topCategories": [
+          {
+            "categoryId": "home",
+            "cents": 1000
+          },
+          {
+            "categoryId": "restaurants",
+            "cents": 1000
+          },
+          {
+            "categoryId": "supermarket",
+            "cents": 1000
+          }
+        ]
+      }
+    },
+    {
+      "note": "\"Por categorizar\" entra pelo valor",
+      "today": "2026-12-10",
+      "current": {
+        "expenseCents": 6000,
+        "byCategory": {
+          "supermarket": 1000,
+          "home": 2000
+        }
+      },
+      "previous": null,
+      "expected": {
+        "current": {
+          "incomeCents": 0,
+          "expenseCents": 6000,
+          "activityCents": 0,
+          "savingsRatePct": null
+        },
+        "previous": null,
+        "topCategories": [
+          {
+            "categoryId": null,
+            "cents": 3000
+          },
+          {
+            "categoryId": "home",
+            "cents": 2000
+          },
+          {
+            "categoryId": "supermarket",
+            "cents": 1000
+          }
+        ]
+      }
+    },
+    {
+      "note": "categorias de rendimento, a zero ou negativas ficam de fora",
+      "today": "2026-12-10",
+      "current": {
+        "incomeCents": 1000,
+        "expenseCents": 500,
+        "byCategory": {
+          "salary": 1000,
+          "supermarket": 700,
+          "home": 0,
+          "restaurants": -200
+        }
+      },
+      "previous": null,
+      "expected": {
+        "current": {
+          "incomeCents": 1000,
+          "expenseCents": 500,
+          "activityCents": 0,
+          "savingsRatePct": 50
+        },
+        "previous": null,
+        "topCategories": [
+          {
+            "categoryId": "supermarket",
+            "cents": 700
+          }
+        ]
+      }
+    }
+  ]
+}

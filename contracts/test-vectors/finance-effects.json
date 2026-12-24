@@ -1,5 +1,5 @@
 {
-  "description": "Effects matrix of castros-finance (docs/04-domain/transactions-and-third-parties.md): what one transaction adds to each document. Every value is an increment() in cents; reversing (edit, delete) is the same with the sign changed. Documents and fields that do not change are left out: a zero is never listed. Category kinds and groups come from seed/finance-categories.json. entities: +1 in the category of the transaction, for income and expenses with an entity and a category that is not neutral. statements: what is added to totalCents; statementPayments: what is added to paidCents (how a payment is allocated: finance-card-statements.json).",
+  "description": "Effects matrix of castros-finance (docs/04-domain/transactions-and-third-parties.md): what one transaction adds to each document. Every value is an increment() in cents; reversing (edit, delete) is the same with the sign changed. Documents and fields that do not change are left out: a zero is never listed. Category kinds and groups come from seed/finance-categories.json. incomeByDay, expenseByDay, activityByDay (in minus out): the same amounts on the day of the transaction, or on 01 when it is dated before the accounting month. entities: +1 in the category of the transaction, for income and expenses with an entity and a category that is not neutral. statements: what is added to totalCents; statementPayments: what is added to paidCents (how a payment is allocated: finance-card-statements.json).",
   "cases": [
     {
       "note": "despesa simples",
@@ -28,6 +28,9 @@
             "byGroup": {
               "essentials": 4374
             },
+            "expenseByDay": {
+              "10": 4374
+            },
             "txCount": 1
           }
         }
@@ -53,6 +56,9 @@
         "summaries": {
           "2026-03": {
             "expenseCents": 4374,
+            "expenseByDay": {
+              "10": 4374
+            },
             "txCount": 1
           }
         }
@@ -85,6 +91,9 @@
             },
             "byGroup": {
               "essentials": 4374
+            },
+            "expenseByDay": {
+              "01": 4374
             },
             "txCount": 1
           }
@@ -128,6 +137,9 @@
             },
             "roundUpCents": 80,
             "investedCents": 80,
+            "expenseByDay": {
+              "10": 620
+            },
             "txCount": 1
           }
         },
@@ -168,6 +180,9 @@
             "byGroup": {
               "lifestyle": 620
             },
+            "expenseByDay": {
+              "10": 620
+            },
             "txCount": 1
           }
         }
@@ -206,6 +221,9 @@
               "essentials": 2000
             },
             "neutralCents": 2000,
+            "expenseByDay": {
+              "10": 2000
+            },
             "txCount": 1
           }
         },
@@ -248,6 +266,9 @@
               "essentials": 2650
             },
             "neutralCents": 1350,
+            "expenseByDay": {
+              "10": 2650
+            },
             "txCount": 1
           }
         },
@@ -330,6 +351,9 @@
             "neutralCents": 310,
             "roundUpCents": 80,
             "investedCents": 80,
+            "expenseByDay": {
+              "10": 310
+            },
             "txCount": 1
           }
         },
@@ -362,6 +386,9 @@
         "summaries": {
           "2026-03": {
             "activityOutCents": 1500,
+            "activityByDay": {
+              "10": -1500
+            },
             "txCount": 1
           }
         }
@@ -425,6 +452,9 @@
             "byGroup": {
               "income": 145000
             },
+            "incomeByDay": {
+              "10": 145000
+            },
             "txCount": 1
           }
         }
@@ -450,6 +480,9 @@
         "summaries": {
           "2026-03": {
             "incomeCents": 1499,
+            "incomeByDay": {
+              "10": 1499
+            },
             "txCount": 1
           }
         }
@@ -482,6 +515,9 @@
             },
             "byGroup": {
               "income": 1000
+            },
+            "incomeByDay": {
+              "01": 1000
             },
             "txCount": 1
           }
@@ -524,6 +560,9 @@
               "income": 1500
             },
             "neutralCents": 1500,
+            "incomeByDay": {
+              "10": 1500
+            },
             "txCount": 1
           }
         },
@@ -553,6 +592,9 @@
         "summaries": {
           "2026-03": {
             "activityInCents": 2500,
+            "activityByDay": {
+              "10": 2500
+            },
             "txCount": 1
           }
         }
@@ -896,6 +938,9 @@
             "byGroup": {
               "essentials": 4374
             },
+            "expenseByDay": {
+              "10": 4374
+            },
             "txCount": 1
           }
         },
@@ -928,6 +973,9 @@
         "summaries": {
           "2026-03": {
             "expenseCents": 4374,
+            "expenseByDay": {
+              "10": 4374
+            },
             "txCount": 1
           }
         }
@@ -956,6 +1004,9 @@
         "summaries": {
           "2026-03": {
             "activityOutCents": 1500,
+            "activityByDay": {
+              "10": -1500
+            },
             "txCount": 1
           }
         },
@@ -1001,6 +1052,9 @@
               "income": 1500
             },
             "neutralCents": 1500,
+            "incomeByDay": {
+              "10": 1500
+            },
             "txCount": 1
           }
         },

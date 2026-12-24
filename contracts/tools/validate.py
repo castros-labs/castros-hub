@@ -23,6 +23,8 @@ Checks beyond JSON Schema:
   * Third party's part: percentages, fixed amounts and refusals follow the rules, and
     the parts in the ledger effects are the ones their percentage gives.
   * Recurring: the months to create, the next date and what is left follow the rules.
+  * Month comparison: the same day of the previous month, the savings rate and the top
+    categories follow the rules.
   * Site content: checksum matches; public tracking ids are the SHA-256 of their input.
   * WO document: subtotal/total/labour arithmetic is consistent.
 """
@@ -254,6 +256,15 @@ for case in load("test-vectors/finance-third-party-share.json")["cases"]:
         errors.append(f"finance-third-party-share: {case['note']}: expected {share}")
 
 # ---------------------------------------------------------------- ledger effects
+MONTH_DAYS = ("incomeByDay", "expenseByDay", "activityByDay")
+
+
+def month_figures(summary: dict) -> dict:
+    """Totals of a month, by the name of the map that has their days."""
+    activity = summary.get("activityInCents", 0) - summary.get("activityOutCents", 0)
+    return dict(zip(MONTH_DAYS, (summary.get("incomeCents", 0), summary.get("expenseCents", 0), activity)))
+
+
 tx_schema = Draft202012Validator(
     {"$ref": BASE + "finance-ledger.schema.json#/$defs/financeTransaction"}, registry=registry, format_checker=FormatChecker()
 )
@@ -278,6 +289,11 @@ for case in load("test-vectors/finance-effects.json")["cases"]:
     for month, summary in expected.get("summaries", {}).items():
         if month != tx["accountingMonth"]:
             errors.append(f"{label}: summary {month} is not the accounting month")
+        # The same amounts on their day; a card purchase made before the month counts on day 1.
+        day = tx["transactionDate"][8:] if tx["transactionDate"][:7] == month else "01"
+        by_day = {f: {day: v} for f, v in month_figures(summary).items() if v}
+        if {f: summary[f] for f in MONTH_DAYS if f in summary} != by_day:
+            errors.append(f"{label}: expected days {by_day}")
         # Income and expense: account movement = own part + third party's part + Round Up.
         if tx["type"] in ("income", "expense"):
             total = sum(summary.get(k, 0) for k in ("incomeCents", "expenseCents", "activityInCents", "activityOutCents", "neutralCents", "roundUpCents"))
@@ -355,6 +371,37 @@ for case in recurring["first"]:
         index = max(index, month_index(case["after"]) + 1)
     if case["expected"] != month_date(index, case["dayOfMonth"]).isoformat():
         errors.append(f"finance-recurring: {case['note']}: expected {month_date(index, case['dayOfMonth'])}")
+
+# ---------------------------------------------------------------- month comparison
+def month_kpis(figures: dict) -> dict:
+    income, expense, activity = figures.values()
+    rate = round(Fraction((income + activity - expense) * 100, income)) if income > 0 else None
+    return {"incomeCents": income, "expenseCents": expense, "activityCents": activity, "savingsRatePct": rate}
+
+
+for case in load("test-vectors/finance-month-comparison.json")["cases"]:
+    today, current, previous = date.fromisoformat(case["today"]), case["current"], case["previous"]
+    index = month_index(case["today"]) - 1
+    last = calendar.monthrange(index // 12, index % 12 + 1)[1]
+    whole = today.day >= last or today.day == calendar.monthrange(today.year, today.month)[1]
+    before = None
+    if previous is not None:
+        figures = month_figures(previous)
+        days = {f: previous.get(f, {}) for f in MONTH_DAYS}
+        if whole or all(sum(days[f].values()) == figures[f] for f in MONTH_DAYS):
+            if not whole:
+                figures = {f: sum(v for d, v in days[f].items() if int(d) <= today.day) for f in MONTH_DAYS}
+            before = {"date": month_date(index, last if whole else today.day).isoformat(), **month_kpis(figures)}
+    spent = {c: v for c, v in current.get("byCategory", {}).items() if categories[c]["kind"] == "expense"}
+    top = sorted(spent.items(), key=lambda e: (-e[1], e[0])) + [(None, current.get("expenseCents", 0) - sum(spent.values()))]
+    top = sorted((e for e in top if e[1] > 0), key=lambda e: -e[1])[:3]
+    expected = {
+        "current": month_kpis(month_figures(current)),
+        "previous": before,
+        "topCategories": [{"categoryId": c, "cents": v} for c, v in top],
+    }
+    if case["expected"] != expected:
+        errors.append(f"finance-month-comparison: {case['note']}: expected {expected}")
 
 if errors:
     print("FAILED")

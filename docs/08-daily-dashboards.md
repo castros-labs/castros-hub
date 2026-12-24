@@ -18,8 +18,10 @@ Full analysis (12-month charts, drill-downs) stays in the Hub dashboards of each
 | Tap-through | Every number opens the list behind it, with the same filter (e.g. "3 por pagar" → WOs delivered with payment ≠ paid) |
 | Data | Only aggregates (`summaries`, `monthlyStats`, counters) and small indexed queries; **≤ 30 document reads** per open; no full scans |
 | Offline | Rendered from the local cache in < 1 s; a "atualizado às hh:mm" label shows freshness |
-| Privacy | Amounts follow the app's privacy setting (Finance can blur balances); no client names in notifications |
-| Customisation | Cards can be hidden and reordered per app (`system/settings.dashboards.{app}`); the "Atenção" card cannot be hidden |
+| Privacy | No client names in notifications. In castros-finance, an eye button on Início replaces the amounts of that screen with "•••"; the choice stays on the device |
+| Customisation | Cards can be hidden and reordered per app (`system/settings.dashboards.{app}`); the "Atenção" card is always first and cannot be hidden |
+| Same day last month | The current month so far is compared with the previous month **up to the same day**. On the last day of the month, or on a day that the previous month does not have, with the whole previous month (`finance-month-comparison.json`) |
+| Available balance | Cash and current accounts that are not archived. Emergency fund, broker and credit card debt are left out |
 | Same numbers everywhere | Each figure comes from the same rule as its vector (`finance-*.json`, `tech-*.json`), so the app, the Hub and the PDFs never disagree |
 
 ## Hub — "Hoje" (landing page, all modules)
@@ -51,7 +53,7 @@ flowchart TB
 | Card | Content | Source |
 |---|---|---|
 | Atenção hoje | Merged list from all modules, sorted by urgency (overdue → today → this week), with the module colour (Finance emerald, Tech blue, Test amber) | `notifications/main/items` due ≤ 7 days, Tech alert queries, bridge `pending`, upload queue, `system/settings.lastBackupAt` |
-| Finance | Available balance, spending this month vs. the same day last month, savings rate | `summaries/{month}`, accounts |
+| Finance | Available balance, spending this month vs. the same day last month, savings rate | `summaries` of this month and the previous one, accounts |
 | Tech | Delivered this month, revenue, profit, amount due, WOs by status (mini bar) | `monthlyStats/{month}`, status counters |
 | Test | Test sessions imported and cancelled this month, open sessions, published catalog version | `testSessions` (indexed by status), `testCatalog/published` |
 | Site | Quote requests waiting for an answer, reviews to moderate, visits in the last 7 days, unpublished changes | Public project: `leads`, `reviews` (pending), `siteStats` (7 documents), `site/draft`. If the public project is unreachable, the card says so and the rest of the page is unaffected |
@@ -75,10 +77,10 @@ Already defined by RF-FIN-38; aligned with the common rules by RF-FIN-76.
 
 | Card | Content |
 |---|---|
-| **Atenção** | Pendentes (recorrentes por confirmar, movimentos da ponte, extratos de cartão por pagar) · alertas nos próximos 7 dias (garantias, IUC, inspeções, seguros) |
-| Saldos | Available balance, accounts carousel, card limits and current card cycle |
+| **Atenção** | Pendentes (recorrentes por confirmar, movimentos da ponte, extratos de cartão por pagar) · próximos 7 dias (recorrentes, pagamentos de cartão, garantias, IUC, inspeções, seguros) |
+| Saldos | Available balance, accounts carousel, debt and available limit of each card |
 | Este mês | Income, spending, savings rate vs. the same day last month; top 3 spending categories |
-| Investimento | Desafio of the week (amount due), Round Up of the month |
+| Investimento | Round Up of the month and its total; Desafio of the week (amount due, R4) |
 | Registo rápido | Prominent button (unchanged) |
 
 ## Castro's Test — no dashboard on the device
