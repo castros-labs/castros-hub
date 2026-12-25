@@ -49,3 +49,37 @@ final class DashboardLayout {
 
   Map<String, Object?> toJson() => {'order': order, 'hiddenCards': hiddenCards};
 }
+
+/// system/settings.driveFolders: ids of the folders the apps created in the owner's Google Drive (RF-HUB-12). Folders are never searched by name.
+final class DriveFolders {
+  const DriveFolders({this.root, required this.byPath});
+
+  factory DriveFolders.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(json, path, allowed: const {'root', 'byPath'}, required: const ['byPath']);
+    return DriveFolders(
+      root: m.containsKey('root') ? J.string(m['root'], '$path/root', minLength: 10, maxLength: 128) : null,
+      byPath: J.map(m['byPath'], '$path/byPath', (e1, p1) => J.string(e1, p1, minLength: 10, maxLength: 128)),
+    );
+  }
+
+  /// The top folder ("castro's labs"; "castro's labs (dev)" outside production).
+  final String? root;
+
+  /// Path under the top folder, for example Finance/Receipts/2026/12 → folder id. Every level has its own entry.
+  final Map<String, String> byPath;
+
+  DriveFolders copyWith({Object? root = J.unset, Map<String, String>? byPath}) =>
+      DriveFolders(root: identical(root, J.unset) ? this.root : root as String?, byPath: byPath ?? this.byPath);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is DriveFolders && root == other.root && J.eq(byPath, other.byPath);
+
+  @override
+  int get hashCode => Object.hashAll([root, J.hash(byPath)]);
+
+  @override
+  String toString() => 'DriveFolders(root: $root, byPath: $byPath)';
+
+  Map<String, Object?> toJson() => {'root': ?root, 'byPath': byPath};
+}

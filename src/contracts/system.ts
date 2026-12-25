@@ -12,3 +12,12 @@ export const DashboardLayoutSchema = z.strictObject({
   hiddenCards: z.array(z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 40, "Must have at most 40 characters")).max(30).refine(uniqueItems, "Items must be unique"),
 });
 export type DashboardLayout = z.infer<typeof DashboardLayoutSchema>;
+
+/** system/settings.driveFolders: ids of the folders the apps created in the owner's Google Drive (RF-HUB-12). Folders are never searched by name. */
+export const DriveFoldersSchema = z.strictObject({
+  /** The top folder ("castro's labs"; "castro's labs (dev)" outside production). */
+  root: z.string().refine((s) => cpLen(s) >= 10, "Must have at least 10 characters").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
+  /** Path under the top folder, for example Finance/Receipts/2026/12 → folder id. Every level has its own entry. */
+  byPath: z.record(z.string(), z.string().refine((s) => cpLen(s) >= 10, "Must have at least 10 characters").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters")),
+});
+export type DriveFolders = z.infer<typeof DriveFoldersSchema>;

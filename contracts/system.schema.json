@@ -36,6 +36,31 @@
           }
         }
       }
+    },
+    "driveFolders": {
+      "description": "system/settings.driveFolders: ids of the folders the apps created in the owner's Google Drive (RF-HUB-12). Folders are never searched by name.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "byPath"
+      ],
+      "properties": {
+        "root": {
+          "description": "The top folder (\"castro's labs\"; \"castro's labs (dev)\" outside production).",
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 128
+        },
+        "byPath": {
+          "description": "Path under the top folder, for example Finance/Receipts/2026/12 → folder id. Every level has its own entry.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 128
+          }
+        }
+      }
     }
   }
 }
