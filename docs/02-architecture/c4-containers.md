@@ -6,7 +6,7 @@ C4Container
 
   Person(owner, "Owner")
 
-  System_Boundary(hubsys, "Castro's Hub (repo castros-hub)") {
+  System_Boundary(hubsys, "castro's hub (repo castros-hub)") {
     Container(hubspa, "Hub SPA / PWA", "React, Vite, TypeScript, TanStack, shadcn/ui", "Backoffice for Finance, Tech and Test modules. Offline cache, upload queue, backups, PDF, QR import.")
     Container(checkweb, "/check web app", "React, Vite (separate entry)", "Public diagnostics for iOS and laptops. No auth. Same QR output as the APK.")
     Container(checkstatic, "Check static assets", "Firebase Hosting site castros-check", "catalog-v{n}.json, catalog-latest.json, version.json, castros-test.apk")

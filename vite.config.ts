@@ -19,7 +19,7 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'theme-init.js'],
       manifest: {
         id: '/',
-        name: "Castro's Hub",
+        name: "castro's hub",
         short_name: 'Hub',
         description: 'Finance, Tech e Test num só portal.',
         lang: 'pt-PT',

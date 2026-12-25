@@ -4,7 +4,7 @@ Talk to the owner in **European Portuguese (PT-PT)**. Code, comments, commit mes
 
 ## What this repo is
 
-- **Castro's Hub**: React + Vite + TypeScript PWA (TanStack), plus the public `/check` site (Castro's Test on the web).
+- **castro's hub**: React + Vite + TypeScript PWA (TanStack), plus the public `/check` site (Castro's Test on the web).
 - The **global documentation** (`docs/`), the **JSON Schema contracts** (`contracts/`), the **Firebase config and rules** (`firebase/`) and, from R0, the **shared Dart packages** `packages/castros_contracts` and `packages/castros_core` ([ADR-0011](docs/adr/0011-shared-dart-packages.md)).
 - **The documentation is the specification.** If code and docs disagree, ask the owner; when the decision changes, the docs change in the same PR.
 
@@ -51,6 +51,6 @@ Talk to the owner in **European Portuguese (PT-PT)**. Code, comments, commit mes
 | Generate TS + Zod and Dart models from the schemas ([ADR-0013](docs/adr/0013-contract-code-generation.md)) | `npm run contracts:gen` · check only: `npm run contracts:check` (needs `dart` on the PATH, or `DART=<path>`) |
 | Typecheck | `npm run typecheck` |
 | Web app | `npm install` · `npm run dev` (http://localhost:5173, uses the emulators when there is no `.env`) · `npm run build` · `npm run lint` · `npm run bundle:check` (after build, RNF-05) |
-| Firebase emulators | `npm run emulators` (Auth + Firestore, project `demo-castros`; needs Java 21+, `firebase-tools` is a devDependency) |
+| Firebase emulators | `npm run emulators` (Auth + Firestore, project `demo-castros`; needs Java 25+, `firebase-tools` is a devDependency) |
 | Admin scripts (owner's PC only, [runbooks](docs/06-operations/runbooks.md)) | `node scripts/admin/set-owner-claim.ts --emulator --email <e>` · `node scripts/admin/revoke-sessions.ts --emulator` (`--project <id>` with a temporary key for real projects) |
 | Dart packages | `packages/castros_contracts`: `dart pub get` · `dart analyze --fatal-infos` · `dart format --set-exit-if-changed .` · `packages/castros_core` (Flutter): `flutter pub get` · `flutter analyze --fatal-infos` · `dart format --set-exit-if-changed .` · Flutter is at `C:\Users\Thinkpad\dev\flutter\bin` |

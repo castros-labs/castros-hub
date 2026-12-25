@@ -43,7 +43,7 @@
 
 ## 5. Solution at a glance
 
-- **Castro's Hub** (`castros-hub`): React + Vite + TypeScript SPA/PWA on Firebase Hosting (`castros-hub.web.app`). Modules: Finance, Tech, Test. A second Hosting site (`castros-check.web.app`) serves `/check`, the APK and the published catalogs.
+- **castro's hub** (`castros-hub`): React + Vite + TypeScript SPA/PWA on Firebase Hosting (`castros-hub.web.app`). Modules: Finance, Tech, Test. A second Hosting site (`castros-check.web.app`) serves `/check`, the APK and the published catalogs.
 - **castros-finance** and **Castro's Tech**: Flutter Android apps, offline-first, biometric lock (mandatory in finance, optional in tech).
 - **Castro's Test**: Flutter Android APK (sideloaded or via `adb`), no auth and no telemetry, with an embedded baseline catalog. Produces a compact QR (`CT1:` + deflate + Base45).
 - **Cloud Firestore**: one production project (`castros-labs-prod`) plus one development project (`castros-labs-dev`). Root collections: `finance`, `tech`, `testCatalog`, `bridge`, `notifications`, `audit`, `system`.

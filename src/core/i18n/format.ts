@@ -43,3 +43,31 @@ export function formatInstant(instant: Date): string {
 export function lisbonDate(instant: Date = new Date()): string {
   return isoParts.format(instant);
 }
+
+const MONTHS = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+] as const;
+const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'] as const;
+
+/** "YYYY-MM" or "YYYY-MM-DD" → "dezembro". */
+export function monthName(isoMonth: string): string {
+  const name = MONTHS[Number(isoMonth.slice(5, 7)) - 1];
+  if (!name) throw new RangeError(`Not a YYYY-MM month: ${isoMonth}`);
+  return name;
+}
+
+/** "YYYY-MM" → "dezembro de 2026". */
+export function formatMonth(isoMonth: string): string {
+  return `${monthName(isoMonth)} de ${isoMonth.slice(0, 4)}`;
+}
+
+/** Calendar date → "Sexta, 25/12/2026". */
+export function formatDay(isoDate: string): string {
+  return `${WEEKDAYS[new Date(`${isoDate}T00:00:00Z`).getUTCDay()]}, ${formatDate(isoDate)}`;
+}
+
+/** Instant → "HH:mm" in Lisbon. */
+export function formatTime(instant: Date): string {
+  return timeFormat.format(instant);
+}

@@ -28,6 +28,8 @@ export type Session =
 
 const LOCKED_KEY = 'castros.locked';
 const HAD_SESSION_KEY = 'castros.hadSession';
+/** Written by src/app/modules.ts. */
+export const LAST_ROUTES_KEY = 'castros.lastRoutes';
 const NOTICE_KEY = 'castros.signedOutNotice';
 const TOKEN_CHECK_EVERY_MS = 5 * 60_000;
 
@@ -115,6 +117,8 @@ async function endSession(beforeClear?: () => Promise<void>): Promise<void> {
   } finally {
     localStorage.removeItem(LOCKED_KEY);
     localStorage.removeItem(HAD_SESSION_KEY);
+    // The last page of each module can carry ids of accounts and transactions.
+    localStorage.removeItem(LAST_ROUTES_KEY);
     clearActivity();
     location.reload();
   }

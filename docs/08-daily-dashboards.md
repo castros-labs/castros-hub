@@ -26,13 +26,15 @@ Full analysis (12-month charts, drill-downs) stays in the Hub dashboards of each
 
 ## Hub — "Hoje" (landing page, all modules)
 
+> **State (R1):** the page has "Atenção" with Finance and the messages of the site, and the Finance card. Tech, Test, quote requests, reviews and "Estado do sistema" join with their modules and with the backup. The recurring transactions to review appear only in the app.
+
 ```mermaid
 flowchart TB
   subgraph att["Atenção hoje (all modules, most urgent first)"]
     direction LR
     A1["Finance: pendentes · alertas ≤ 7 dias"]
     A2["Tech: prontas por levantar · por pagar · encomendas atrasadas · reclamações paradas · sessões de teste abertas"]
-    A4["Site: pedidos de orçamento · avaliações por moderar"]
+    A4["Site: mensagens por responder · pedidos de orçamento · avaliações por moderar"]
     A3["Sistema: movimentos da ponte por confirmar · uploads pendentes · backup com mais de 7 dias"]
   end
   subgraph month["Este mês"]
@@ -52,12 +54,14 @@ flowchart TB
 
 | Card | Content | Source |
 |---|---|---|
-| Atenção hoje | Merged list from all modules, sorted by urgency (overdue → today → this week), with the module colour (Finance emerald, Tech blue, Test amber) | `notifications/main/items` due ≤ 7 days, Tech alert queries, bridge `pending`, upload queue, `system/settings.lastBackupAt` |
+| Atenção hoje | In R1: card statements to pay (one line per card), pendings (one line, confirmed in the app), the next 7 days and the messages without an answer. Merged list from all modules, sorted by urgency (overdue → today → this week), with the module colour (Finance emerald, Tech blue, Test amber) | `notifications/main/items` due ≤ 7 days, Tech alert queries, bridge `pending`, upload queue, `system/settings.lastBackupAt` |
 | Finance | Available balance, spending this month vs. the same day last month, savings rate | `summaries` of this month and the previous one, accounts |
 | Tech | Delivered this month, revenue, profit, amount due, WOs by status (mini bar) | `monthlyStats/{month}`, status counters |
 | Test | Test sessions imported and cancelled this month, open sessions, published catalog version | `testSessions` (indexed by status), `testCatalog/published` |
-| Site | Quote requests waiting for an answer, reviews to moderate, visits in the last 7 days, unpublished changes | Public project: `leads`, `reviews` (pending), `siteStats` (7 documents), `site/draft`. If the public project is unreachable, the card says so and the rest of the page is unaffected |
+| Site | Messages without an answer: only the count, one read, online only. Quote requests waiting for an answer, reviews to moderate, visits in the last 7 days, unpublished changes | Public project: `leads`, `reviews` (pending), `siteStats` (7 documents), `site/draft`. If the public project is unreachable, the card says so and the rest of the page is unaffected |
 | Estado do sistema | Last backup age, last run of each workflow, today's Firestore reads vs. quota | `system/*` |
+
+Reads of a normal open in R1: 7, plus one per pending, at least one (`main`, accounts, statements and recurring one each, two summaries, the count of messages). Worked out from the queries; the emulator, with a year of fictitious data, confirmed that the reference data reads only its changes. From the local copy, without a connection, the page opened in 0.6 s.
 
 ## Castro's Tech app — "Hoje"
 

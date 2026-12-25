@@ -1,0 +1,69 @@
+// Addresses of the Finance pages (RF-FIN-41): the filters live in the URL. No Firebase here: the router imports it.
+import { defaultStringifySearch } from '@tanstack/react-router';
+import { FLOWS, type Flow } from '../../domain/finance/transactions.ts';
+
+/** Ids and months only. The text of a search is never written in the address. */
+export type TransactionsSearch = {
+  /** Month, YYYY-MM. Absent: the current one. */
+  mes?: string | undefined;
+  /** First month, for a list of several months of one category. */
+  de?: string | undefined;
+  tipo?: Flow | undefined;
+  conta?: string | undefined;
+  /** Empty: "Por categorizar". */
+  categoria?: string | undefined;
+  terceiro?: string | undefined;
+  roundup?: 'sim' | undefined;
+  /** Other lists, instead of the month. */
+  extrato?: string | undefined;
+  recorrente?: string | undefined;
+  /** Everything with one third party. */
+  pessoa?: string | undefined;
+  estado?: 'pendentes' | undefined;
+  /** Transaction open over the list. */
+  mov?: string | undefined;
+};
+
+export type DashboardSearch = { mes?: string | undefined; ver?: 'ano' | undefined };
+
+/** An address can be typed by hand, and the router reads "123" as a number. */
+function text(value: unknown): string | undefined {
+  if (typeof value === 'number') return String(value);
+  return typeof value === 'string' && value.length <= 200 ? value : undefined;
+}
+
+/** Part of a document path, so no slashes. */
+function id(value: unknown): string | undefined {
+  const found = text(value);
+  return found && !found.includes('/') ? found : undefined;
+}
+
+function month(value: unknown): string | undefined {
+  const found = text(value);
+  return found && /^\d{4}-(0[1-9]|1[0-2])$/.test(found) ? found : undefined;
+}
+
+export function transactionsSearch(raw: Record<string, unknown>): TransactionsSearch {
+  return {
+    mes: month(raw.mes),
+    de: month(raw.de),
+    tipo: FLOWS.find((flow) => flow === raw.tipo),
+    conta: id(raw.conta),
+    categoria: raw.categoria === '' ? '' : id(raw.categoria),
+    terceiro: id(raw.terceiro),
+    roundup: raw.roundup === 'sim' ? 'sim' : undefined,
+    extrato: id(raw.extrato),
+    recorrente: id(raw.recorrente),
+    pessoa: id(raw.pessoa),
+    estado: raw.estado === 'pendentes' ? 'pendentes' : undefined,
+    mov: id(raw.mov),
+  };
+}
+
+export function dashboardSearch(raw: Record<string, unknown>): DashboardSearch {
+  return { mes: month(raw.mes), ver: raw.ver === 'ano' ? 'ano' : undefined };
+}
+
+export function transactionsHref(search: TransactionsSearch): string {
+  return `/finance/movimentos${defaultStringifySearch(search)}`;
+}

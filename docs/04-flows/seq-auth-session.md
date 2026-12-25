@@ -24,7 +24,7 @@ sequenceDiagram
     HUB-->>O: "Sem acesso"
   else Owner
     HUB->>FS: Start listeners (persistent cache)
-    HUB-->>O: Shell + last module
+    HUB-->>O: Shell + "Hoje"
   end
 
   loop Activity tracking

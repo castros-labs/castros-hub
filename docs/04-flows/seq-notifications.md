@@ -30,7 +30,7 @@ sequenceDiagram
   alt due count > 0
     GH->>FS: read pushSubscriptions (invalidAt == null)
     loop each subscription
-      GH->>PS: send {title: "Castro's Hub", body: "Tens 2 alertas pendentes (Finanças)"} signed with VAPID
+      GH->>PS: send {title: "castro's hub", body: "Tens 2 alertas pendentes (Finanças)"} signed with VAPID
       alt 404 / 410 Gone
         GH->>FS: update pushSubscriptions/{id} {invalidAt: serverTimestamp()}
       end

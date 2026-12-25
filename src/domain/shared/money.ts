@@ -13,3 +13,20 @@ export function groupThousands(value: number, separator: string): string {
   for (let i = head; i < digits.length; i += 3) groups.push(digits.slice(i, i + 3));
   return groups.join(separator);
 }
+
+/** value × numerator / denominator, rounded half to even. The denominator is positive. */
+export function ratio(value: number, numerator: number, denominator: number): number {
+  const divisor = BigInt(denominator);
+  const product = BigInt(value) * BigInt(numerator);
+  let quotient = product / divisor;
+  const rest = product - quotient * divisor;
+  const twice = (rest < 0n ? -rest : rest) * 2n;
+  if (twice > divisor || (twice === divisor && quotient % 2n !== 0n)) quotient += product < 0n ? -1n : 1n;
+  return Number(quotient);
+}
+
+export function sum(values: Iterable<number>): number {
+  let total = 0;
+  for (const value of values) total += value;
+  return total;
+}

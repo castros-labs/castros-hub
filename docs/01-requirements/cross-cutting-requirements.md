@@ -56,7 +56,7 @@
 
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
-| **RF-HUB-06** | Seletor de módulo no topo, com **cor de destaque própria** por módulo. A última rota visitada em cada módulo é preservada. | • Trocar de módulo não recarrega a app.<br>• Cada módulo é carregado em *lazy loading* (chunk próprio). |
+| **RF-HUB-06** | Seletor de módulo no topo, com **cor de destaque própria** por módulo. A última rota visitada em cada módulo é preservada; a app abre sempre no "Hoje" (RF-HUB-41). | • Trocar de módulo não recarrega a app.<br>• Cada módulo é carregado em *lazy loading* (chunk próprio). |
 | **RF-HUB-07** | Tema **Claro / Escuro / Sistema**, persistido por dispositivo. | • A opção "Sistema" segue `prefers-color-scheme` em tempo real.<br>• O contraste cumpre WCAG 2.1 AA nos dois temas. |
 | **RF-HUB-08** | Formatação **PT-PT**: `1 234,56 €`, datas `dd/MM/yyyy`, fuso `Europe/Lisbon`. | • Testes unitários cobrem a formatação de valores negativos, zero e milhares. |
 
@@ -142,7 +142,7 @@
 | **RF-HUB-29** | No **Android**, notificações **locais** agendadas pelo Flutter (texto descritivo, geradas no dispositivo), reagendadas ao arrancar a app e a cada alteração relevante. | • Funcionam sem rede.<br>• Respeitam a permissão `POST_NOTIFICATIONS` (Android 13+). |
 | **RF-HUB-30** | As apps mantêm `notifications/main/schedule/{id}` com `{module, kind, dueAt, offsetsDays, active}`, **sem texto, nomes nem valores**. | • Os testes de regras provam que o bot só lê este caminho e as subscrições push. |
 | **RF-HUB-31** | Na **PWA**, a subscrição Web Push é pedida após um gesto do utilizador (no iOS, só com a PWA instalada). Fica guardada em `notifications/main/pushSubscriptions/{id}`. | • O ecrã de definições indica se o dispositivo atual está subscrito. |
-| **RF-HUB-32** | O workflow **`daily-push`** (08:00 de Lisboa) conta, como bot, os itens com `dueAt − offset = hoje` e envia uma mensagem **genérica** ("Tens N alertas pendentes no Castro's Hub"). Atualiza `lastNotifiedAt` e marca as subscrições expiradas (HTTP 404 ou 410) com `invalidAt`. | • O texto enviado nunca contém nomes de contas, veículos, clientes ou valores.<br>• Cada alerta é notificado no máximo uma vez por offset. |
+| **RF-HUB-32** | O workflow **`daily-push`** (08:00 de Lisboa) conta, como bot, os itens com `dueAt − offset = hoje` e envia uma mensagem **genérica** ("Tens N alertas pendentes no castro's hub"). Atualiza `lastNotifiedAt` e marca as subscrições expiradas (HTTP 404 ou 410) com `invalidAt`. | • O texto enviado nunca contém nomes de contas, veículos, clientes ou valores.<br>• Cada alerta é notificado no máximo uma vez por offset. |
 
 ## E8 — Backups e reposição
 
@@ -177,7 +177,7 @@
 
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
-| **RF-HUB-41** | **Hub "Hoje"** (página inicial): "Atenção hoje" com os pendentes de todos os módulos ordenados por urgência (Finance, Tech, Test e sistema), resumo do mês por módulo e estado do sistema (último backup, workflows, quotas). | • Cada item abre a lista filtrada correspondente.<br>• Sem pendentes, o cartão diz "Nada pendente". |
+| **RF-HUB-41** | **Hub "Hoje"** (página inicial): "Atenção hoje" com os pendentes de todos os módulos ordenados por urgência (Finance, Tech, Test, Site e sistema), resumo do mês por módulo e estado do sistema (último backup, workflows, quotas). | • Cada item abre a lista filtrada correspondente.<br>• Sem pendentes, o cartão diz "Nada pendente". |
 | **RF-HUB-42** | **Regras comuns dos ecrãs "Hoje"** (Hub, Finance, Tech, módulo Test): primeiro "Atenção", depois o mês; só agregados e consultas indexadas (**≤ 30 leituras** por abertura normal; a primeira num aparelho, depois de terminar sessão ou de apagar algo pode ler tudo uma vez); funciona offline a partir da cache com a hora da última atualização; os números vêm das mesmas regras dos vetores partilhados. | • Abertura em < 1 s a partir da cache.<br>• Teste de integração conta as leituras por abertura. |
 | **RF-HUB-43** | **Personalização**: esconder e reordenar cartões por app (`system/settings.dashboards`); o cartão "Atenção" não pode ser escondido. | • A ordem escolhida no Hub para a Tech aplica-se também na app Tech. |
 
@@ -223,4 +223,4 @@ O site público (`castrosfix.pt`) vive no repositório [`castros-site`](https://
 
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
-| **RF-HUB-55** | **Mensagens do site** ([ADR-0016](../adr/0016-contact-messages-before-final-test.md)): lista da mais recente para a mais antiga, com resposta por e-mail, WhatsApp ou telefone, estado (por responder, respondida) e apagar com confirmação. Interruptor **"Receber mensagens do site"** (`site/settings.messagesOpen`), com efeito imediato. Ao abrir, apaga as mensagens com mais de 90 dias e os contadores com mais de 7. | • Desligado, ou sem definições, as regras recusam mensagens. Os pedidos de orçamento têm interruptor próprio e não mudam.<br>• O texto do visitante aparece sempre como texto simples, e uma mensagem com dados inválidos só pode ser apagada.<br>• Nenhuma mensagem fica guardada no browser nem entra nos backups.<br>• Não há aviso automático: o site indica o WhatsApp para casos urgentes. |
+| **RF-HUB-55** | **Mensagens do site** ([ADR-0016](../adr/0016-contact-messages-before-final-test.md)): lista da mais recente para a mais antiga, com resposta por e-mail, WhatsApp ou telefone, estado (por responder, respondida) e apagar com confirmação. Interruptor **"Receber mensagens do site"** (`site/settings.messagesOpen`), com efeito imediato. O "Hoje" mostra quantas estão por responder, sem o nome nem o texto. Ao abrir, apaga as mensagens com mais de 90 dias e os contadores com mais de 7. | • Desligado, ou sem definições, as regras recusam mensagens. Os pedidos de orçamento têm interruptor próprio e não mudam.<br>• O texto do visitante aparece sempre como texto simples, e uma mensagem com dados inválidos só pode ser apagada.<br>• Nenhuma mensagem fica guardada no browser nem entra nos backups.<br>• Não há aviso automático: o site indica o WhatsApp para casos urgentes. |

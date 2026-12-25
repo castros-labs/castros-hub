@@ -28,6 +28,10 @@
   --module-tech: oklch(0.488 0.243 264.376); /* blue-700 */
   --module-test: oklch(0.555 0.163 48.998); /* amber-700 */
   --module: var(--primary);
+
+  /* Charts: two series, told apart by everyone (validated for colour blindness on both card colours). */
+  --series-1: #257de0;
+  --series-2: #f47230;
 }
 
 .dark {
@@ -53,6 +57,9 @@
   --module-finance: oklch(0.765 0.177 163.223); /* emerald-400 */
   --module-tech: oklch(0.707 0.165 254.624); /* blue-400 */
   --module-test: oklch(0.828 0.189 84.429); /* amber-400 */
+
+  --series-1: #338ced;
+  --series-2: #e76624;
 }
 
 [data-module='finance'] {
@@ -85,6 +92,8 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-module: var(--module);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
   --color-module-finance: var(--module-finance);
   --color-module-tech: var(--module-tech);
   --color-module-test: var(--module-test);
