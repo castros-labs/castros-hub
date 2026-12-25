@@ -3,27 +3,19 @@
 // "Aplicar" goes through the Ledger Writer.
 import {
   addDoc,
-  collection,
   deleteField,
   doc,
   getDocs,
   query,
-  runTransaction,
-  serverTimestamp,
   where,
-  type Transaction,
 } from 'firebase/firestore/lite';
 import { FinanceCategoryRuleSchema, type FinanceCategoryRule, type FinanceTransactionType } from '../../../contracts/index.ts';
-import { getServerDb } from '../../../core/firebase/firestoreLite.ts';
 import { trackWrite } from '../../../core/firebase/pendingWrites.ts';
 import { identityOf, PRIORITIES } from '../../../domain/finance/rules.ts';
 import { docsOf, parse, type Doc } from './documents.ts';
+import { auditEntries, auditEntry, created, deleteForGood, inFinance, run, stamp } from './server.ts';
 
-const main = () => doc(getServerDb(), 'finance', 'main');
-const rules = () => collection(main(), 'categoryRules');
-const audit = () => collection(getServerDb(), 'audit', 'main', 'entries');
-
-const run = <T>(change: (t: Transaction) => Promise<T>): Promise<T> => trackWrite(runTransaction(getServerDb(), change));
+const rules = () => inFinance('categoryRules');
 
 export const newRuleId = () => doc(rules()).id;
 
@@ -57,12 +49,12 @@ export async function saveRule(id: string, draft: RuleDraft, isNew: boolean): Pr
     const data = (await t.get(ref)).data();
     if (!data) {
       if (!isNew) throw new RuleGone();
-      t.set(ref, { ...next, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      t.set(ref, { ...next, ...created() });
       return;
     }
     const fields = Object.fromEntries(FIELDS.map((field) => [field, next[field] ?? deleteField()]));
     // In another level its place is another one.
-    t.update(ref, { ...fields, ...(data.kind !== next.kind && { priority: next.priority }), updatedAt: serverTimestamp() });
+    t.update(ref, { ...fields, ...(data.kind !== next.kind && { priority: next.priority }), ...stamp() });
   });
   return undefined;
 }
@@ -71,7 +63,7 @@ export const setRuleEnabled = (id: string, enabled: boolean) =>
   run(async (t) => {
     const ref = doc(rules(), id);
     if (!(await t.get(ref)).exists()) throw new RuleGone();
-    t.update(ref, { enabled, updatedAt: serverTimestamp() });
+    t.update(ref, { enabled, ...stamp() });
   });
 
 /** The new order of a level, whole or not at all. */
@@ -80,7 +72,7 @@ export const saveOrder = (priorities: ReadonlyMap<string, number>) =>
     const refs = [...priorities].map(([id, priority]) => ({ ref: doc(rules(), id), priority }));
     const found = await Promise.all(refs.map(({ ref }) => t.get(ref)));
     if (found.some((snapshot) => !snapshot.exists())) throw new RuleGone();
-    for (const { ref, priority } of refs) t.update(ref, { priority, updatedAt: serverTimestamp() });
+    for (const { ref, priority } of refs) t.update(ref, { priority, ...stamp() });
   });
 
 /** What it already decided stays. Deleted for good: a rule has no history to keep. */
@@ -88,26 +80,19 @@ export const deleteRule = (id: string) =>
   run(async (t) => {
     const ref = doc(rules(), id);
     if (!(await t.get(ref)).exists()) return;
-    t.delete(ref);
-    // The other devices only ask for changes and would never notice.
-    t.set(main(), { schemaVersion: 1, lastDeletionAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true });
-    t.set(doc(audit()), entry('delete', ref.path, 'Regra de categoria eliminada'));
+    deleteForGood(t, ref, 'Regra de categoria eliminada');
   });
-
-/** Append-only (RF-HUB-38). No names in the summary. */
-const entry = (action: 'delete' | 'recategorize', targetPath: string, summary: string) => ({
-  at: serverTimestamp(),
-  app: 'hub',
-  action,
-  targetPath,
-  summary,
-  schemaVersion: 1,
-});
 
 /** Before "Aplicar" changes anything: if the server refuses it, nothing is changed. */
 export const auditApply = (count: number) =>
   trackWrite(
-    addDoc(audit(), entry('recategorize', collection(main(), 'transactions').path, `Aplicar as regras a ${count} ${count === 1 ? 'movimento' : 'movimentos'} por categorizar`)),
+    addDoc(
+      auditEntries(),
+      auditEntry(inFinance('transactions'), {
+        action: 'recategorize',
+        summary: `Aplicar as regras a ${count} ${count === 1 ? 'movimento' : 'movimentos'} por categorizar`,
+      }),
+    ),
   );
 
 /**
@@ -122,9 +107,9 @@ export async function learnRule(draft: RuleDraft, type: FinanceTransactionType):
     const ref = same ? doc(rules(), same.id) : doc(rules());
     const data = same && (await t.get(ref)).data();
     if (data && parse(FinanceCategoryRuleSchema, data, 'categoryRules')) {
-      t.update(ref, { categoryId: next.categoryId, enabled: true, updatedAt: serverTimestamp() });
+      t.update(ref, { categoryId: next.categoryId, enabled: true, ...stamp() });
     } else {
-      t.set(ref, { ...next, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      t.set(ref, { ...next, ...created() });
     }
   });
 }

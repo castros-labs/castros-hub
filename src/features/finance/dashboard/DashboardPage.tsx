@@ -323,7 +323,7 @@ function ThirdParties() {
       <List>
         {people.map(({ id, value }) => (
           <li key={id}>
-            <HrefLink href={transactionsHref({ pessoa: id })} className={line}>
+            <HrefLink href={`/finance/terceiros/${id}`} className={line}>
               <span className="min-w-0 truncate">{value.name}</span>
               <span className="font-medium whitespace-nowrap">{thirdPartyBalance(value.balanceCents)}</span>
             </HrefLink>

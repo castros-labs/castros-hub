@@ -5,14 +5,16 @@ import { Section } from '../../components/Section.tsx';
 import type { FinanceAccount, FinanceCardStatement, FinanceRecurring } from '../../contracts/index.ts';
 import { formatCents, formatDate, formatDay, formatMonth, monthName } from '../../core/i18n/format.ts';
 import { useLive } from '../../core/live.ts';
+import { useOnline } from '../../core/online.ts';
 import { availableBalance } from '../../domain/finance/accounts.ts';
 import { compareMonth, savingsRatePct } from '../../domain/finance/month.ts';
 import { datesUntil } from '../../domain/finance/recurring.ts';
 import { billsOf } from '../../domain/finance/statements.ts';
 import { addDays, addMonths, monthOf } from '../../domain/shared/dates.ts';
 import { sum } from '../../domain/shared/money.ts';
-import { accounts, cardStatements, pendingTransactions, recurring, summaries, summaryKey } from './data/finance.ts';
+import { accounts, cardStatements, pendingTransactions, summaries, summaryKey } from './data/finance.ts';
 import type { Doc, Docs } from './data/documents.ts';
+import { plainAmount, recurringName, useReview } from './recurring/recurring.ts';
 import { transactionsHref } from './search.ts';
 import { billText, comparedAmount, comparedPoints, comparedSince, counted, InvalidNotice } from './texts.tsx';
 
@@ -58,18 +60,19 @@ function cardItems(all: Docs<FinanceAccount>, statements: Docs<FinanceCardStatem
   });
 }
 
-function recurringItems(all: readonly Doc<FinanceRecurring>[], today: string): AttentionItem[] {
+/** The months that are due are created at once and become pending; without a connection they still show here. */
+function recurringItems(all: readonly Doc<FinanceRecurring>[], today: string, online: boolean): AttentionItem[] {
   return all.flatMap(({ id, value }) =>
     datesUntil(value, addDays(today, NEXT_DAYS))
-      .filter((date) => date > today)
+      .filter((date) => date > today || !online)
       .map((date) => ({
         id: `rec-${id}-${date}`,
         module: 'finance' as const,
-        title: value.template.entityName ?? value.template.description,
+        title: recurringName(value),
         detail: formatDay(date),
-        amount: value.variableAmount ? 'valor varia' : formatCents(value.template.amountCents),
-        href: transactionsHref({ recorrente: id }),
-        urgency: 'soon' as const,
+        amount: plainAmount(value),
+        href: `/finance/recorrentes/${id}`,
+        urgency: date > today ? ('soon' as const) : ('now' as const),
         date,
       })),
   );
@@ -81,11 +84,25 @@ export function useFinanceAttention(today: string): Attention {
   const all = useLive(accounts);
   const statements = useLive(cardStatements);
   const pending = useLive(pendingTransactions);
-  const repeated = useLive(recurring);
+  const { recurring, toReview, failed: noRecurring } = useReview();
+  const online = useOnline();
 
   const items: AttentionItem[] = [];
   if (all.data && statements.data) items.push(...cardItems(all.data, statements.data, today));
-  if (repeated.data) items.push(...recurringItems(repeated.data.list, today));
+  if (recurring && toReview) {
+    items.push(...recurringItems(recurring.list.filter(({ id }) => !toReview.has(id)), today, online));
+    const [first, ...others] = toReview;
+    if (first !== undefined) {
+      items.push({
+        id: 'recurring-review',
+        module: 'finance',
+        title: counted(toReview.size, 'recorrente por rever', 'recorrentes por rever'),
+        detail: 'Sem criar movimentos: algo foi arquivado ou apagado',
+        href: others.length === 0 ? `/finance/recorrentes/${first}` : '/finance/recorrentes',
+        urgency: 'now',
+      });
+    }
+  }
   const waiting = pending.data?.list ?? [];
   // The newest first, so the last one waits for longer.
   const oldest = waiting.at(-1)?.value.transactionDate;
@@ -100,7 +117,7 @@ export function useFinanceAttention(today: string): Attention {
       date: oldest,
     });
   }
-  const parts = [all, statements, pending, repeated];
+  const parts = [all, statements, pending, { data: toReview && recurring, failed: noRecurring }];
   return {
     items,
     isLoading: parts.some((part) => part.data === undefined && !part.failed),

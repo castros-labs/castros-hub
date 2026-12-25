@@ -33,6 +33,9 @@ export type RulesSearch = { categoria?: string | undefined; ver?: 'desligadas' |
 /** A new rule starts from a transaction, or from a merchant. */
 export type NewRuleSearch = { mov?: string | undefined; entidade?: string | undefined };
 
+/** A new recurring transaction can start from one that exists. */
+export type NewRecurringSearch = { mov?: string | undefined };
+
 /** "Pagar cartão": the new transaction starts as a transfer to this card. */
 export type NewTransactionSearch = { cartao?: string | undefined };
 
@@ -74,6 +77,10 @@ export function transactionsSearch(raw: Record<string, unknown>): TransactionsSe
 
 export function newTransactionSearch(raw: Record<string, unknown>): NewTransactionSearch {
   return { cartao: id(raw.cartao) };
+}
+
+export function newRecurringSearch(raw: Record<string, unknown>): NewRecurringSearch {
+  return { mov: id(raw.mov) };
 }
 
 export function dashboardSearch(raw: Record<string, unknown>): DashboardSearch {

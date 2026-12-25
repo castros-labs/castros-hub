@@ -29,6 +29,48 @@ export function Field({ label, error, hint, children }: { label: string; error?:
   );
 }
 
+export function AmountField({
+  value,
+  error,
+  hint,
+  autoFocus,
+  selects,
+  label = 'Valor',
+  onChange,
+}: {
+  value: string;
+  error?: string | undefined;
+  hint?: string | undefined;
+  autoFocus?: boolean | undefined;
+  /** The whole amount is chosen on focus, ready to be replaced. */
+  selects?: boolean | undefined;
+  label?: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Field label={label} error={error} hint={hint}>
+      {(aria) => (
+        <span className="relative block">
+          <input
+            {...aria}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onFocus={(e) => selects && e.target.select()}
+            autoFocus={autoFocus}
+            inputMode="decimal"
+            autoComplete="off"
+            maxLength={16}
+            className={cn(control, 'h-12 pr-8 text-lg font-medium tabular-nums')}
+          />
+          <span aria-hidden className="text-muted-foreground pointer-events-none absolute inset-y-0 right-3 flex items-center">
+            €
+          </span>
+        </span>
+      )}
+    </Field>
+  );
+}
+
 export function Select({
   value,
   options,

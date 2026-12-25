@@ -8,7 +8,6 @@
 import {
   arrayRemove,
   arrayUnion,
-  collection,
   deleteField,
   doc,
   documentId,
@@ -18,7 +17,6 @@ import {
   limit,
   orderBy,
   query,
-  runTransaction,
   serverTimestamp,
   startAfter,
   where,
@@ -35,24 +33,19 @@ import {
   type FinanceCategory,
   type FinanceEntity,
 } from '../../../contracts/index.ts';
-import { getServerDb } from '../../../core/firebase/firestoreLite.ts';
-import { trackWrite } from '../../../core/firebase/pendingWrites.ts';
 import { countedCategory, isActive, mergeDetails, mergedInto, mergeRules, renamed } from '../../../domain/finance/entities.ts';
 import { normalizeText } from '../../../domain/shared/text.ts';
 import { docsOf, parse, type Doc, type Docs } from './documents.ts';
+import { inFinance, main, run, writeAudit } from './server.ts';
 
 /** Transactions per commit; the limit of Firestore is 500 writes. */
 const PAGE = 400;
 /** Values that fit in one `in`. */
 const MAX_IN = 30;
 
-const main = () => doc(getServerDb(), 'finance', 'main');
-const inFinance = (name: string) => collection(main(), name);
 const transactions = () => inFinance('transactions');
 const entity = (id: string) => doc(inFinance('entities'), id);
 const ofEntity = (id: string) => where('entityId', '==', id);
-
-const run = <T>(change: (t: Transaction) => Promise<T>): Promise<T> => trackWrite(runTransaction(getServerDb(), change));
 
 function read(snapshot: DocumentSnapshot): FinanceEntity {
   const value = parse(FinanceEntitySchema, snapshot.data() ?? {}, 'entities');
@@ -335,15 +328,7 @@ async function moveRest(t: Transaction, from: string, to: string): Promise<void>
     updatedAt: serverTimestamp(),
   });
   if (source.deletedAt) return;
-  // Append-only (RF-HUB-38). No names in the summary.
-  t.set(doc(collection(getServerDb(), 'audit', 'main', 'entries')), {
-    at: serverTimestamp(),
-    app: 'hub',
-    action: 'delete',
-    targetPath: entity(from).path,
-    summary: 'Entidade fundida noutra',
-    schemaVersion: 1,
-  });
+  writeAudit(t, entity(from), { action: 'delete', summary: 'Entidade fundida noutra' });
 }
 
 /** Finished here: the local copy takes a moment to hear about it. */

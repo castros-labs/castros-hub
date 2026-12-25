@@ -3,6 +3,7 @@ import { Layout } from './Layout.tsx';
 import {
   dashboardSearch,
   entitiesSearch,
+  newRecurringSearch,
   newRuleSearch,
   newTransactionSearch,
   rulesSearch,
@@ -66,6 +67,35 @@ const newRuleRoute = createRoute({
 const ruleRoute = createRoute({ getParentRoute: () => financeRoute, path: '/regras/$id' }).lazy(() =>
   import('../features/finance/rules/RuleFormPage.tsx').then((m) => m.EditRoute),
 );
+const recurringListRoute = createRoute({ getParentRoute: () => financeRoute, path: '/recorrentes' }).lazy(() =>
+  import('../features/finance/recurring/RecurringListPage.tsx').then((m) => m.Route),
+);
+const newRecurringRoute = createRoute({
+  getParentRoute: () => financeRoute,
+  path: '/recorrentes/novo',
+  validateSearch: newRecurringSearch,
+}).lazy(() => import('../features/finance/recurring/RecurringFormPage.tsx').then((m) => m.NewRoute));
+const recurringRoute = createRoute({ getParentRoute: () => financeRoute, path: '/recorrentes/$id' }).lazy(() =>
+  import('../features/finance/recurring/RecurringPage.tsx').then((m) => m.Route),
+);
+const editRecurringRoute = createRoute({ getParentRoute: () => financeRoute, path: '/recorrentes/$id/editar' }).lazy(() =>
+  import('../features/finance/recurring/RecurringFormPage.tsx').then((m) => m.EditRoute),
+);
+const thirdPartiesRoute = createRoute({ getParentRoute: () => financeRoute, path: '/terceiros' }).lazy(() =>
+  import('../features/finance/third-parties/ThirdPartiesPage.tsx').then((m) => m.Route),
+);
+const newThirdPartyRoute = createRoute({ getParentRoute: () => financeRoute, path: '/terceiros/nova' }).lazy(() =>
+  import('../features/finance/third-parties/ThirdPartyFormPage.tsx').then((m) => m.NewRoute),
+);
+const thirdPartyRoute = createRoute({ getParentRoute: () => financeRoute, path: '/terceiros/$id' }).lazy(() =>
+  import('../features/finance/third-parties/ThirdPartyPage.tsx').then((m) => m.Route),
+);
+const editThirdPartyRoute = createRoute({ getParentRoute: () => financeRoute, path: '/terceiros/$id/editar' }).lazy(() =>
+  import('../features/finance/third-parties/ThirdPartyFormPage.tsx').then((m) => m.EditRoute),
+);
+const settlementRoute = createRoute({ getParentRoute: () => financeRoute, path: '/terceiros/$id/acerto' }).lazy(() =>
+  import('../features/finance/third-parties/SettlementPage.tsx').then((m) => m.Route),
+);
 const techRoute = createRoute({ getParentRoute: () => rootRoute, path: '/tech' }).lazy(() =>
   import('../features/tech/route.tsx').then((m) => m.Route),
 );
@@ -103,6 +133,15 @@ export const router = createRouter({
       rulesRoute,
       newRuleRoute,
       ruleRoute,
+      recurringListRoute,
+      newRecurringRoute,
+      recurringRoute,
+      editRecurringRoute,
+      thirdPartiesRoute,
+      newThirdPartyRoute,
+      thirdPartyRoute,
+      editThirdPartyRoute,
+      settlementRoute,
     ]),
     techRoute,
     testRoute,

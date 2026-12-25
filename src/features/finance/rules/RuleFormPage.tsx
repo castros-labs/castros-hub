@@ -1,5 +1,5 @@
 import { createLazyRoute, useRouter } from '@tanstack/react-router';
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { showNotice } from '../../../components/notice.tsx';
 import { ConfirmDialog } from '../../../components/ui/alert-dialog.tsx';
 import { Button } from '../../../components/ui/button.tsx';
@@ -14,6 +14,8 @@ import { categories, categoryRules, LATEST, latestTransactions, oneTransaction }
 import { deleteRule, newRuleId, ruleFrom, saveRule, type RuleDraft } from '../data/ruleWrites.ts';
 import { useEntities, type EntityDoc } from '../entities/entities.ts';
 import { CategorySelect, Choice, control, Field } from '../fields.tsx';
+import { FormPage, Waiting } from '../FormPage.tsx';
+import { useLeave } from '../leave.ts';
 import { counted, UNCATEGORIZED_LABEL } from '../texts.tsx';
 import { useAttempt } from '../transactions/ledger.ts';
 import { ChangeRow } from './ApplyRules.tsx';
@@ -48,14 +50,6 @@ function fromTransaction(tx: FinanceTransaction, entity: FinanceEntity | undefin
   };
 }
 
-function useLeave(): () => void {
-  const router = useRouter();
-  return () => {
-    if (router.history.canGoBack()) router.history.back();
-    else void router.navigate({ to: '/finance/regras', replace: true });
-  };
-}
-
 type Data = { categories: Docs<FinanceCategory>; rules: Docs<FinanceCategoryRule>; all: Docs<FinanceEntity>; active: EntityDoc[] };
 
 function useData(): { data: Data | undefined; failed: boolean } {
@@ -76,12 +70,12 @@ function NewRulePage() {
 function New({ entityId }: { entityId: string | undefined }) {
   const { data, failed } = useData();
   const [id] = useState(newRuleId);
-  if (!data) return <Page title="Nova regra">{<Waiting failed={failed} />}</Page>;
+  if (!data) return <FormPage title="Nova regra">{<Waiting failed={failed} />}</FormPage>;
   const entity = data.active.find((item) => item.id === entityId)?.value;
   return (
-    <Page title="Nova regra">
+    <FormPage title="Nova regra">
       <RuleForm id={id} data={data} start={entity ? { ...EMPTY, kind: 'entityType', entity: entity.name, type: 'expense' } : EMPTY} />
-    </Page>
+    </FormPage>
   );
 }
 
@@ -89,12 +83,12 @@ function FromTransaction({ id: transactionId }: { id: string }) {
   const { data, failed } = useData();
   const { data: tx, failed: noTransaction } = useLive(oneTransaction(transactionId));
   const [id] = useState(newRuleId);
-  if (!data || (tx === undefined && !noTransaction)) return <Page title="Nova regra">{<Waiting failed={failed} />}</Page>;
+  if (!data || (tx === undefined && !noTransaction)) return <FormPage title="Nova regra">{<Waiting failed={failed} />}</FormPage>;
   const entity = data.active.find((item) => item.id === tx?.entityId)?.value;
   return (
-    <Page title="Nova regra">
+    <FormPage title="Nova regra">
       <RuleForm id={id} data={data} start={tx ? fromTransaction(tx, entity) : EMPTY} />
-    </Page>
+    </FormPage>
   );
 }
 
@@ -105,13 +99,13 @@ function EditRulePage() {
 
 function Edit({ id }: { id: string }) {
   const { data, failed } = useData();
-  if (!data) return <Page title="Regra">{<Waiting failed={failed} />}</Page>;
+  if (!data) return <FormPage title="Regra">{<Waiting failed={failed} />}</FormPage>;
   const rule = data.rules.find(id);
   if (!rule) {
     return (
-      <Page title="Regra">
+      <FormPage title="Regra">
         <p className="text-sm">Esta regra já não existe.</p>
-      </Page>
+      </FormPage>
     );
   }
   const { kind, entityId, keyword = '', transactionType, categoryId } = rule;
@@ -123,10 +117,10 @@ function Edit({ id }: { id: string }) {
     categoryId,
   };
   return (
-    <Page title="Regra">
+    <FormPage title="Regra">
       {!rule.enabled && <p className="bg-muted rounded-md p-3 text-sm">Está desligada: só conta depois de a ligar na lista.</p>}
       <RuleForm id={id} data={data} start={start} rule={rule} />
-    </Page>
+    </FormPage>
   );
 }
 
@@ -134,7 +128,7 @@ type Errors = Partial<Record<'entity' | 'keyword' | 'type' | 'category', string>
 
 function RuleForm({ id, data, start, rule }: { id: string; data: Data; start: Fields; rule?: FinanceCategoryRule }) {
   const router = useRouter();
-  const leave = useLeave();
+  const leave = useLeave('/finance/regras');
   const online = useOnline();
   const form = useRef<HTMLFormElement>(null);
   const kindName = useId();
@@ -367,18 +361,3 @@ function TrialResult({ tried, data }: { tried: Rule; data: Data }) {
     </section>
   );
 }
-
-function Page({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="mx-auto max-w-xl space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-      {children}
-    </div>
-  );
-}
-
-const Waiting = ({ failed }: { failed: boolean }) => (
-  <p className="text-muted-foreground text-sm">
-    {failed ? 'Não foi possível ler os dados. Verifique a ligação e volte a abrir a página.' : 'A carregar…'}
-  </p>
-);

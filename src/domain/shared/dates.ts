@@ -21,6 +21,11 @@ export function addMonths(month: string, count: number): string {
   return `${String(Math.floor(index / 12)).padStart(4, '0')}-${pad((index % 12) + 1)}`;
 }
 
+/** How many months from one to the other; negative when `last` is before. */
+export function monthsBetween(first: string, last: string): number {
+  return monthIndex(last) - monthIndex(first);
+}
+
 export function daysInMonth(month: string): number {
   return new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
 }

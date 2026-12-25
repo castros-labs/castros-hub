@@ -7,20 +7,14 @@
 // Balances move by increments, so the same change must never go in twice:
 // - another device changed the transaction after it was shown here → the versions differ and the change is refused;
 // - the answer of the server was lost and the owner tries again → `tried` knows the version that was written.
-import { FirebaseError } from 'firebase/app';
 import {
-  collection,
-  deleteField,
   doc,
   getDocs,
   increment,
   query,
-  runTransaction,
-  serverTimestamp,
   Timestamp,
   updateDoc,
   where,
-  type DocumentReference,
   type Transaction,
 } from 'firebase/firestore/lite';
 import type { z } from 'zod';
@@ -37,8 +31,6 @@ import {
   type FinanceEntity,
   type FinanceTransaction,
 } from '../../../contracts/index.ts';
-import { getServerDb } from '../../../core/firebase/firestoreLite.ts';
-import { trackWrite } from '../../../core/firebase/pendingWrites.ts';
 import { lisbonDate } from '../../../core/i18n/format.ts';
 import { addEffects, effectsOf, reverse, type Effects, type LedgerDoc } from '../../../domain/finance/effects.ts';
 import { isActive } from '../../../domain/finance/entities.ts';
@@ -57,10 +49,7 @@ import {
 import { canCategorize, type Applied } from '../../../domain/finance/rules.ts';
 import { normalizeText } from '../../../domain/shared/text.ts';
 import { docsOf, parse, type Doc } from './documents.ts';
-
-const main = () => doc(getServerDb(), 'finance', 'main');
-const inFinance = (name: string) => collection(main(), name);
-const newId = () => doc(inFinance('transactions')).id;
+import { created, differences, inFinance, newId, read, run, stamp, writeAudit } from './server.ts';
 
 const COLLECTIONS: Record<LedgerDoc, string> = {
   account: 'accounts',
@@ -123,29 +112,15 @@ async function readExisting(t: Transaction, change: Change): Promise<FinanceTran
   return (await readStored(t, change)) ?? Promise.reject(new LedgerError('gone'));
 }
 
-function run<T>(change: Change, work: (t: Transaction, version: string) => Promise<T>): Promise<T> {
+function runVersion<T>(change: Change, work: (t: Transaction, version: string) => Promise<T>): Promise<T> {
   const version = newId();
   change.tried.add(version);
-  const attempt = () => runTransaction(getServerDb(), (t) => work(t, version));
-  return trackWrite(
-    attempt().catch((error: unknown) => {
-      // Someone changed it between the read and the write, and the rules answered before the transaction could notice.
-      // Reading again says what happened.
-      if (error instanceof FirebaseError && error.code === 'permission-denied') return attempt();
-      throw error;
-    }),
-  );
+  return run((t) => work(t, version));
 }
 
 // -------------------------------------------------------------------- reads
 
-async function read<T>(t: Transaction, name: string, schema: z.ZodType<T>, id: string | undefined): Promise<T | undefined> {
-  if (id === undefined) return undefined;
-  const data = (await t.get(doc(inFinance(name), id))).data();
-  return data && parse(schema, data, name);
-}
-
-async function finder<T>(t: Transaction, name: string, schema: z.ZodType<T>, ids: readonly (string | undefined)[]) {
+export async function finder<T>(t: Transaction, name: string, schema: z.ZodType<T>, ids: readonly (string | undefined)[]) {
   const unique = [...new Set(ids)];
   const found = new Map(await Promise.all(unique.map(async (id) => [id, await read(t, name, schema, id)] as const)));
   return (id: string | undefined) => found.get(id);
@@ -154,7 +129,7 @@ async function finder<T>(t: Transaction, name: string, schema: z.ZodType<T>, ids
 const newestUse = (a: Doc<FinanceEntity>, b: Doc<FinanceEntity>) =>
   (b.value.lastUsedAt ?? '').localeCompare(a.value.lastUsedAt ?? '');
 
-async function entityNamed(t: Transaction, name: string): Promise<{ id: string; name: string } | undefined> {
+export async function entityNamed(t: Transaction, name: string): Promise<{ id: string; name: string; value: FinanceEntity } | undefined> {
   const wanted = normalizeText(name);
   if (!wanted) return undefined;
   const found = await getDocs(query(inFinance('entities'), where('normalizedName', '==', wanted)));
@@ -163,11 +138,11 @@ async function entityNamed(t: Transaction, name: string): Promise<{ id: string; 
   // Read again here, so that a merge that starts now makes this one start again.
   const now = await read(t, 'entities', FinanceEntitySchema, first.id);
   if (!now || !isActive(now)) throw new Error('entity merged meanwhile');
-  return { id: first.id, name: now.name };
+  return { id: first.id, name: now.name, value: now };
 }
 
 /** Everything the draft names, as the server has it. */
-async function readSetup(t: Transaction, draft: Draft, stored: FinanceTransaction | undefined): Promise<LedgerSetup> {
+export async function readSetup(t: Transaction, draft: Draft, stored?: FinanceTransaction): Promise<LedgerSetup> {
   const isTransfer = draft.type === 'transfer';
   const [method, category, thirdParty, entity] = await Promise.all([
     finder(t, 'paymentMethods', FinancePaymentMethodSchema, [draft.methodId]),
@@ -209,28 +184,8 @@ function effects(tx: FinanceTransaction | undefined, category: LedgerSetup['cate
 
 // ------------------------------------------------------------------- writes
 
-const stamp = () => ({ updatedAt: serverTimestamp() });
-const created = () => ({ createdAt: serverTimestamp(), ...stamp() });
-
-/** Only what is different; a field that is gone is deleted. */
-function differences(before: FinanceTransaction, after: FinanceTransaction): Record<string, unknown> {
-  const was: Record<string, unknown> = { ...before, deletedAt: before.deletedAt ?? null };
-  const is: Record<string, unknown> = { ...after, deletedAt: after.deletedAt ?? null };
-  const changes: Record<string, unknown> = {};
-  for (const key of new Set([...Object.keys(was), ...Object.keys(is)])) {
-    if (stable(was[key]) !== stable(is[key])) changes[key] = is[key] ?? (key === 'deletedAt' ? null : deleteField());
-  }
-  return changes;
-}
-
-/** The same text for the same value, whatever the order of the keys. */
-function stable(value: unknown): string | undefined {
-  return JSON.stringify(value, (_, item: unknown): unknown =>
-    item !== null && typeof item === 'object' && !Array.isArray(item)
-      ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1)))
-      : item,
-  );
-}
+/** Never deleted is a null, so that a query can look for it. */
+const asStored = (tx: FinanceTransaction) => ({ ...tx, deletedAt: tx.deletedAt ?? null });
 
 type Put = {
   version: string;
@@ -252,7 +207,7 @@ function put(t: Transaction, id: string, next: FinanceTransaction, { version, st
   } else {
     const { version: before, ...rest } = stored;
     const { version: _, ...wanted } = next;
-    const changes = differences(rest, wanted);
+    const changes = differences(asStored(rest), asStored(wanted));
     written = { ...wanted, ...(before && { version: before }) };
     if (Object.keys(changes).length === 0) return written;
     if (moved.length > 0 || needsVersion(Object.keys(changes))) {
@@ -331,18 +286,6 @@ function countEntities(t: Transaction, moved: Effects, usedId: string | undefine
   }
 }
 
-/** Append-only (RF-HUB-38). No names or amounts in the summary. */
-function writeAudit(t: Transaction, target: DocumentReference, { action, summary }: NonNullable<Put['audit']>): void {
-  t.set(doc(collection(getServerDb(), 'audit', 'main', 'entries')), {
-    at: serverTimestamp(),
-    app: 'hub',
-    action,
-    targetPath: target.path,
-    summary,
-    schemaVersion: 1,
-  });
-}
-
 // ------------------------------------------------------------------ actions
 
 /**
@@ -353,7 +296,7 @@ export async function save(change: Change, draft: Draft): Promise<Written> {
   /** Of a variable recurring transaction, before this month was confirmed. */
   let lastAmount: number | undefined;
   let hit: string | undefined;
-  const tx = await run(change, async (t, version) => {
+  const tx = await runVersion(change, async (t, version) => {
     lastAmount = undefined;
     const stored = await readStored(t, change);
     const confirms = stored !== undefined && isPending(stored);
@@ -406,7 +349,7 @@ function transition(
   next: (stored: FinanceTransaction) => FinanceTransaction | undefined,
   { audit, also }: { audit?: Put['audit']; also?: (t: Transaction, stored: FinanceTransaction) => void } = {},
 ): Promise<FinanceTransaction> {
-  return run(change, async (t, version) => {
+  return runVersion(change, async (t, version) => {
     const stored = await readExisting(t, change);
     const wanted = next(stored);
     if (!wanted) return stored;
