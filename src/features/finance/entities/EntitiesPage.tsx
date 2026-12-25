@@ -82,7 +82,7 @@ function EntitiesPage() {
           {count === 0 ? (
             <p className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">
               {active?.length === 0
-                ? 'Ainda não há entidades. São criadas na app, ao registar um movimento com um nome novo.'
+                ? 'Ainda não há entidades. São criadas ao registar um movimento com um nome novo.'
                 : 'Nenhuma entidade com estes critérios.'}
             </p>
           ) : groups ? (

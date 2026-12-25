@@ -1,4 +1,5 @@
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
+import { NoticeBar } from '../components/notice.tsx';
 import { moduleOf } from './modules.ts';
 import { ModuleSwitcher } from './ModuleSwitcher.tsx';
 import { SyncIndicator } from './SyncIndicator.tsx';
@@ -10,6 +11,8 @@ export function Layout() {
   const module = moduleOf(pathname);
   return (
     <div data-module={module?.id} className="flex min-h-dvh flex-col">
+      {/* First, so that Tab reaches "Desfazer" from the top of a page. */}
+      <NoticeBar />
       <header className="bg-background/95 sticky top-0 z-40 border-b backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
           <Link to="/" className="text-module font-semibold tracking-tight whitespace-nowrap">

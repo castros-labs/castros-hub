@@ -1,7 +1,8 @@
-import { createLazyRoute } from '@tanstack/react-router';
+import { createLazyRoute, Link } from '@tanstack/react-router';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { HrefLink } from '../../../components/HrefLink.tsx';
-import { Button } from '../../../components/ui/button.tsx';
+import { Button, buttonClass } from '../../../components/ui/button.tsx';
 import type { FinanceTransaction } from '../../../contracts/index.ts';
 import { formatCents, formatDate, formatDay, formatMonth } from '../../../core/i18n/format.ts';
 import { useLive } from '../../../core/live.ts';
@@ -56,7 +57,7 @@ function storeOf(list: List, search: TransactionsSearch, month: string) {
   }
 }
 
-/** Read-only list of transactions (RF-FIN-41). The filters are in the address; the text of the search is not. */
+/** Transactions of a month, or of another list (RF-FIN-41). The filters are in the address; the text of the search is not. */
 function TransactionsPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -83,6 +84,7 @@ function TransactionsPage() {
     text.trim() !== '' || Boolean(search.tipo ?? search.conta ?? search.categoria ?? search.terceiro ?? search.roundup);
 
   const change = (next: TransactionsSearch) => void navigate({ search: { ...search, ...next, mov: undefined }, replace: true });
+  const closeDetail = () => void navigate({ search: { ...search, mov: undefined }, replace: true });
   const clear = () => {
     setText('');
     change({ tipo: undefined, conta: undefined, categoria: undefined, terceiro: undefined, roundup: undefined, de: undefined });
@@ -91,7 +93,13 @@ function TransactionsPage() {
   return (
     <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Movimentos</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight">Movimentos</h1>
+          <Link to="/finance/movimentos/novo" title="Tecla N" className={buttonClass({ size: 'sm' })}>
+            <Plus aria-hidden />
+            Novo movimento
+          </Link>
+        </div>
         {list === 'month' ? (
           <MonthPicker month={month} current={current} onChange={(mes) => change({ mes })} />
         ) : (
@@ -151,7 +159,14 @@ function TransactionsPage() {
           id={search.mov}
           known={data?.find(search.mov)}
           names={names}
-          onClose={() => void navigate({ search: { ...search, mov: undefined }, replace: true })}
+          onClose={closeDetail}
+          onEdit={() => {
+            const id = search.mov;
+            if (id === undefined) return;
+            // Coming back from the form shows the list, where "Desfazer" can be reached.
+            closeDetail();
+            void navigate({ to: '/finance/movimentos/$id/editar', params: { id } });
+          }}
         />
       )}
     </div>
@@ -165,7 +180,7 @@ function ListIntro({ list, search, month, names, today }: { list: List; search: 
     case 'month':
       return null;
     case 'pending':
-      return <p className={text}>À espera de confirmação. Ainda não contam nos saldos nem nos totais. Confirmam-se na app.</p>;
+      return <p className={text}>À espera de confirmação. Ainda não contam nos saldos nem nos totais.</p>;
     case 'recurring':
       return <p className={text}>Todos os meses já criados deste recorrente.</p>;
     case 'category':
@@ -210,6 +225,11 @@ function ListIntro({ list, search, month, names, today }: { list: List; search: 
           </p>
           {account.creditCard.openingStatementId === search.extrato && (
             <p className="text-muted-foreground">Inclui a dívida na abertura do cartão: {formatCents(-account.openingBalanceCents)}.</p>
+          )}
+          {bills.some(({ due }) => due > 0) && !account.archived && (
+            <Link to="/finance/movimentos/novo" search={{ cartao: statement.accountId }} className={buttonClass({ variant: 'outline', size: 'sm' })}>
+              Pagar cartão
+            </Link>
           )}
           <nav aria-label="Outros extratos" className="flex flex-wrap gap-4 pt-1">
             {neighbours.map(

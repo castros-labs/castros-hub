@@ -27,6 +27,9 @@ export type TransactionsSearch = {
 /** Which entities the list shows. */
 export type EntitiesSearch = { ver?: 'sem-nif' | 'parecidos' | undefined };
 
+/** "Pagar cartão": the new transaction starts as a transfer to this card. */
+export type NewTransactionSearch = { cartao?: string | undefined };
+
 export type DashboardSearch = { mes?: string | undefined; ver?: 'ano' | undefined };
 
 /** An address can be typed by hand, and the router reads "123" as a number. */
@@ -61,6 +64,10 @@ export function transactionsSearch(raw: Record<string, unknown>): TransactionsSe
     estado: raw.estado === 'pendentes' ? 'pendentes' : undefined,
     mov: id(raw.mov),
   };
+}
+
+export function newTransactionSearch(raw: Record<string, unknown>): NewTransactionSearch {
+  return { cartao: id(raw.cartao) };
 }
 
 export function dashboardSearch(raw: Record<string, unknown>): DashboardSearch {

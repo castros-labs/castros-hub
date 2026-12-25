@@ -1,4 +1,4 @@
-// What the Finance module reads. Nothing here writes: see entityWrites.ts.
+// What the Finance module reads. Nothing here writes: see ledgerWrites.ts and entityWrites.ts.
 // Reference collections come from the local copy, and only their changes are read from the server (RF-HUB-42).
 import {
   collection,
@@ -22,9 +22,11 @@ import {
   FinanceMonthSummarySchema,
   FinancePaymentMethodSchema,
   FinanceRecurringSchema,
+  FinanceSettingsSchema,
   FinanceThirdPartySchema,
   FinanceTransactionSchema,
   type FinanceMonthSummary,
+  type FinanceSettings,
   type FinanceTransaction,
 } from '../../../contracts/index.ts';
 import { SYNC_KEY_PREFIX, watchCached } from '../../../core/firebase/cachedCollection.ts';
@@ -84,6 +86,11 @@ export const freshness = liveStore<Freshness>((next, fail) => {
     fail,
   );
 });
+
+/** Null when there are none, or they cannot be read. */
+export const settings = liveStore<FinanceSettings | null>((next, fail) =>
+  onSnapshot(main(), (snap) => next(parse(FinanceSettingsSchema, snap.data() ?? {}, 'main') ?? null), fail),
+);
 
 /** Summaries by month, from the oldest to the newest. The key is `summaryKey`. */
 export const summaryKey = (first: string, last: string) => `${first}/${last}`;
@@ -183,7 +190,7 @@ export const categoryTransactions = liveStores((key) => {
   ]);
 });
 
-/** Waiting to be confirmed in the app. They do not count in any balance or total yet. */
+/** Waiting to be confirmed. They do not count in any balance or total yet. */
 export const pendingTransactions = found(() => [query(equal('status', 'pending'), orderBy('transactionDate'))]);
 
 /** One transaction; null when it does not exist, was deleted or cannot be read. */

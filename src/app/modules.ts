@@ -26,10 +26,13 @@ function lastRoutes(): Partial<Record<ModuleId, string>> {
   }
 }
 
+/** Forms are not places to come back to. */
+const FORM = /\/(novo|editar)$/;
+
 /** Remembers a visited location (path + search) under its module. */
 export function rememberRoute(pathname: string, search: string): void {
   const module = moduleOf(pathname);
-  if (!module) return;
+  if (!module || FORM.test(pathname)) return;
   localStorage.setItem(LAST_ROUTES_KEY, JSON.stringify({ ...lastRoutes(), [module.id]: pathname + search }));
 }
 

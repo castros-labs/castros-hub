@@ -6,8 +6,12 @@ import { Button } from '../../../components/ui/button.tsx';
 import type { FinanceTransaction } from '../../../contracts/index.ts';
 import { formatCents, formatDay, formatMonth } from '../../../core/i18n/format.ts';
 import { useLive } from '../../../core/live.ts';
-import { oneTransaction, paymentMethods } from '../data/finance.ts';
+import { useOnline } from '../../../core/online.ts';
+import { draftOf, isEditable, isPending } from '../../../domain/finance/record.ts';
+import { oneTransaction, paymentMethods, recurring } from '../data/finance.ts';
+import { changeOf, remove, save, skip, unskip, versionOf } from '../data/ledgerWrites.ts';
 import { TYPE_LABELS, UNCATEGORIZED_LABEL } from '../texts.tsx';
+import { isVariable, noticeUndo, otherMonth, useAttempt } from './ledger.ts';
 import type { LedgerNames } from './names.ts';
 import { signedAmount } from './TransactionRow.tsx';
 
@@ -17,11 +21,13 @@ export function TransactionDetail({
   known,
   names,
   onClose,
+  onEdit,
 }: {
   id: string;
   known: FinanceTransaction | undefined;
   names: LedgerNames;
   onClose: () => void;
+  onEdit: () => void;
 }) {
   // The address opens it, not a trigger, so Radix does not know where the focus was.
   const [opener] = useState(() => document.activeElement);
@@ -37,7 +43,11 @@ export function TransactionDetail({
           }}
           className="bg-card fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] space-y-4 overflow-y-auto rounded-t-xl border p-6 shadow-lg outline-none sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:w-96 sm:rounded-none"
         >
-          {known ? <Body tx={known} names={names} /> : <ReadBody id={id} names={names} />}
+          {known ? (
+            <Body id={id} tx={known} names={names} onClose={onClose} onEdit={onEdit} />
+          ) : (
+            <ReadBody id={id} names={names} onClose={onClose} onEdit={onEdit} />
+          )}
           <Dialog.Close asChild>
             <Button variant="ghost" size="icon" aria-label="Fechar" className="absolute top-3 right-3">
               <X aria-hidden />
@@ -49,9 +59,11 @@ export function TransactionDetail({
   );
 }
 
-function ReadBody({ id, names }: { id: string; names: LedgerNames }) {
-  const { data, failed } = useLive(oneTransaction(id));
-  if (data) return <Body tx={data} names={names} />;
+type BodyProps = { id: string; names: LedgerNames; onClose: () => void; onEdit: () => void };
+
+function ReadBody(props: BodyProps) {
+  const { data, failed } = useLive(oneTransaction(props.id));
+  if (data) return <Body tx={data} {...props} />;
   const isMissing = data === null || failed;
   return (
     <>
@@ -63,7 +75,7 @@ function ReadBody({ id, names }: { id: string; names: LedgerNames }) {
   );
 }
 
-function Body({ tx, names }: { tx: FinanceTransaction; names: LedgerNames }) {
+function Body({ id, tx, names, onClose, onEdit }: BodyProps & { tx: FinanceTransaction }) {
   const { data: methods } = useLive(paymentMethods);
   const title = tx.entityName ?? tx.description;
   const account = names.account(tx.accountId)?.name ?? '—';
@@ -82,7 +94,7 @@ function Body({ tx, names }: { tx: FinanceTransaction; names: LedgerNames }) {
         )}
       </header>
       {tx.status === 'pending' && (
-        <p className="bg-muted rounded-md p-3 text-sm">Por confirmar: ainda não conta nos saldos. Confirma-se na app.</p>
+        <p className="bg-muted rounded-md p-3 text-sm">Por confirmar: ainda não conta nos saldos.</p>
       )}
       {tx.status === 'skipped' && <p className="bg-muted rounded-md p-3 text-sm">Saltado: não conta nos saldos.</p>}
       <dl className="space-y-3 text-sm">
@@ -120,7 +132,84 @@ function Body({ tx, names }: { tx: FinanceTransaction; names: LedgerNames }) {
           Ver fatura
         </a>
       )}
+      {/* Starts again when another device changes it. */}
+      <Actions key={`${id}/${versionOf(tx)}/${tx.status}`} id={id} tx={tx} onClose={onClose} onEdit={onEdit} />
     </>
+  );
+}
+
+/** What can be done with it here. The rest belongs to Tech, or to pages of its own. */
+function Actions({ id, tx, onClose, onEdit }: Omit<BodyProps, 'names'> & { tx: FinanceTransaction }) {
+  const online = useOnline();
+  const { data: templates } = useLive(recurring);
+  // The same change if the owner presses again after a failure.
+  const [change] = useState(() => changeOf({ id, value: tx }));
+  const { attempt: act, isBusy, error } = useAttempt(onClose);
+
+  const confirm = async () => {
+    const written = await save(change, draftOf(tx));
+    const { tx: saved } = written;
+    noticeUndo(['Confirmado', saved.entityName ?? saved.description, signedAmount(saved), otherMonth(saved)].filter(Boolean).join(' · '), written);
+  };
+
+  const off = !online || isBusy;
+  const edits = isEditable(tx);
+  const waits = isPending(tx);
+  // One of the bridge never belongs to a recurring transaction.
+  const isSkipped = tx.status === 'skipped' && tx.recurringId !== undefined;
+  if (!edits && !waits && !isSkipped) {
+    return (
+      <p className="text-muted-foreground text-sm">
+        {tx.bridgeEventId === undefined ? 'Este movimento altera-se na app.' : 'Vem da Tech: não se altera aqui.'}
+      </p>
+    );
+  }
+  const variable = waits && isVariable(tx, templates);
+  return (
+    <div className="space-y-2 border-t pt-4">
+      {!online && <p className="text-muted-foreground text-sm">Sem ligação. Pode ver, mas não alterar.</p>}
+      <p role="alert" className="text-destructive text-sm empty:hidden">
+        {error}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {edits && (
+          <>
+            <Button disabled={off} onClick={onEdit}>
+              Editar
+            </Button>
+            <Button variant="outline" disabled={off} onClick={() => void act(async () => noticeUndo('Movimento eliminado.', await remove(change)))}>
+              Eliminar
+            </Button>
+          </>
+        )}
+        {waits && (
+          <>
+            {variable ? (
+              <Button disabled={off} onClick={onEdit}>
+                Confirmar…
+              </Button>
+            ) : (
+              <>
+                <Button disabled={off} onClick={() => void act(confirm)}>
+                  Confirmar
+                </Button>
+                <Button variant="outline" disabled={off} onClick={onEdit}>
+                  Editar e confirmar
+                </Button>
+              </>
+            )}
+            <Button variant="outline" disabled={off} onClick={() => void act(async () => noticeUndo('Mês saltado.', await skip(change)))}>
+              Saltar este mês
+            </Button>
+          </>
+        )}
+        {isSkipped && (
+          <Button variant="outline" disabled={off} onClick={() => void act(async () => noticeUndo('De volta aos pendentes.', await unskip(change)))}>
+            Voltar a pôr nos pendentes
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }
 

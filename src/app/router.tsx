@@ -1,6 +1,6 @@
 import { createRootRoute, createRoute, createRouter, Navigate, redirect } from '@tanstack/react-router';
 import { Layout } from './Layout.tsx';
-import { dashboardSearch, entitiesSearch, transactionsSearch } from '../features/finance/search.ts';
+import { dashboardSearch, entitiesSearch, newTransactionSearch, transactionsSearch } from '../features/finance/search.ts';
 import { auditSearch } from '../features/audit/search.ts';
 import { MODULES, rememberRoute } from './modules.ts';
 import { SettingsPage } from './SettingsPage.tsx';
@@ -30,6 +30,14 @@ const transactionsRoute = createRoute({
   path: '/movimentos',
   validateSearch: transactionsSearch,
 }).lazy(() => import('../features/finance/transactions/TransactionsPage.tsx').then((m) => m.Route));
+const newTransactionRoute = createRoute({
+  getParentRoute: () => financeRoute,
+  path: '/movimentos/novo',
+  validateSearch: newTransactionSearch,
+}).lazy(() => import('../features/finance/transactions/TransactionFormPage.tsx').then((m) => m.NewRoute));
+const editTransactionRoute = createRoute({ getParentRoute: () => financeRoute, path: '/movimentos/$id/editar' }).lazy(() =>
+  import('../features/finance/transactions/TransactionFormPage.tsx').then((m) => m.EditRoute),
+);
 const entitiesRoute = createRoute({
   getParentRoute: () => financeRoute,
   path: '/entidades',
@@ -65,7 +73,14 @@ const auditRoute = createRoute({
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
     indexRoute,
-    financeRoute.addChildren([dashboardRoute, transactionsRoute, entitiesRoute, entityRoute]),
+    financeRoute.addChildren([
+      dashboardRoute,
+      transactionsRoute,
+      newTransactionRoute,
+      editTransactionRoute,
+      entitiesRoute,
+      entityRoute,
+    ]),
     techRoute,
     testRoute,
     siteRoute,
