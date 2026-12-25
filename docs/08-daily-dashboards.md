@@ -26,7 +26,7 @@ Full analysis (12-month charts, drill-downs) stays in the Hub dashboards of each
 
 ## Hub — "Hoje" (landing page, all modules)
 
-> **State (R1):** the page has "Atenção" with Finance, the messages of the site and the backup, the Finance card, and "Estado do sistema" with the last backup. Tech, Test, quote requests, reviews, workflows and quotas join with their modules. The recurring transactions to review appear only in the app.
+> **State (R1):** the page has "Atenção" with Finance, the messages of the site and the backup, the Finance card, and "Estado do sistema" with the last backup. Tech, Test, quote requests, reviews, workflows and quotas join with their modules. A recurring transaction that uses something archived or deleted appears as "por rever".
 
 ```mermaid
 flowchart TB
@@ -54,14 +54,14 @@ flowchart TB
 
 | Card | Content | Source |
 |---|---|---|
-| Atenção hoje | In R1: card statements to pay (one line per card), pendings (one line, confirmed in the app), the next 7 days, the messages without an answer and the lack of a backup for more than 7 days. Merged list from all modules, sorted by urgency (overdue → today → this week), with the module colour (Finance emerald, Tech blue, Test amber) | `notifications/main/items` due ≤ 7 days, Tech alert queries, bridge `pending`, upload queue, `system/settings.lastBackupAt` |
+| Atenção hoje | In R1: card statements to pay (one line per card), pendings (one line), recurring transactions to review (one line), the next 7 days, the messages without an answer and the lack of a backup for more than 7 days. Merged list from all modules, sorted by urgency (overdue → today → this week), with the module colour (Finance emerald, Tech blue, Test amber) | `notifications/main/items` due ≤ 7 days, Tech alert queries, bridge `pending`, upload queue, `system/settings.lastBackupAt` |
 | Finance | Available balance, spending this month vs. the same day last month, savings rate | `summaries` of this month and the previous one, accounts |
 | Tech | Delivered this month, revenue, profit, amount due, WOs by status (mini bar) | `monthlyStats/{month}`, status counters |
 | Test | Test sessions imported and cancelled this month, open sessions, published catalog version | `testSessions` (indexed by status), `testCatalog/published` |
 | Site | Messages without an answer: only the count, one read, online only. Quote requests waiting for an answer, reviews to moderate, visits in the last 7 days, unpublished changes | Public project: `leads`, `reviews` (pending), `siteStats` (7 documents), `site/draft`. If the public project is unreachable, the card says so and the rest of the page is unaffected |
 | Estado do sistema | Last backup (Drive or downloaded), last run of each workflow, today's Firestore reads vs. quota | `system/*` |
 
-Reads of a normal open in R1: 8, plus one per pending, at least one (`main`, `system/settings`, accounts, statements and recurring one each, two summaries, the count of messages). Worked out from the queries; the emulator, with a year of fictitious data, confirmed that the reference data reads only its changes. From the local copy, without a connection, the page opened in 0.6 s.
+Reads of a normal open in R1: 11, plus one per pending, at least one (`main`, `system/settings`, accounts, statements, recurring, payment methods, categories and third parties one each, two summaries, the count of messages). Worked out from the queries. Creating a month that is due costs a few more, only on that day (the template, what it uses, one receipt and one transaction per month). The emulator, with a year of fictitious data, confirmed that the reference data reads only its changes. From the local copy, without a connection, the page opened in 0.6 s.
 
 ## Castro's Tech app — "Hoje"
 
