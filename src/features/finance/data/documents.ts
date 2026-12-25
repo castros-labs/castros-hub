@@ -1,5 +1,4 @@
 // Firestore documents → contract types. One that breaks its contract is counted, never hidden.
-import { Timestamp, type QueryDocumentSnapshot } from 'firebase/firestore';
 import type { z } from 'zod';
 
 export type Doc<T> = { id: string; value: T };
@@ -11,13 +10,19 @@ export type Docs<T> = {
   invalid: number;
 };
 
+/** What this needs of a snapshot, with or without the local copy (firestoreLite.ts). */
+type Snapshot = { id: string; ref: { parent: { id: string } }; data: () => Record<string, unknown> };
+
+const isTimestamp = (value: object): value is { toDate: () => Date } =>
+  'toDate' in value && typeof value.toDate === 'function';
+
 /** Fields every document has that are not part of the contracts. */
 const REPOSITORY_FIELDS = new Set(['createdAt', 'updatedAt']);
 
 function plain(value: unknown): unknown {
-  if (value instanceof Timestamp) return value.toDate().toISOString();
   if (Array.isArray(value)) return value.map(plain);
   if (value !== null && typeof value === 'object') {
+    if (isTimestamp(value)) return value.toDate().toISOString();
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, plain(item)]));
   }
   return value;
@@ -32,7 +37,7 @@ export function parse<T>(schema: z.ZodType<T>, data: Record<string, unknown>, co
 }
 
 export function docsOf<T>(
-  snapshots: readonly QueryDocumentSnapshot[],
+  snapshots: readonly Snapshot[],
   schema: z.ZodType<T>,
   { compare, keep }: { compare?: (a: Doc<T>, b: Doc<T>) => number; keep?: (value: T) => boolean } = {},
 ): Docs<T> {

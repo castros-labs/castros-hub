@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import { useState, type ReactNode } from 'react';
@@ -74,6 +75,11 @@ function Body({ tx, names }: { tx: FinanceTransaction; names: LedgerNames }) {
       <header className="space-y-1 pr-10">
         <Dialog.Title className="text-lg font-semibold break-words">{title}</Dialog.Title>
         <p className="text-2xl font-semibold tracking-tight">{signedAmount(tx)}</p>
+        {tx.entityId !== undefined && (
+          <Link to="/finance/entidades/$id" params={{ id: tx.entityId }} className="text-sm underline underline-offset-4">
+            Ver ficha
+          </Link>
+        )}
       </header>
       {tx.status === 'pending' && (
         <p className="bg-muted rounded-md p-3 text-sm">Por confirmar: ainda não conta nos saldos. Confirma-se na app.</p>

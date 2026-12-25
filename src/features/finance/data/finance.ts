@@ -1,4 +1,4 @@
-// What the Finance module reads. Read-only: nothing here writes.
+// What the Finance module reads. Nothing here writes: see entityWrites.ts.
 // Reference collections come from the local copy, and only their changes are read from the server (RF-HUB-42).
 import {
   collection,
@@ -16,7 +16,9 @@ import type { z } from 'zod';
 import {
   FinanceAccountSchema,
   FinanceCardStatementSchema,
+  FinanceCategoryRuleSchema,
   FinanceCategorySchema,
+  FinanceEntitySchema,
   FinanceMonthSummarySchema,
   FinancePaymentMethodSchema,
   FinanceRecurringSchema,
@@ -54,6 +56,9 @@ export const paymentMethods = reference('paymentMethods', FinancePaymentMethodSc
 export const thirdParties = reference('thirdParties', FinanceThirdPartySchema, byName);
 export const cardStatements = reference('cardStatements', FinanceCardStatementSchema, byId);
 export const recurring = reference('recurring', FinanceRecurringSchema, byId);
+/** Also the ones that were merged into another: they say where to (domain/finance/entities.ts). */
+export const entities = reference('entities', FinanceEntitySchema, byName);
+export const categoryRules = reference('categoryRules', FinanceCategoryRuleSchema, (a, b) => a.value.priority - b.value.priority || byId(a, b));
 
 /** Time of the last answer of the server, kept for the next time without a connection. */
 const FRESH_KEY = `${SYNC_KEY_PREFIX}finance`;
@@ -143,6 +148,16 @@ export const statementTransactions = liveStores((id) =>
 export const recurringTransactions = liveStores((id) => found(() => [equal('recurringId', id)]));
 
 export const thirdPartyTransactions = liveStores((id) => found(() => [equal('thirdParty.thirdPartyId', id)]));
+
+/** Key: `entityId/first day`. */
+export const entityKey = (id: string, first: string) => `${id}/${first}`;
+
+export const entityTransactions = liveStores((key) => {
+  const [id = '', first = ''] = key.split('/');
+  return found(() => [
+    query(equal('entityId', id), where('transactionDate', '>=', first), orderBy('transactionDate', 'desc')),
+  ]);
+});
 
 /** Key: `first/last/categoryId`; without a category, "Por categorizar". */
 export const categoryKey = (first: string, last: string, categoryId: string) => `${first}/${last}/${categoryId}`;

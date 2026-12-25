@@ -24,6 +24,9 @@ export type TransactionsSearch = {
   mov?: string | undefined;
 };
 
+/** Which entities the list shows. */
+export type EntitiesSearch = { ver?: 'sem-nif' | 'parecidos' | undefined };
+
 export type DashboardSearch = { mes?: string | undefined; ver?: 'ano' | undefined };
 
 /** An address can be typed by hand, and the router reads "123" as a number. */
@@ -62,6 +65,10 @@ export function transactionsSearch(raw: Record<string, unknown>): TransactionsSe
 
 export function dashboardSearch(raw: Record<string, unknown>): DashboardSearch {
   return { mes: month(raw.mes), ver: raw.ver === 'ano' ? 'ano' : undefined };
+}
+
+export function entitiesSearch(raw: Record<string, unknown>): EntitiesSearch {
+  return { ver: raw.ver === 'sem-nif' || raw.ver === 'parecidos' ? raw.ver : undefined };
 }
 
 export function transactionsHref(search: TransactionsSearch): string {
