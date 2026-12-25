@@ -38,6 +38,23 @@ export function settle(statements: readonly { total: number; paid: number }[]): 
   return { dues: settled, credit: credit + excess };
 }
 
+/**
+ * A payment goes to the oldest statement with debt first; the rest is credit in `openId`, the statement in progress
+ * (RF-FIN-30). `dues` goes from the oldest to the newest.
+ */
+export function allocate(amountCents: number, dues: readonly { id: string; due: number }[], openId: string): Record<string, number> {
+  const payments: Record<string, number> = {};
+  let left = amountCents;
+  for (const { id, due } of dues) {
+    const pay = Math.min(left, due);
+    if (pay <= 0) continue;
+    payments[id] = pay;
+    left -= pay;
+  }
+  if (left > 0) payments[openId] = (payments[openId] ?? 0) + left;
+  return payments;
+}
+
 export function statusOf(today: string, periodEnd: string, due: number): FinanceStatementStatus {
   if (today <= periodEnd) return 'open';
   return due > 0 ? 'closed' : 'paid';
@@ -48,16 +65,17 @@ export function paymentDate(accountingMonth: string, paymentDay: number): string
   return dateIn(accountingMonth, Math.min(paymentDay, daysInMonth(accountingMonth)));
 }
 
-/** The statements of a card, from the oldest to the newest. */
+/** The statements of a card, from the oldest to the newest. `without` takes a payment out first: the one being edited. */
 export function billsOf(
   accountId: string,
   paymentDay: number,
   statements: readonly { id: string; value: FinanceCardStatement }[],
   today: string,
+  without: Readonly<Record<string, number>> = {},
 ): CardBill[] {
   // Same account, so the month at the end of the id gives the order.
   const own = statements.filter(({ value }) => value.accountId === accountId).sort((a, b) => (a.id < b.id ? -1 : 1));
-  const { dues } = settle(own.map(({ value }) => ({ total: value.totalCents, paid: value.paidCents })));
+  const { dues } = settle(own.map(({ id, value }) => ({ total: value.totalCents, paid: value.paidCents - (without[id] ?? 0) })));
   return own.map(({ id, value }, i) => {
     const due = dues[i] ?? 0;
     return {
