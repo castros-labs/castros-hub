@@ -184,7 +184,7 @@ Shape: `financeCategoryRule` in [`finance-ledger.schema.json`](../../contracts/f
 
 `template` (what the owner typed: type, description, entity, category, amount, method or accounts, third party, "Sem Round Up", notes), `dayOfMonth` (1–28), `variableAmount` (the owner types the amount before confirming), `nextDueDate`, `lastGeneratedMonth`, `endMonth` (the last one; absent = no end), `active`. Shape: [`finance-ledger.schema.json`](../../contracts/finance-ledger.schema.json); vectors: [`finance-recurring.json`](../../contracts/test-vectors/finance-recurring.json).
 
-When a month is due, the app creates the `pending` transaction `rec-{id}-{YYYY-MM}` in a batch of its own, together with the new `nextDueDate` and `lastGeneratedMonth`. The receipt of that batch has the same id (`writes/rec-{id}-{YYYY-MM}`), and a receipt can only be created once: a second device that tries the same month is refused whole, so it never turns a confirmed transaction back into a pending one.
+When months are due, the app creates their `pending` transactions `rec-{id}-{YYYY-MM}` in one batch per template, together with the final `nextDueDate` and `lastGeneratedMonth`. The batch has one receipt per month, with the same id (`writes/rec-{id}-{YYYY-MM}`), and a receipt can only be created once: a second device that tries one of those months is refused whole, so it never turns a confirmed transaction back into a pending one. The refused device then moves `nextDueDate` past the months that have a receipt, only forward, and creates the ones still missing.
 
 ### `finance/main/cardStatements/{accountId}_{YYYY-MM}`
 
