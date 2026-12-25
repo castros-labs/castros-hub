@@ -187,7 +187,7 @@ export const FinanceEntitySchema = z.strictObject({
   /** Issuer NIFs. A NIF belongs to one entity only. */
   nifs: z.array(z.string().regex(new RegExp("^[0-9]{9}$", "u"))).optional(),
   notes: z.string().refine((s) => cpLen(s) <= 1000, "Must have at most 1000 characters").optional(),
-  /** Merge in progress: the entity that stays (RF-FIN-87). */
+  /** Merged into this entity, the one that stays (RF-FIN-87). Without deletedAt, the merge is still running. */
   mergingInto: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
   /** Merged into another entity. null or absent = active. */
   deletedAt: z.iso.datetime({ offset: true }).nullable().optional(),

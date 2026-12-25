@@ -591,7 +591,7 @@
           "maxLength": 1000
         },
         "mergingInto": {
-          "description": "Merge in progress: the entity that stays (RF-FIN-87).",
+          "description": "Merged into this entity, the one that stays (RF-FIN-87). Without deletedAt, the merge is still running.",
           "type": "string",
           "minLength": 1,
           "maxLength": 128

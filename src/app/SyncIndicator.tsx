@@ -2,15 +2,7 @@ import { CloudOff, RefreshCw } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import { cn } from '../components/cn.ts';
 import { getPendingWrites, subscribePendingWrites } from '../core/firebase/pendingWrites.ts';
-
-function subscribeOnline(listener: () => void): () => void {
-  window.addEventListener('online', listener);
-  window.addEventListener('offline', listener);
-  return () => {
-    window.removeEventListener('online', listener);
-    window.removeEventListener('offline', listener);
-  };
-}
+import { useOnline } from '../core/online.ts';
 
 const plural = (n: number) => (n === 1 ? '1 por sincronizar' : `${n} por sincronizar`);
 
@@ -19,7 +11,7 @@ const plural = (n: number) => (n === 1 ? '1 por sincronizar' : `${n} por sincron
  * is always visible. The upload queue (R1) adds its count here.
  */
 export function SyncIndicator() {
-  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine);
+  const online = useOnline();
   const pending = useSyncExternalStore(subscribePendingWrites, getPendingWrites);
 
   if (online && pending === 0) {
