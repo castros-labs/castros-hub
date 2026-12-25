@@ -11,6 +11,7 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import { EMULATOR_HOST, firebaseApp, usingEmulators } from './app.ts';
+import { SYNC_KEY_PREFIX } from './cachedCollection.ts';
 import { getPendingWrites } from './pendingWrites.ts';
 
 let db: Firestore | undefined;
@@ -52,7 +53,10 @@ export async function clearLocalData(between?: () => Promise<void>): Promise<voi
     try {
       await clearIndexedDbPersistence(instance);
       // The multi-tab manager also keeps small markers in localStorage (mutation state, with the uid).
-      for (const key of Object.keys(localStorage)) if (key.startsWith('firestore_')) localStorage.removeItem(key);
+      // The sync marks say what the copy had, so they go with it.
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith('firestore_') || key.startsWith(SYNC_KEY_PREFIX)) localStorage.removeItem(key);
+      }
       return;
     } catch (error) {
       // failed-precondition while another tab still holds the database.

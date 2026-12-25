@@ -4,6 +4,7 @@ import {
   deleteDoc,
   doc,
   documentId,
+  getCountFromServer,
   getDocs,
   limit,
   onSnapshot,
@@ -47,6 +48,11 @@ function read(snap: QuerySnapshot): Entry[] {
 /** Newest first, at most `max`. */
 export function watchMessages(max: number, onNext: (entries: Entry[]) => void, onError: () => void): () => void {
   return onSnapshot(query(messages(), orderBy('createdAt', 'desc'), limit(max)), (snap) => onNext(read(snap)), onError);
+}
+
+/** How many wait for an answer. Only the number leaves the server, so it needs a connection. One read. */
+export async function countWaiting(): Promise<number> {
+  return (await getCountFromServer(query(messages(), where('status', '==', 'received')))).data().count;
 }
 
 /** The switch the rules read (site/settings.messagesOpen). Missing means closed. */
