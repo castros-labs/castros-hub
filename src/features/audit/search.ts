@@ -3,6 +3,7 @@ export const AUDIT_APPS = { hub: 'Hub', finance: 'Finance', tech: 'Tech', script
 export const AUDIT_ACTIONS = {
   delete: 'Eliminação',
   restore: 'Reposição',
+  recategorize: 'Categorias aplicadas',
   securitySetting: 'Segurança',
   ownerClaim: 'Acesso de dono',
   bridgeReversal: 'Estorno da ponte',

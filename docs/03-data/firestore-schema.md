@@ -355,7 +355,7 @@ The platform `tech` marks manual checklists (Consola, Desktop, Smartwatch, Outro
 | `bridge/main/events/{eventId}` | Exactly [`bridge-event.schema.json`](../../contracts/bridge-event.schema.json), plus `createdAt`/`updatedAt` |
 | `notifications/main/schedule/{itemId}` | ID deterministic (e.g. `fin-vdl-{deadlineId}`, `tech-wo-{woId}-ready`). `module` (`finance`, `tech`), `kind`, `dueAt`, `offsetsDays` (array<int>), `active`, `lastNotified {offset, at}`. **No names, amounts or text** |
 | `notifications/main/pushSubscriptions/{subId}` | `endpoint`, `keys {p256dh, auth}`, `deviceLabel`, `createdAt`, `invalidAt` |
-| `audit/main/entries/{entryId}` | `at` (= request time), `app` (`hub`, `finance`, `tech`, `script`), `action` (`delete`, `bridgeReversal`, `anonymize`, `catalogPublish`, `restore`, `securitySetting`, `ownerClaim`), `targetPath`, `summary` (≤ 200, no amounts or personal data) |
+| `audit/main/entries/{entryId}` | `at` (= request time), `app` (`hub`, `finance`, `tech`, `script`), `action` (`delete`, `bridgeReversal`, `anonymize`, `catalogPublish`, `restore`, `securitySetting`, `recategorize`, `ownerClaim`), `targetPath`, `summary` (≤ 200, no amounts or personal data) |
 
 ## Size and volume estimates (single user)
 
