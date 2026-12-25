@@ -60,6 +60,7 @@
 - **Rights:** access and erasure are handled manually by the owner (export the client's WOs as PDF, or anonymise the client).
 - **Device unlock codes:** kept on the device record for later interventions (hobby scope, T17); deleted on request or on anonymisation. A business would not keep them (paper note destroyed at delivery).
 - **Device-under-test data:** never collected (T10).
+- **Receipts of the owner (Finance):** read on the phone with ML Kit. The image, the QR and the text are never sent to Google, but the libraries send it [performance and utilisation metrics](https://developers.google.com/ml-kit/terms), a trade-off accepted by the owner ([receipt scan](https://github.com/castros-labs/castros-finance/blob/main/docs/04-domain/receipt-scan.md#6-privacy), [ADR-0012](adr/0012-on-device-receipt-reading.md)).
 - **Public site:** no cookies, no storage in the browser, no third-party scripts. Messages and quote requests are kept for 90 days, on the basis of the visitor's own request and consent, and read only in the Hub, with no copy in the browser or in the backups. Messages are the only client data before the final test ([ADR-0016](adr/0016-contact-messages-before-final-test.md)). Reviews are published with consent, under a short name, and withdrawn on request (RB-13). Tracking documents hold no name or contact, only a hash, and are deleted on anonymisation. The privacy page names the controller and the terms.
 
 ## 5. Supply chain
