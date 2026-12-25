@@ -1,6 +1,13 @@
 import { createRootRoute, createRoute, createRouter, Navigate, redirect } from '@tanstack/react-router';
 import { Layout } from './Layout.tsx';
-import { dashboardSearch, entitiesSearch, newTransactionSearch, transactionsSearch } from '../features/finance/search.ts';
+import {
+  dashboardSearch,
+  entitiesSearch,
+  newRuleSearch,
+  newTransactionSearch,
+  rulesSearch,
+  transactionsSearch,
+} from '../features/finance/search.ts';
 import { auditSearch } from '../features/audit/search.ts';
 import { MODULES, rememberRoute } from './modules.ts';
 import { SettingsPage } from './SettingsPage.tsx';
@@ -46,6 +53,19 @@ const entitiesRoute = createRoute({
 const entityRoute = createRoute({ getParentRoute: () => financeRoute, path: '/entidades/$id' }).lazy(() =>
   import('../features/finance/entities/EntityPage.tsx').then((m) => m.Route),
 );
+const rulesRoute = createRoute({
+  getParentRoute: () => financeRoute,
+  path: '/regras',
+  validateSearch: rulesSearch,
+}).lazy(() => import('../features/finance/rules/RulesPage.tsx').then((m) => m.Route));
+const newRuleRoute = createRoute({
+  getParentRoute: () => financeRoute,
+  path: '/regras/nova',
+  validateSearch: newRuleSearch,
+}).lazy(() => import('../features/finance/rules/RuleFormPage.tsx').then((m) => m.NewRoute));
+const ruleRoute = createRoute({ getParentRoute: () => financeRoute, path: '/regras/$id' }).lazy(() =>
+  import('../features/finance/rules/RuleFormPage.tsx').then((m) => m.EditRoute),
+);
 const techRoute = createRoute({ getParentRoute: () => rootRoute, path: '/tech' }).lazy(() =>
   import('../features/tech/route.tsx').then((m) => m.Route),
 );
@@ -80,6 +100,9 @@ export const router = createRouter({
       editTransactionRoute,
       entitiesRoute,
       entityRoute,
+      rulesRoute,
+      newRuleRoute,
+      ruleRoute,
     ]),
     techRoute,
     testRoute,

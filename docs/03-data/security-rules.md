@@ -34,7 +34,7 @@ Custom claims can only be set through the Admin SDK, which never runs in CI ([AD
 | `audit/main/entries/{id}` | read, create (validated) | — | — |
 | anything else | — | — | — |
 
-Nobody can delete `testCatalog/published/versions/*`, `bridge/main/events/*`, `audit/main/entries/*` or `finance/main/writes/*` (not even the owner). Versions, audit entries and write receipts cannot be updated either.
+Nobody can delete `testCatalog/published/versions/*`, `bridge/main/events/*`, `audit/main/entries/*` or `finance/main/writes/*` (not even the owner). Versions, audit entries and write receipts cannot be updated either. An audit entry only accepts the actions listed in the rules, so a client with a new action waits for the rules to be deployed (RB-10).
 
 ## Validations implemented
 

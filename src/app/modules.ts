@@ -27,7 +27,7 @@ function lastRoutes(): Partial<Record<ModuleId, string>> {
 }
 
 /** Forms are not places to come back to. */
-const FORM = /\/(novo|editar)$/;
+const FORM = /\/(novo|editar)$|\/regras\//;
 
 /** Remembers a visited location (path + search) under its module. */
 export function rememberRoute(pathname: string, search: string): void {

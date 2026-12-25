@@ -87,11 +87,18 @@ function Body({ id, tx, names, onClose, onEdit }: BodyProps & { tx: FinanceTrans
       <header className="space-y-1 pr-10">
         <Dialog.Title className="text-lg font-semibold break-words">{title}</Dialog.Title>
         <p className="text-2xl font-semibold tracking-tight">{signedAmount(tx)}</p>
-        {tx.entityId !== undefined && (
-          <Link to="/finance/entidades/$id" params={{ id: tx.entityId }} className="text-sm underline underline-offset-4">
-            Ver ficha
-          </Link>
-        )}
+        <p className="flex flex-wrap gap-x-4 text-sm empty:hidden">
+          {tx.entityId !== undefined && (
+            <Link to="/finance/entidades/$id" params={{ id: tx.entityId }} className="underline underline-offset-4">
+              Ver ficha
+            </Link>
+          )}
+          {(tx.type === 'expense' || tx.type === 'income') && (
+            <Link to="/finance/regras/nova" search={{ mov: id }} className="underline underline-offset-4">
+              Criar regra
+            </Link>
+          )}
+        </p>
       </header>
       {tx.status === 'pending' && (
         <p className="bg-muted rounded-md p-3 text-sm">Por confirmar: ainda não conta nos saldos.</p>

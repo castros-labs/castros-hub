@@ -31,7 +31,7 @@ function FinanceLayout() {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <nav aria-label="Finance" className="-ml-3 flex gap-1">
+        <nav aria-label="Finance" className="-ml-3 flex flex-wrap gap-1">
           <Link to="/finance" activeOptions={{ exact: true, includeSearch: false }} className={tab}>
             Painel
           </Link>
@@ -40,6 +40,9 @@ function FinanceLayout() {
           </Link>
           <Link to="/finance/entidades" activeOptions={{ includeSearch: false }} className={tab}>
             Entidades
+          </Link>
+          <Link to="/finance/regras" activeOptions={{ includeSearch: false }} className={tab}>
+            Regras
           </Link>
         </nav>
         <FreshnessLabel />

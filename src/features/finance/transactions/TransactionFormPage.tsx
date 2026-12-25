@@ -7,6 +7,7 @@ import { isEditable, isPending } from '../../../domain/finance/record.ts';
 import { billsOf } from '../../../domain/finance/statements.ts';
 import { oneTransaction } from '../data/finance.ts';
 import { versionOf } from '../data/ledgerWrites.ts';
+import { SaveRule, type Learnable } from '../rules/SaveRule.tsx';
 import { TYPE_LABELS } from '../texts.tsx';
 import { isVariable, useLedger, type Ledger } from './ledger.ts';
 import { TransactionForm, type Start } from './TransactionForm.tsx';
@@ -45,10 +46,12 @@ function NewTransactionPage() {
   const today = useToday();
   const { ledger, failed } = useLedger();
   const leave = useLeave();
+  const [learnable, setLearnable] = useState<Learnable>();
+  if (learnable) return <Question tx={learnable} ledger={ledger} onLeave={leave} />;
   return (
     <Page title={cartao === undefined ? 'Novo movimento' : 'Pagar cartão'}>
       {ledger ? (
-        <TransactionForm key={cartao} ledger={ledger} start={payment(ledger, cartao, today)} onLeave={leave} />
+        <TransactionForm key={cartao} ledger={ledger} start={payment(ledger, cartao, today)} onLeave={leave} onLearn={setLearnable} />
       ) : (
         <Waiting failed={failed} />
       )}
@@ -69,6 +72,8 @@ function Edit({ id }: { id: string }) {
   // The form keeps the version it started with, and says when there is another one.
   const [shown, setShown] = useState<FinanceTransaction>();
   if (!shown && live) setShown(live);
+  const [learnable, setLearnable] = useState<Learnable>();
+  if (learnable) return <Question tx={learnable} ledger={ledger} onLeave={leave} />;
 
   if (!shown || !ledger) {
     const isMissing = live === null || noTransaction;
@@ -97,10 +102,15 @@ function Edit({ id }: { id: string }) {
         live={live}
         onReload={() => live && setShown(live)}
         onLeave={leave}
+        onLearn={setLearnable}
       />
     </Page>
   );
 }
+
+const Question = ({ tx, ledger, onLeave }: { tx: Learnable; ledger: Ledger | undefined; onLeave: () => void }) => (
+  <SaveRule tx={tx} categoryName={ledger?.categories.find(tx.categoryId)?.name ?? '—'} onLeave={onLeave} />
+);
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
   return (

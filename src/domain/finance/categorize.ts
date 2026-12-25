@@ -37,7 +37,7 @@ export function systemCategory(type: FinanceTransactionType, toCreditCard: boole
 export type CategorizeInput = {
   type: FinanceTransactionType;
   description: string;
-  rules: readonly { id: string; value: FinanceCategoryRule }[];
+  rules: readonly Rule[];
   /** Kind of an active category; undefined for the others. */
   kindOf: (categoryId: string) => FinanceCategoryKind | undefined;
   entityId?: string | undefined;
@@ -47,9 +47,17 @@ export type CategorizeInput = {
 };
 
 /** From the most to the least specific. */
-const LEVELS: readonly FinanceRuleKind[] = ['entityKeyword', 'globalKeyword', 'entityType'];
+export const LEVELS: readonly FinanceRuleKind[] = ['entityKeyword', 'globalKeyword', 'entityType'];
 
 const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+export type Rule = { id: string; value: FinanceCategoryRule };
+
+/** Which of two rules of the same level goes first. */
+export const beforeRule = (a: Rule, b: Rule) =>
+  a.value.priority - b.value.priority ||
+  (b.value.keyword?.length ?? 0) - (a.value.keyword?.length ?? 0) ||
+  byId(a.id, b.id);
 
 export function categorize({ type, description, rules, kindOf, entityId, entityStats = {}, toCreditCard = false }: CategorizeInput): Categorization {
   const system = systemCategory(type, toCreditCard);
@@ -65,14 +73,7 @@ export function categorize({ type, description, rules, kindOf, entityId, entityS
       rule.enabled && (rule.transactionType ?? type) === type && suits(rule.categoryId) && applies(rule, entityId, text),
   );
   for (const level of LEVELS) {
-    const [best] = matching
-      .filter(({ value }) => value.kind === level)
-      .sort(
-        (a, b) =>
-          a.value.priority - b.value.priority ||
-          (b.value.keyword?.length ?? 0) - (a.value.keyword?.length ?? 0) ||
-          byId(a.id, b.id),
-      );
+    const [best] = matching.filter(({ value }) => value.kind === level).sort(beforeRule);
     if (best) return { categoryId: best.value.categoryId, source: level === 'entityType' ? 'ruleEntity' : 'ruleCompound', ruleId: best.id };
   }
 
@@ -91,6 +92,14 @@ export function categorize({ type, description, rules, kindOf, entityId, entityS
 export function suggestCategory({ entityName, ...input }: CategorizeInput & { entityName: string }): Categorization {
   const typed = categorize(input);
   return typed.categoryId === undefined && input.description.trim() === '' ? categorize({ ...input, description: entityName }) : typed;
+}
+
+const wordsOf = (text: string) => normalizeText(text).split(/[^a-z0-9]+/).filter(Boolean);
+
+/** First word of the description that says something the name of the entity does not; empty if none (RF-FIN-24). */
+export function suggestKeyword(description: string, entityName: string): string {
+  const known = new Set(wordsOf(entityName));
+  return wordsOf(description).find((word) => word.replace(/[^a-z]/g, '').length >= 3 && !known.has(word)) ?? '';
 }
 
 /** A keyword is a prefix that starts a word. */

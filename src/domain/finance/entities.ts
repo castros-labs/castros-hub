@@ -91,7 +91,7 @@ export function countedCategory(
 }
 
 /** Two rules with the same key are for the same thing. */
-const ruleKey = ({ kind, keyword, transactionType }: FinanceCategoryRule) => [kind, transactionType ?? '', keyword ?? ''].join('/');
+export const ruleKey = ({ kind, keyword, transactionType }: FinanceCategoryRule) => [kind, transactionType ?? '', keyword ?? ''].join('/');
 
 /** Rules of the entity that goes: the ones that move, and the ones the entity that stays already has. */
 export function mergeRules<T extends Entry<FinanceCategoryRule>>(from: readonly T[], to: readonly T[]): { moved: T[]; repeated: T[] } {

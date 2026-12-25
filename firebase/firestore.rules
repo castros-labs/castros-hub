@@ -351,7 +351,7 @@ service cloud.firestore {
         && incoming().at == request.time
         && incoming().app in ['hub', 'finance', 'tech']
         && incoming().action in ['delete', 'bridgeReversal', 'anonymize', 'catalogPublish',
-                                 'restore', 'securitySetting']
+                                 'restore', 'securitySetting', 'recategorize']
         && incoming().targetPath is string && incoming().targetPath.size() <= 300
         && incoming().summary is string && incoming().summary.size() <= 200;
       allow update, delete: if false;

@@ -166,7 +166,7 @@
 
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
-| **RF-HUB-38** | Registo *append-only* em `audit/main/entries/{id}` para: eliminações, estornos da ponte, anonimização RGPD, publicação do catálogo, reposição de backups e alterações de definições de segurança. Campos: `at`, `app`, `action`, `targetPath`, `summary`. **Sem valores financeiros nem dados pessoais.** | • As regras proíbem `update` e `delete` de entradas.<br>• Cada ação listada gera exatamente uma entrada. |
+| **RF-HUB-38** | Registo *append-only* em `audit/main/entries/{id}` para: eliminações, estornos da ponte, anonimização RGPD, publicação do catálogo, reposição de backups, regras de categoria aplicadas aos movimentos antigos (`recategorize`, uma por aplicação) e alterações de definições de segurança. Campos: `at`, `app`, `action`, `targetPath`, `summary`. **Sem valores financeiros nem dados pessoais.** | • As regras proíbem `update` e `delete` de entradas.<br>• Cada ação listada gera exatamente uma entrada. |
 | **RF-HUB-39** | Vista de auditoria no Hub, com filtros por app, ação e intervalo de datas. | • Lista paginada (25 por página), da mais recente para a mais antiga. |
 
 ## E10 — Dashboards diários ("Hoje")
