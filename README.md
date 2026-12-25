@@ -81,7 +81,7 @@ The public `/check` site arrives later. See the [roadmap](docs/07-roadmap.md) (r
 
 ## Running locally
 
-Node (version in `.nvmrc`) and Java 21+ for the emulators.
+Node (version in `.nvmrc`) and Java 25+ for the emulators.
 
 ```sh
 npm install

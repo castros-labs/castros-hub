@@ -59,10 +59,11 @@ C4Component
 
 ```
 src/
-├── app/                 # shell: router, layout, theme, providers, sync indicator
+├── app/                 # shell: router, layout, theme, providers, sync indicator, "Hoje" (joins what each module gives it)
+├── components/          # UI shared by the modules, without data
 ├── core/
 │   ├── auth/            # Auth & Session (owner gate, idle lock)
-│   ├── firebase/        # SDK init (emulators in dev), persistent cache; second app `public`, memory cache
+│   ├── firebase/        # SDK init (emulators in dev), persistent cache, reference data by changes only; second app `public`, memory cache
 │   ├── drive/           # Drive service + upload queue
 │   ├── backup/          # backup worker, crypto, retention, restore
 │   ├── push/            # push subscription + service worker glue
@@ -71,7 +72,7 @@ src/
 ├── contracts/           # GENERATED from ../contracts (do not edit)
 ├── domain/
 │   ├── shared/          # money (cents), dates (Europe/Lisbon), ids
-│   ├── finance/         # categorisation, accounting month, round up, allocation, challenge
+│   ├── finance/         # month comparison, statements, recurring dates, filters; later categorisation, round up, allocation, challenge
 │   └── tech/            # WO numbering, labour/total maths, profit
 ├── features/
 │   ├── finance/         # Finance module UI (routes, components, hooks)
