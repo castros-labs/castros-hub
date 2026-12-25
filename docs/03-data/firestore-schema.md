@@ -61,7 +61,7 @@ flowchart LR
 
 | Field | Type | Notes |
 |---|---|---|
-| `driveFolders` | map | `{ root, finance, receiptsByMonth: {"2026-12": id}, warrantiesByYear: {"2026": id}, tech, techWo, backups }`: Drive folder IDs (never searched by name) |
+| `driveFolders` | map | `{ root, byPath: {"Finance/Receipts/2026/12": id} }`: Drive folder IDs (never searched by name). Every level has its own entry, and its ID is reserved here before the folder is created ([seq-drive-upload](../04-flows/seq-drive-upload.md)) |
 | `lastBackupAt` | timestamp | Drives the weekly auto-backup |
 | `lastBackupFile` | map `DriveFileRef` | Last backup written |
 | `backupEncryptionEnabled` | bool | Passphrase is **never** stored |

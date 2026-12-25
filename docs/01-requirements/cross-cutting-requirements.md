@@ -78,10 +78,10 @@
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
 | **RF-HUB-11** | Autorização OAuth incremental com o scope **`drive.file`**, pedida só no primeiro anexo. Ecrã de consentimento em estado **"Em produção"**. | • Nenhum outro scope do Drive é pedido.<br>• A autorização não expira ao fim de 7 dias (a app não está em modo "Testing"). |
-| **RF-HUB-12** | As pastas são criadas a pedido: `Castro's Labs/Finance/Receipts/{ano}/{mês}/` ([ADR-0012](../adr/0012-on-device-receipt-reading.md)), `Castro's Labs/Finance/Warranties/{ano}/`, `Castro's Labs/Tech/WO/{woNumber}/`, `Castro's Labs/Backups/`. Os IDs das pastas ficam em `system/settings.driveFolders`. | • Uma pasta nunca é procurada pelo nome depois de criada (usa sempre o ID guardado).<br>• Se a pasta for apagada no Drive, é recriada e o ID atualizado. |
+| **RF-HUB-12** | As pastas são criadas a pedido: `castro's labs/Finance/Receipts/{ano}/{mês}/` ([ADR-0012](../adr/0012-on-device-receipt-reading.md)), `castro's labs/Finance/Warranties/{ano}/`, `castro's labs/Tech/WO/{woNumber}/`, `castro's labs/Backups/`. Os IDs das pastas ficam em `system/settings.driveFolders`. O projeto de desenvolvimento usa `castro's labs (dev)`, porque o Drive é o mesmo. | • Uma pasta nunca é procurada pelo nome depois de criada (usa sempre o ID guardado).<br>• Se a pasta for apagada no Drive, ou estiver no lixo, é recriada e o ID atualizado.<br>• Dois dispositivos que criem a mesma pasta ao mesmo tempo ficam com uma só. |
 | **RF-HUB-13** | No Firestore guarda-se apenas a referência `DriveFileRef`: `fileId`, `webViewLink`, `mimeType`, `sha256`, `name`, `sizeBytes`, `uploadedAt`. | • O conteúdo binário nunca vai para o Firestore. |
 | **RF-HUB-14** | **Deduplicação** por `sha256` dentro da mesma pasta. | • Anexar duas vezes o mesmo ficheiro reutiliza o `fileId` existente. |
-| **RF-HUB-15** | **Compressão no cliente**: lado maior até 1600 px, JPEG com qualidade 80, metadados EXIF de GPS removidos. PDFs não são alterados. | • Uma foto de 12 MP fica com menos de 800 KB.<br>• O ficheiro final não contém coordenadas GPS. |
+| **RF-HUB-15** | **Compressão no cliente**: lado maior até 1600 px, JPEG com qualidade 80, metadados EXIF de GPS removidos. PDFs não são alterados. **Faturas:** conta a largura e não o lado maior, porque um talão comprido ficaria ilegível: lado menor até 1240 px e até 800 KB por página, com qualidade entre 80 e 50. | • Uma foto de 12 MP fica com menos de 800 KB.<br>• O ficheiro final não contém coordenadas GPS. |
 
 ### US-HUB-07 — Anexar offline e enviar mais tarde · `M` · R1
 
