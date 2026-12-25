@@ -80,6 +80,12 @@ sequenceDiagram
   end
 ```
 
+**In R1** the Hub has the access and the folders (`src/core/drive`), used by the backup, and no queue yet:
+
+- Google's script is loaded when the page that needs it opens, not at the click: browsers only open a window right after a gesture.
+- The token is asked for with the e-mail of the session, and the account is checked (`about.get`): with another account the stored folder ids would not exist.
+- After an upload, the SHA-256 that Drive has is compared with the one that was sent.
+
 ## State — queue item
 
 ```mermaid

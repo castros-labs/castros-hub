@@ -51,6 +51,7 @@ castros-finance and Castro's Test never connect to the public project.
 - [ ] Auth provider Email/Password (bot only)
 - [ ] Google Drive API enabled (*APIs & Services → Library*; free, no billing)
 - [ ] OAuth consent screen (*Google Auth Platform*): External, **In production** (in "Testing" the permission ends after 7 days), only the scope `drive.file`, app name "castro's labs", **no logo** (a logo starts a verification process). Google may not show the name in its window, because the brand is not verified
+- [ ] OAuth client of the Hub: *Google Auth Platform → Clients → Web client*, *Authorized JavaScript origins* with `https://castros-hub-dev.web.app` and `http://localhost:5173` (dev) or `https://castros-hub.web.app` (prod). Its Client ID, which is public, goes to the variable `VITE_GOOGLE_OAUTH_CLIENT_ID` of the GitHub environment. The client secret is never used
 - [x] API key restrictions: web keys ([addresses](#addresses-of-the-web-keys)), Android key of `dev` (package + SHA-1)
 - [ ] Android key of `prod`, with the release signing key
 - [x] GitHub org `castros-labs`, public repos, rulesets on `main` (PR required, status checks, linear history), Dependabot, CodeQL, secret scanning with push protection

@@ -37,12 +37,15 @@
 
 ## RB-05 — Quarterly restore drill
 
-1. Hub → Settings → "Backup agora" (production).
-2. Hub → "Verificar backup" on that file. The counts must match.
-3. Check that `castros-labs-dev` is empty (or reset it with `firebase firestore:delete --all-collections --project dev`).
-4. `node scripts/admin/restore-backup.ts --file <file> --project castros-labs-dev` (temporary dev key).
+1. Hub → Definições → Cópia de segurança → "Descarregar" (production).
+2. "Verificar uma cópia" on that file. It must say that it is whole.
+3. Sign out of the apps that use `castros-labs-dev`, so that none sends old changes. Check that the project is empty (or reset it with `firebase firestore:delete --all-collections --project dev`; there is no way back).
+4. `node scripts/admin/restore-backup.ts --file <file> --project castros-labs-dev` (temporary dev key, as in RB-01). It must end with ✓ in every collection. If it stops half way, go back to step 3.
 5. Open the Hub pointed at dev. Spot-check: account balances, the latest 5 transactions, one WO with diagnostics, the latest catalog version.
-6. Record the date and duration in `docs/06-operations/restore-log.md`. The target is under 4 h (RNF-30).
+6. Delete the temporary key and the downloaded file. `castros-labs-dev` now has a copy of production: reset it when the check is done.
+7. Record the date and duration in `docs/06-operations/restore-log.md`. The target is under 4 h (RNF-30).
+
+**After a real loss**, the same steps with the project that was lost: the script asks for its name when it is production. Give the owner claim again if the account is new (RB-01).
 
 ## RB-06 — Scheduled workflows keepalive
 

@@ -42,6 +42,7 @@
 | US-HUB-11 | RF-HUB-31 | TC-HUB-35 | M | Subscrição Web Push numa PWA instalada em iOS 16.4+ |
 | US-HUB-11 | RF-HUB-32 | TC-HUB-36 | U | A mensagem gerada não contém dados do documento (apenas contagens) |
 | US-HUB-12 | RF-HUB-33 | TC-HUB-37 | U | Ida e volta export → gzip → AES-GCM → import preserva os tipos e as contagens |
+| US-HUB-12 | RF-HUB-33, 34 | TC-HUB-60 | I | Uma mudança de saldos durante a leitura recomeça a cópia; à terceira vez falha e não guarda nada |
 | US-HUB-12 | RF-HUB-35 | TC-HUB-38 | U | A retenção mantém 8 semanais e 12 mensais com datas sintéticas |
 | US-HUB-12 | RF-HUB-36 | TC-HUB-39 | I | A verificação no Hub não escreve nada; o script de reposição recusa um projeto com dados |
 | US-HUB-12 | RF-HUB-37 | TC-HUB-40 | M | Ativar a cifra exige a dupla introdução e a confirmação do aviso |
