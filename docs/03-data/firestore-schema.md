@@ -62,8 +62,9 @@ flowchart LR
 | Field | Type | Notes |
 |---|---|---|
 | `driveFolders` | map | `{ root, byPath: {"Finance/Receipts/2026/12": id} }`: Drive folder IDs (never searched by name). Every level has its own entry, and its ID is reserved here before the folder is created ([seq-drive-upload](../04-flows/seq-drive-upload.md)) |
-| `lastBackupAt` | timestamp | Drives the weekly auto-backup |
-| `lastBackupFile` | map `DriveFileRef` | Last backup written |
+| `lastBackupAt` | timestamp | Last backup in Drive. Drives the weekly auto-backup (R5) |
+| `lastBackupFile` | map `DriveFileRef` | Last backup written in Drive |
+| `lastDownloadAt` | timestamp | Last backup downloaded to a computer. Only for the reminder in "Hoje": the browser cannot tell whether the file was kept |
 | `backupEncryptionEnabled` | bool | Passphrase is **never** stored |
 | `idleLockMinutes` | int | Default 30 (5–120) |
 | `dashboards` | map | Per app `{hub, finance, tech, test}`: `{hiddenCards: [], order: []}` for the "Hoje" screens ([08-daily-dashboards](../08-daily-dashboards.md)); the "Atenção" card is always shown. Contract: `dashboardLayout` of [`system.schema.json`](../../contracts/system.schema.json) |

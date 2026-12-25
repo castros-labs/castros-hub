@@ -67,7 +67,7 @@ Decided on 2026-12-21.
 - Quick add ≤ 3 taps, categorisation engine with learning, credit cards (day-16 rule), Round Up
 - **Receipt scan**: scan while adding an expense, amount, date and entity read on the phone from the AT fiscal QR or the text, PDF to `Finance/Receipts/{year}/{month}/` ([ADR-0012](adr/0012-on-device-receipt-reading.md)). Brings Google Drive (`drive.file`) and the upload queue into R1
 - **Entidades** page in the Hub with the editable **ficha do comerciante** (name, NIFs, rename, merge): one name per company, the NIF as identity
-- Monthly summaries + Hub dashboard v1, audit log, manual backup + verify
+- Monthly summaries + Hub dashboard v1, audit log and its view, manual backup (Drive or download) + verify, local restore script
 - **"Hoje" screens**: Hub landing page and Finance home with the common rules ([08-daily-dashboards](08-daily-dashboards.md)); they grow with each module
 
 ### R2 — Tech MVP

@@ -19,7 +19,7 @@ C4Component
     Component(queue, "Upload queue", "IndexedDB (idb)", "Persistent queue, retry/backoff, 'Enviar pendentes (n)'")
     Component(pdf, "PDF renderer", "@react-pdf/renderer + embedded TTF", "Intake receipt and service summary from the WO document model")
     Component(qr, "QR import", "zxing-wasm, fflate, Base45", "Webcam/image scan, multi-part reassembly, CRC32, schema validation")
-    Component(backup, "Backup service", "Web Worker, CompressionStream, WebCrypto", "Export, gzip, AES-GCM, retention, verify (restore is a local admin script)")
+    Component(backup, "Backup service", "Web Worker, CompressionStream, WebCrypto", "Export, gzip, verify; AES-GCM and retention in R5 (restore is a local admin script)")
     Component(pushc, "Push client", "Service Worker, Push API", "Subscription management, generic notification display")
     Component(audit, "Audit logger", "Repository helper", "Append-only entries for sensitive actions")
   }
@@ -64,21 +64,22 @@ src/
 ├── core/
 │   ├── auth/            # Auth & Session (owner gate, idle lock)
 │   ├── firebase/        # SDK init (emulators in dev), persistent cache, reference data by changes only; `firestoreLite.ts`, without a copy, for long changes that read from the server; second app `public`, memory cache
-│   ├── drive/           # Drive service + upload queue
-│   ├── backup/          # backup worker, crypto, retention, restore
+│   ├── drive/           # Drive permission, calls and folders; later the upload queue
 │   ├── push/            # push subscription + service worker glue
-│   ├── audit/           # audit logger
 │   └── i18n/            # pt-PT formatters
 ├── contracts/           # GENERATED from ../contracts (do not edit)
 ├── domain/
 │   ├── shared/          # money (cents), dates (Europe/Lisbon), ids
 │   ├── finance/         # month comparison, statements, recurring dates, filters, entities, NIF; later categorisation, round up, allocation, challenge
-│   └── tech/            # WO numbering, labour/total maths, profit
+│   ├── tech/            # WO numbering, labour/total maths, profit
+│   └── backup/          # backup file: collections, type tags, header, checks. Also used by scripts/admin/restore-backup.ts
 ├── features/
 │   ├── finance/         # Finance module UI (routes, components, hooks)
 │   ├── tech/            # Tech module UI (+ pdf/, qr/)
 │   ├── test/            # Test module UI (catalog management, publish)
-│   └── site/            # Site module UI (messages; from S1 on, contents and publish). Public project only
+│   ├── site/            # Site module UI (messages; from S1 on, contents and publish). Public project only
+│   ├── backup/          # backup page, worker, "Estado do sistema" (Definições and "Hoje")
+│   └── audit/           # audit view (Definições)
 └── check/               # separate Vite entry for castros-check (no Firebase import allowed)
 ```
 
@@ -90,6 +91,8 @@ src/
 | `features/tech` | `domain/tech`, `domain/shared`, `core/*`, `contracts` | `features/finance`, `domain/finance` |
 | `features/test` | `domain/shared`, `core/*`, `contracts` | `features/finance`, `features/tech` |
 | `features/site` | `domain/shared`, `core/*`, `contracts` | `features/finance`, `features/tech` |
+| `features/backup` | `domain/backup`, `domain/shared`, `core/*`, `contracts` | Any other feature |
+| `features/audit` | `domain/shared`, `core/*`, `contracts` | Any other feature |
 | `domain/**` | `domain/shared`, `contracts` | React, Firebase, `core/*` (pure TypeScript) |
 | `check/**` | `domain/shared`, `contracts`, QR codec | `firebase/*`, `core/auth`, `features/*` |
 

@@ -5,7 +5,7 @@ import { HrefLink } from './HrefLink.tsx';
 /** Something that needs the owner (RF-HUB-41). No names of clients or visitors. */
 export type AttentionItem = {
   id: string;
-  module: 'finance' | 'tech' | 'test' | 'site';
+  module: 'finance' | 'tech' | 'test' | 'site' | 'system';
   title: string;
   detail: string;
   amount?: string | undefined;
@@ -18,7 +18,7 @@ export type AttentionItem = {
 };
 
 const RANK = { late: 0, now: 1, soon: 2 } as const;
-const MODULE = { finance: 'Finance', tech: 'Tech', test: 'Test', site: 'Site' } as const;
+const MODULE = { finance: 'Finance', tech: 'Tech', test: 'Test', site: 'Site', system: 'Sistema' } as const;
 
 const NO_DATE = '9999';
 const byUrgency = (a: AttentionItem, b: AttentionItem) =>

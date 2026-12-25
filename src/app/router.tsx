@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter, Navigate, redirect } from '@tanstack/react-router';
 import { Layout } from './Layout.tsx';
 import { dashboardSearch, entitiesSearch, transactionsSearch } from '../features/finance/search.ts';
+import { auditSearch } from '../features/audit/search.ts';
 import { MODULES, rememberRoute } from './modules.ts';
 import { SettingsPage } from './SettingsPage.tsx';
 
@@ -52,6 +53,14 @@ const siteRoute = createRoute({
 }).lazy(() => import('../features/site/route.tsx').then((m) => m.Route));
 
 const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/definicoes', component: SettingsPage });
+const backupRoute = createRoute({ getParentRoute: () => rootRoute, path: '/definicoes/copia' }).lazy(() =>
+  import('../features/backup/BackupPage.tsx').then((m) => m.Route),
+);
+const auditRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/definicoes/registo',
+  validateSearch: auditSearch,
+}).lazy(() => import('../features/audit/AuditPage.tsx').then((m) => m.Route));
 
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
@@ -61,6 +70,8 @@ export const router = createRouter({
     testRoute,
     siteRoute,
     settingsRoute,
+    backupRoute,
+    auditRoute,
   ]),
   defaultPreload: 'intent',
 });
