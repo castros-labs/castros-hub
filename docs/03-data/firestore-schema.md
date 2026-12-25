@@ -172,7 +172,7 @@ Shape: `financeCategoryRule` in [`finance-ledger.schema.json`](../../contracts/f
 
 ### `finance/main/entities/{entityId}`
 
-`name`, `normalizedName` (search, dedupe), `categoryStats: map<categoryId, int>` (history level of the algorithm, via `increment`), `lastUsedAt`, `defaultPaymentMethodId`, `nifs: string[]` (issuer NIFs: the entity's identity; a NIF belongs to one entity only, united on merge), `legalName` (optional, from the first receipt), `notes`, `deletedAt` and `mergingInto` (merge in progress). Created in the same batch as its first transaction. `lastUsedAt` uses the device's clock, to order the recent ones offline. Shape: `financeEntity` in [`finance-ledger.schema.json`](../../contracts/finance-ledger.schema.json). Edited in the Hub "ficha do comerciante" ([entities](https://github.com/castros-labs/castros-finance/blob/main/docs/04-domain/transactions-and-third-parties.md#entities-merchants)).
+`name`, `normalizedName` (search, dedupe), `categoryStats: map<categoryId, int>` (history level of the algorithm, via `increment`), `lastUsedAt`, `defaultPaymentMethodId`, `nifs: string[]` (issuer NIFs: the entity's identity; a NIF belongs to one entity only, united on merge), `legalName` (optional, from the first receipt), `notes`, `deletedAt` and `mergingInto` (the entity this one was merged into; without `deletedAt`, the merge is still running). The Hub renames and merges in transactions of ≤ 400 documents that read the entities they change, and it re-points the rules and the `recurring` templates too. Created in the same batch as its first transaction. `lastUsedAt` uses the device's clock, to order the recent ones offline. Shape: `financeEntity` in [`finance-ledger.schema.json`](../../contracts/finance-ledger.schema.json). Edited in the Hub "ficha do comerciante" ([entities](https://github.com/castros-labs/castros-finance/blob/main/docs/04-domain/transactions-and-third-parties.md#entities-merchants)).
 
 ### `finance/main/thirdParties/{id}`
 
@@ -207,7 +207,7 @@ The opening debt of a card is in `totalCents` of the statement of its opening da
 
 ### `finance/main/writes/{writeId}`
 
-`at` (= request time) and nothing else. A receipt: **every batch that writes under `finance/main` creates one**, with an auto-ID (the one that creates a month of a recurring transaction has a fixed ID, see `recurring` above), whoever writes it (Finance app, Hub, confirmation of a bridge event).
+`at` (= request time) and nothing else. A receipt: **every batch that writes under `finance/main` creates one**, with an auto-ID (the one that creates a month of a recurring transaction has a fixed ID, see `recurring` above), whoever writes it (Finance app, Hub, confirmation of a bridge event). The exception is a **transaction** that reads the documents it increments, as the rename and the merge of entities in the Hub do: the server refuses it if any of them changed, so one that is sent twice does not count twice.
 
 `increment()` is not idempotent, and the SDKs send a batch again when its confirmation is lost, with nothing that tells the server it is the same one. The rules only let a receipt be created. In a repeated batch it already exists, so the server refuses the batch as a whole with `permission-denied`. The client then reads the receipt from the server: if it exists, the batch had been applied and there is no error to show.
 
