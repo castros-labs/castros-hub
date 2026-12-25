@@ -37,7 +37,7 @@ export function connect(project: string | undefined, emulator: boolean): { auth:
   return { auth: getAuth(), projectId: project };
 }
 
-export type AuditAction = 'ownerClaim' | 'securitySetting';
+export type AuditAction = 'ownerClaim' | 'securitySetting' | 'restore';
 
 /** Appends to audit/main/entries (firestore-schema.md). The summary holds no personal data. */
 export async function audit(action: AuditAction, targetPath: string, summary: string): Promise<void> {
