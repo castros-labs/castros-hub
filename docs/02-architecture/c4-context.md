@@ -10,7 +10,7 @@ C4Context
   Person_Ext(client, "Repair client", "Brings devices for repair. Receives PDFs. Uses only the public site, without an account.")
 
   Enterprise_Boundary(labs, "castros-labs") {
-    System(hub, "Castro's Hub", "Web backoffice (PWA): Finance, Tech and Test modules. Hosts the public /check site.")
+    System(hub, "castro's hub", "Web backoffice (PWA): Finance, Tech and Test modules. Hosts the public /check site.")
     System(fin, "castros-finance", "Android app: personal finance, investments, warranties, alerts.")
     System(tech, "Castro's Tech", "Android app: repair work orders, parts, stock, isolated accounting.")
     System(site, "Public site", "castrosfix.pt: prices, quote requests, repair tracking, reviews.")
@@ -56,7 +56,7 @@ flowchart TB
   client(["👤 Repair client"])
 
   subgraph labs["castros-labs"]
-    hub["Castro's Hub<br/><i>PWA backoffice + /check</i>"]
+    hub["castro's hub<br/><i>PWA backoffice + /check</i>"]
     fin["castros-finance<br/><i>Android</i>"]
     tech["Castro's Tech<br/><i>Android</i>"]
     test["Castro's Test<br/><i>APK + /check, no auth</i>"]
@@ -91,7 +91,7 @@ flowchart TB
 |---|---|---|---|
 | Owner | Person | Only authenticated human user | Trusted (claim `owner`) |
 | Repair client | External person | Receives PDFs; owns the device under test; uses the public site | Untrusted, never authenticated |
-| Castro's Hub | Internal system | Backoffice for every module, publishes the catalog, backups, audit view | Runs with owner identity |
+| castro's hub | Internal system | Backoffice for every module, publishes the catalog, backups, audit view | Runs with owner identity |
 | castros-finance | Internal system | Personal money | Owner identity, biometric lock |
 | Castro's Tech | Internal system | Repair business-like hobby | Owner identity, optional biometric lock |
 | Castro's Test | Internal system | Hardware diagnostics on untrusted client devices | **No identity**. Only public read-only HTTP |

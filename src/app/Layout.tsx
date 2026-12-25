@@ -13,7 +13,7 @@ export function Layout() {
       <header className="bg-background/95 sticky top-0 z-40 border-b backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
           <Link to="/" className="text-module font-semibold tracking-tight whitespace-nowrap">
-            Castro&apos;s Hub
+            castro&apos;s hub
           </Link>
           <ModuleSwitcher className="hidden h-full sm:block" />
           <div className="ml-auto flex items-center gap-2">

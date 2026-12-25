@@ -142,7 +142,7 @@
 | **RF-HUB-29** | No **Android**, notificações **locais** agendadas pelo Flutter (texto descritivo, geradas no dispositivo), reagendadas ao arrancar a app e a cada alteração relevante. | • Funcionam sem rede.<br>• Respeitam a permissão `POST_NOTIFICATIONS` (Android 13+). |
 | **RF-HUB-30** | As apps mantêm `notifications/main/schedule/{id}` com `{module, kind, dueAt, offsetsDays, active}`, **sem texto, nomes nem valores**. | • Os testes de regras provam que o bot só lê este caminho e as subscrições push. |
 | **RF-HUB-31** | Na **PWA**, a subscrição Web Push é pedida após um gesto do utilizador (no iOS, só com a PWA instalada). Fica guardada em `notifications/main/pushSubscriptions/{id}`. | • O ecrã de definições indica se o dispositivo atual está subscrito. |
-| **RF-HUB-32** | O workflow **`daily-push`** (08:00 de Lisboa) conta, como bot, os itens com `dueAt − offset = hoje` e envia uma mensagem **genérica** ("Tens N alertas pendentes no Castro's Hub"). Atualiza `lastNotifiedAt` e marca as subscrições expiradas (HTTP 404 ou 410) com `invalidAt`. | • O texto enviado nunca contém nomes de contas, veículos, clientes ou valores.<br>• Cada alerta é notificado no máximo uma vez por offset. |
+| **RF-HUB-32** | O workflow **`daily-push`** (08:00 de Lisboa) conta, como bot, os itens com `dueAt − offset = hoje` e envia uma mensagem **genérica** ("Tens N alertas pendentes no castro's hub"). Atualiza `lastNotifiedAt` e marca as subscrições expiradas (HTTP 404 ou 410) com `invalidAt`. | • O texto enviado nunca contém nomes de contas, veículos, clientes ou valores.<br>• Cada alerta é notificado no máximo uma vez por offset. |
 
 ## E8 — Backups e reposição
 

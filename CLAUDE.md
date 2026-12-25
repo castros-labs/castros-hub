@@ -4,7 +4,7 @@ Talk to the owner in **European Portuguese (PT-PT)**. Code, comments, commit mes
 
 ## What this repo is
 
-- **Castro's Hub**: React + Vite + TypeScript PWA (TanStack), plus the public `/check` site (Castro's Test on the web).
+- **castro's hub**: React + Vite + TypeScript PWA (TanStack), plus the public `/check` site (Castro's Test on the web).
 - The **global documentation** (`docs/`), the **JSON Schema contracts** (`contracts/`), the **Firebase config and rules** (`firebase/`) and, from R0, the **shared Dart packages** `packages/castros_contracts` and `packages/castros_core` ([ADR-0011](docs/adr/0011-shared-dart-packages.md)).
 - **The documentation is the specification.** If code and docs disagree, ask the owner; when the decision changes, the docs change in the same PR.
 

@@ -33,6 +33,6 @@ The owner's own brand. It is the only real brand allowed in the repositories: th
 | Castro's Tech | The castro's symbol (fist holding a wrench), black on white |
 | castros-finance | **To design in R0**: same line style and stroke weight as the symbol, themed for money (e.g. the hand holding a coin) |
 | Castro's Test | **To design in R0**: same line style, themed for diagnostics (e.g. the hand holding a magnifier or a pulse line) |
-| Castro's Hub | The castro's symbol |
+| castro's hub | The castro's symbol |
 
 Never recolour, stretch, rotate or add effects to the logo. Keep clear space around it equal to the height of the apostrophe.

@@ -4,7 +4,7 @@
 
 ```mermaid
 C4Component
-  title Components — Castro's Hub SPA
+  title Components — castro's hub SPA
 
   Container_Boundary(spa, "Hub SPA / PWA") {
     Component(shell, "App Shell", "React, TanStack Router", "Layout, module switcher, theme, PT-PT formatting, sync indicator")

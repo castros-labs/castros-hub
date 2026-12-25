@@ -1,4 +1,4 @@
-# Castro's Hub
+# castro's hub
 
 > Global web backoffice of the **castros-labs** ecosystem — one portal, three modules (Finance, Tech, Test), zero running cost.
 
@@ -13,7 +13,7 @@
 
 | Piece | Repo | Type | Purpose |
 |---|---|---|---|
-| **Castro's Hub** | `castros-hub` (this repo) | React PWA + public `/check` site | Backoffice for all modules, available 24/7 from any browser |
+| **castro's hub** | `castros-hub` (this repo) | React PWA + public `/check` site | Backoffice for all modules, available 24/7 from any browser |
 | **castros-finance** | [`castros-finance`](https://github.com/castros-labs/castros-finance) | Flutter (Android) | Personal finance: accounts, credit cards, categorisation, investments, warranties, alerts |
 | **Castro's Tech** | [`castros-tech`](https://github.com/castros-labs/castros-tech) | Flutter (Android) | Repair hobby: work orders (`WO`), clients, parts, stock and isolated accounting |
 | **Castro's Test** | [`castros-test`](https://github.com/castros-labs/castros-test) | Flutter (Android APK) + web `/check` | Offline plug-and-play hardware diagnostics that hand a report over via QR code |
@@ -22,7 +22,7 @@
 ```mermaid
 flowchart LR
   subgraph Owner["Owner (single user)"]
-    HUB["Castro's Hub<br/>React PWA"]
+    HUB["castro's hub<br/>React PWA"]
     FIN["castros-finance<br/>Flutter"]
     TECH["Castro's Tech<br/>Flutter"]
   end
