@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:workmanager/workmanager.dart';
 
 import 'config.dart';
 import 'firebase/castros_firebase.dart';
@@ -12,11 +13,16 @@ import 'theme/castros_theme.dart';
 import 'widgets/owner_gate.dart';
 
 /// Shared `main`: Firebase, preferences and the module's FLAG_SECURE default, then [app] inside a
-/// Riverpod scope.
-Future<void> bootstrapCastrosApp({required CastrosModule module, required Widget app}) async {
+/// Riverpod scope. [uploadWorker] is the entry point of the app that calls `DriveUploads.runWorker`.
+Future<void> bootstrapCastrosApp({
+  required CastrosModule module,
+  required Widget app,
+  void Function()? uploadWorker,
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
   await CastrosFirebase.init();
   final prefs = await SharedPreferences.getInstance();
+  if (uploadWorker != null) await Workmanager().initialize(uploadWorker);
   if (module.secureWindowByDefault) {
     try {
       await SecureWindow.enable();
@@ -41,7 +47,7 @@ class CastrosApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
-      title: "Castro's ${module.title}",
+      title: module.appName,
       debugShowCheckedModeBanner: false,
       theme: CastrosTheme.light(module),
       darkTheme: CastrosTheme.dark(module),

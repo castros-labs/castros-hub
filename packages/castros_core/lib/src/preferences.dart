@@ -11,4 +11,5 @@ abstract final class CorePrefs {
   static const themeMode = 'castros.theme';
   static const hadSession = 'castros.hadSession';
   static const ownerUid = 'castros.ownerUid';
+  static const driveAsked = 'castros.driveAsked';
 }

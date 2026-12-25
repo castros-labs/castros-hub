@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../config.dart';
+import '../drive/drive_uploads.dart';
 import '../firebase/castros_firebase.dart';
 import '../l10n/strings.dart';
 import '../preferences.dart';
@@ -158,6 +159,12 @@ class OwnerSession extends Notifier<SessionState> {
     final prefs = ref.read(sharedPreferencesProvider);
     await prefs.remove(CorePrefs.hadSession);
     await prefs.remove(CorePrefs.ownerUid);
+    try {
+      await ref.read(driveUploadsProvider).clear();
+    } catch (error) {
+      // Never block a sign-out on this.
+      debugPrint('castros_core: could not clear the uploads (${error.runtimeType})');
+    }
     await CastrosFirebase.wipeLocalData();
   }
 

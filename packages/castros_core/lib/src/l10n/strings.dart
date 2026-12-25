@@ -20,6 +20,9 @@ abstract final class CoreStrings {
   static const signOutConfirmTitle = 'Terminar sessão?';
   static const signOutConfirmBody =
       'Os dados guardados neste telemóvel são apagados. Alterações ainda por sincronizar perdem-se.';
+  static String signOutLosesFiles(int count) => count == 1
+      ? '1 ficheiro ainda não foi enviado para o Google Drive e perde-se.'
+      : '$count ficheiros ainda não foram enviados para o Google Drive e perdem-se.';
   static const cancel = 'Cancelar';
   static const settings = 'Definições';
   static const theme = 'Tema';

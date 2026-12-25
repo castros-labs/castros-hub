@@ -8,18 +8,28 @@ import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
-/** SecureWindow: sets or clears FLAG_SECURE on the app's activity (RF-FIN-75, RF-TECH-60). */
+/**
+ * SecureWindow: sets or clears FLAG_SECURE on the app's activity (RF-FIN-75, RF-TECH-60). Storage: the
+ * folder that Android leaves out of its backups, for the files waiting for Google Drive.
+ */
 class CastrosCorePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler {
     private lateinit var channel: MethodChannel
+    private lateinit var storage: MethodChannel
     private var activity: Activity? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel = MethodChannel(binding.binaryMessenger, "castros_core/secure_window")
         channel.setMethodCallHandler(this)
+        val context = binding.applicationContext
+        storage = MethodChannel(binding.binaryMessenger, "castros_core/storage")
+        storage.setMethodCallHandler { call, result ->
+            if (call.method == "noBackupDir") result.success(context.noBackupFilesDir.path) else result.notImplemented()
+        }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
+        storage.setMethodCallHandler(null)
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
