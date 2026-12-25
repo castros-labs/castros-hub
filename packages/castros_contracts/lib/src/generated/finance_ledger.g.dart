@@ -1223,7 +1223,7 @@ final class FinanceEntity {
 
   final String? notes;
 
-  /// Merge in progress: the entity that stays (RF-FIN-87).
+  /// Merged into this entity, the one that stays (RF-FIN-87). Without deletedAt, the merge is still running.
   final String? mergingInto;
 
   /// Merged into another entity. null or absent = active.
