@@ -7,13 +7,13 @@ import type { FinanceTransaction } from '../../../contracts/index.ts';
 import { formatCents, formatDay, formatMonth } from '../../../core/i18n/format.ts';
 import { useLive } from '../../../core/live.ts';
 import { useOnline } from '../../../core/online.ts';
-import { draftOf, isEditable, isPending } from '../../../domain/finance/record.ts';
+import { draftOf, isEditable, isPending, isRecordable } from '../../../domain/finance/record.ts';
 import { oneTransaction, paymentMethods, recurring } from '../data/finance.ts';
 import { changeOf, remove, save, skip, unskip, versionOf } from '../data/ledgerWrites.ts';
 import { TYPE_LABELS, UNCATEGORIZED_LABEL } from '../texts.tsx';
 import { isVariable, noticeUndo, otherMonth, useAttempt } from './ledger.ts';
 import type { LedgerNames } from './names.ts';
-import { signedAmount } from './TransactionRow.tsx';
+import { signedAmount } from './amount.ts';
 
 /** One transaction, over the list. `known` is the one of the list; an address of another one is read apart. */
 export function TransactionDetail({
@@ -77,6 +77,7 @@ function ReadBody(props: BodyProps) {
 
 function Body({ id, tx, names, onClose, onEdit }: BodyProps & { tx: FinanceTransaction }) {
   const { data: methods } = useLive(paymentMethods);
+  const { data: templates } = useLive(recurring);
   const title = tx.entityName ?? tx.description;
   const account = names.account(tx.accountId)?.name ?? '—';
   const method = methods?.find(tx.paymentMethodId)?.name;
@@ -98,6 +99,23 @@ function Body({ id, tx, names, onClose, onEdit }: BodyProps & { tx: FinanceTrans
               Criar regra
             </Link>
           )}
+          {tx.thirdParty && (
+            <Link to="/finance/terceiros/$id" params={{ id: tx.thirdParty.thirdPartyId }} className="underline underline-offset-4">
+              Contas com {person}
+            </Link>
+          )}
+          {tx.recurringId === undefined
+            ? tx.status === 'confirmed' &&
+              isRecordable(tx.type) && (
+                <Link to="/finance/recorrentes/novo" search={{ mov: id }} className="underline underline-offset-4">
+                  Repetir todos os meses
+                </Link>
+              )
+            : templates?.find(tx.recurringId) && (
+                <Link to="/finance/recorrentes/$id" params={{ id: tx.recurringId }} className="underline underline-offset-4">
+                  Ver recorrente
+                </Link>
+              )}
         </p>
       </header>
       {tx.status === 'pending' && (

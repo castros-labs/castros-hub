@@ -4,14 +4,8 @@ import { formatCents, formatMonth } from '../../../core/i18n/format.ts';
 import { monthOf } from '../../../domain/shared/dates.ts';
 import type { TransactionsSearch } from '../search.ts';
 import { UNCATEGORIZED_LABEL } from '../texts.tsx';
+import { signedAmount } from './amount.ts';
 import type { LedgerNames } from './names.ts';
-
-/** The sign says what happened to the account; a transfer between own accounts has none. */
-export function signedAmount({ type, direction, amountCents }: FinanceTransaction): string {
-  if (type === 'transfer') return formatCents(amountCents);
-  const isIn = type === 'income' || (type !== 'expense' && direction === 'in');
-  return isIn ? `+${formatCents(amountCents)}` : formatCents(-amountCents);
-}
 
 function detailOf(tx: FinanceTransaction, title: string, names: LedgerNames): string {
   const account = names.account(tx.accountId)?.name ?? '—';

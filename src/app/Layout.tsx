@@ -1,9 +1,13 @@
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
+import { lazy, Suspense } from 'react';
 import { NoticeBar } from '../components/notice.tsx';
 import { moduleOf } from './modules.ts';
 import { ModuleSwitcher } from './ModuleSwitcher.tsx';
 import { SyncIndicator } from './SyncIndicator.tsx';
 import { UserMenu } from './UserMenu.tsx';
+
+// Whatever page is open: with only the Hub in use, what repeats every month has to appear too (RF-FIN-18).
+const CreateMonths = lazy(() => import('../features/finance/recurring/CreateMonths.tsx').then((m) => ({ default: m.CreateMonths })));
 
 /** App shell: module switcher on top (bottom bar on narrow screens), menu, and the module page. */
 export function Layout() {
@@ -13,6 +17,9 @@ export function Layout() {
     <div data-module={module?.id} className="flex min-h-dvh flex-col">
       {/* First, so that Tab reaches "Desfazer" from the top of a page. */}
       <NoticeBar />
+      <Suspense>
+        <CreateMonths />
+      </Suspense>
       <header className="bg-background/95 sticky top-0 z-40 border-b backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
           <Link to="/" className="text-module font-semibold tracking-tight whitespace-nowrap">

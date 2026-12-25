@@ -38,6 +38,12 @@ function FinanceLayout() {
           <Link to="/finance/movimentos" activeOptions={{ includeSearch: false }} className={tab}>
             Movimentos
           </Link>
+          <Link to="/finance/recorrentes" activeOptions={{ includeSearch: false }} className={tab}>
+            Recorrentes
+          </Link>
+          <Link to="/finance/terceiros" activeOptions={{ includeSearch: false }} className={tab}>
+            Terceiros
+          </Link>
           <Link to="/finance/entidades" activeOptions={{ includeSearch: false }} className={tab}>
             Entidades
           </Link>

@@ -32,6 +32,17 @@ export type LedgerIssue =
   | 'categoryNotAllowed'
   | 'thirdPartyNotFound'
   | 'shareNotPossible'
+  | 'directionMissing'
+  | 'cardSettlement'
+  /** The last month went by already. */
+  | 'recurringEnded'
+  | 'recurringChanged'
+  | 'recurringGone'
+  | 'personNameTaken'
+  /** Someone with a balance stays in sight. */
+  | 'personNotSettled'
+  | 'personInUse'
+  | 'personGone'
   | 'readOnly'
   /** Another device changed it after it was shown here. */
   | 'changedMeanwhile'
@@ -50,15 +61,15 @@ function refuse(issue: LedgerIssue): never {
   throw new LedgerError(issue);
 }
 
-/** Types the Hub records. Settlements and investments have their own pages. */
+/** Types of the form of the transactions. A settlement has its own; investments arrive later. */
 export const RECORDABLE = ['expense', 'income', 'transfer'] as const;
 export type RecordableType = (typeof RECORDABLE)[number];
 
-const isRecordable = (type: FinanceTransaction['type']): type is RecordableType => RECORDABLE.some((known) => known === type);
+export const isRecordable = (type: FinanceTransaction['type']): type is RecordableType => RECORDABLE.some((known) => known === type);
 
 /** Bridge transactions are corrected in Tech; pending ones are confirmed, not edited. */
 export const isEditable = (tx: FinanceTransaction) =>
-  tx.bridgeEventId === undefined && tx.status === 'confirmed' && !tx.deletedAt && isRecordable(tx.type);
+  tx.bridgeEventId === undefined && tx.status === 'confirmed' && !tx.deletedAt && tx.type !== 'investment';
 
 /** Waiting to be confirmed or skipped (RF-FIN-18). */
 export const isPending = (tx: FinanceTransaction) =>
@@ -66,7 +77,7 @@ export const isPending = (tx: FinanceTransaction) =>
 
 /** What the owner typed. `methodId` belongs to an expense, `accountId` to the other types. */
 export type Draft = {
-  type: RecordableType;
+  type: RecordableType | 'settlement';
   amountCents: number;
   date: string;
   /** May be empty when there is an entity: its name is stored instead. */
@@ -78,14 +89,16 @@ export type Draft = {
   toAccountId?: string | undefined;
   category: Categorization;
   skipRoundUp: boolean;
-  /** "Por conta de". */
+  /** "Por conta de" in an expense or income; who the settlement is with, always at 100%. */
   part?: ThirdPartyPart | undefined;
+  /** Settlements only: money received or paid. */
+  direction?: FinanceTransaction['direction'];
   notes: string;
 };
 
 /** What a stored transaction says, to record it again. */
 export function draftOf(tx: FinanceTransaction): Draft {
-  if (!isRecordable(tx.type)) return refuse('readOnly');
+  if (tx.type === 'investment') return refuse('readOnly');
   return {
     type: tx.type,
     amountCents: tx.amountCents,
@@ -98,6 +111,7 @@ export function draftOf(tx: FinanceTransaction): Draft {
     category: { categoryId: tx.categoryId, source: tx.categorySource },
     skipRoundUp: tx.roundUp?.skipped ?? false,
     part: tx.thirdParty && partOf(tx.thirdParty),
+    direction: tx.direction,
     notes: tx.notes ?? '',
   };
 }
@@ -117,7 +131,7 @@ export function rebase(draft: Draft, shown: FinanceTransaction, stored: FinanceT
   };
 }
 
-type Find<T> = (id: string | undefined) => T | undefined;
+export type Find<T> = (id: string | undefined) => T | undefined;
 
 /** The documents a transaction depends on. */
 export type LedgerSetup = {
@@ -140,23 +154,25 @@ export type OpenStatement = { id: string; accountId: string; period: CardPeriod 
 export type Recorded = { tx: FinanceTransaction; statement?: OpenStatement | undefined; newEntity?: FinanceEntity | undefined };
 
 /** Without the keys that have no value: they are not part of the document. */
-function compact<T extends object>(value: T): T {
+export function compact<T extends object>(value: T): T {
   return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as T;
 }
 
 /**
  * `before` had effects, so what did not change keeps what was stored: new card or Round Up terms never move what is
- * already recorded. `origin` is a pending one: it only gives its links, and everything is calculated now.
+ * already recorded. `origin` is a pending one: it only gives its links, and everything is calculated now. `known` is
+ * the entity of a recurring template.
  */
-export function record(draft: Draft, setup: LedgerSetup, from: { before?: FinanceTransaction; origin?: FinanceTransaction } = {}): Recorded {
+export function record(draft: Draft, setup: LedgerSetup, from: { before?: FinanceTransaction; origin?: FinanceTransaction; known?: KnownEntity | undefined } = {}): Recorded {
   const { before } = from;
   const stored = before ?? from.origin;
   // The type stays: another type is another transaction.
   const type = stored?.type ?? draft.type;
   const isExpense = type === 'expense';
   const isTransfer = type === 'transfer';
+  const isSettlement = type === 'settlement';
 
-  const { entityId, entityName, newEntity } = isTransfer ? {} : entityOf(draft, setup, stored);
+  const { entityId, entityName, newEntity } = isTransfer || isSettlement ? {} : entityOf(draft, setup, from.known ?? stored);
   const description = draft.description.trim() || (entityName ?? '');
   if (!description) refuse('descriptionMissing');
 
@@ -178,7 +194,13 @@ export function record(draft: Draft, setup: LedgerSetup, from: { before?: Financ
     // Money goes to a card (a payment), never out of it: that would be a loan with its own fees.
     if (account.type === 'creditCard') refuse('cardTransfer');
   }
-  const thirdParty = isTransfer ? undefined : thirdPartyOf(draft, setup, before);
+  const direction = isSettlement ? (draft.direction ?? before?.direction) : before?.direction;
+  if (isSettlement) {
+    if (!direction) refuse('directionMissing');
+    // It would be a loan too, or a payment that no statement knows about.
+    if (account.type === 'creditCard') refuse('cardSettlement');
+  }
+  const thirdParty = isTransfer ? undefined : thirdPartyOf(draft, setup, before, isSettlement);
 
   if (draft.date > setup.today) refuse('dateInFuture');
   if (draft.date < account.openingDate || (toAccount && draft.date < toAccount.openingDate)) refuse('dateBeforeOpening');
@@ -225,6 +247,7 @@ export function record(draft: Draft, setup: LedgerSetup, from: { before?: Financ
     accountId,
     paymentMethodId: isExpense ? draft.methodId : undefined,
     toAccountId,
+    direction,
     statementId,
     statementPayments: payments,
     roundUp: method && roundUpFor(draft, method, sameMethod ? before : undefined),
@@ -239,8 +262,10 @@ export function record(draft: Draft, setup: LedgerSetup, from: { before?: Financ
   return { tx: compact(tx), statement, newEntity };
 }
 
+type KnownEntity = Pick<FinanceTransaction, 'entityId' | 'entityName'>;
+
 /** A name nobody touched keeps the entity it had, even if it was renamed since. */
-function entityOf(draft: Draft, setup: LedgerSetup, stored: FinanceTransaction | undefined) {
+function entityOf(draft: Draft, setup: LedgerSetup, stored: KnownEntity | undefined) {
   const name = draft.entityName.trim().replace(/\s+/g, ' ');
   if (!name) return {};
   if (stored?.entityId !== undefined && stored.entityName === name) return { entityId: stored.entityId, entityName: name };
@@ -250,11 +275,14 @@ function entityOf(draft: Draft, setup: LedgerSetup, stored: FinanceTransaction |
   return { entityId: setup.newEntityId, entityName: name, newEntity };
 }
 
-function thirdPartyOf(draft: Draft, setup: LedgerSetup, before: FinanceTransaction | undefined): FinanceThirdPartyShare | undefined {
-  if (!draft.part) return undefined;
-  const id = draft.part.thirdPartyId;
-  if (id !== before?.thirdParty?.thirdPartyId && !setup.hasThirdParty(id)) refuse('thirdPartyNotFound');
-  return shareOf(draft.part, draft.amountCents) ?? refuse('shareNotPossible');
+/** The part of the other person. A settlement is all theirs, and stays with who it was made with. */
+function thirdPartyOf(draft: Draft, setup: LedgerSetup, before: FinanceTransaction | undefined, isSettlement: boolean): FinanceThirdPartyShare | undefined {
+  const knownId = before?.thirdParty?.thirdPartyId;
+  let { part } = draft;
+  if (isSettlement) part = { thirdPartyId: knownId ?? part?.thirdPartyId ?? refuse('thirdPartyNotFound'), percent: 100 };
+  if (!part) return undefined;
+  if (part.thirdPartyId !== knownId && !setup.hasThirdParty(part.thirdPartyId)) refuse('thirdPartyNotFound');
+  return shareOf(part, draft.amountCents) ?? refuse('shareNotPossible');
 }
 
 /** Nothing changed that decides the Round Up → what was applied stays, even if the terms are different now. */

@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Section } from '../../../components/Section.tsx';
 import { Button } from '../../../components/ui/button.tsx';
 import type { FinanceCategoryRule } from '../../../contracts/index.ts';
-import { formatCents, formatDay, formatMonth } from '../../../core/i18n/format.ts';
+import { formatCents, formatMonth } from '../../../core/i18n/format.ts';
 import { useLive } from '../../../core/live.ts';
 import { useOnline } from '../../../core/online.ts';
 import { useToday } from '../../../core/today.ts';
@@ -24,8 +24,8 @@ import {
 } from '../data/entityWrites.ts';
 import { categoryRules, entityKey, entityTransactions, paymentMethods } from '../data/finance.ts';
 import { counted, InvalidNotice, TYPE_LABELS } from '../texts.tsx';
+import { History } from '../transactions/History.tsx';
 import { useNames } from '../transactions/names.ts';
-import { TransactionRow } from '../transactions/TransactionRow.tsx';
 import { NOT_SAVED, useEntities, type EntityDoc } from './entities.ts';
 import { EntityStatus, useEntityJob } from './EntityStatus.tsx';
 import { MergeDialog } from './MergeDialog.tsx';
@@ -383,14 +383,11 @@ function Rules({ id }: { id: string }) {
   );
 }
 
-const FIRST_ROWS = 20;
-
 /** The last 12 months, the current one included. */
 function Year({ id }: { id: string }) {
   const month = addMonths(monthOf(useToday()), -11);
   const { data, failed } = useLive(entityTransactions(entityKey(id, dateIn(month, 1))));
   const names = useNames();
-  const [isWhole, setWhole] = useState(false);
   const { spent, received } = spentWith(data?.list.map(({ value }) => value) ?? []);
   return (
     <Section title={`Desde ${formatMonth(month)}`} className="self-start">
@@ -404,19 +401,7 @@ function Year({ id }: { id: string }) {
             {received > 0 && <Figure label="Recebido">{formatCents(received)}</Figure>}
           </dl>
           {data.list.length === 0 && <p className="text-muted-foreground text-sm">Sem movimentos nos últimos 12 meses.</p>}
-          <ul className="-mx-4 divide-y border-y empty:hidden">
-            {data.list.slice(0, isWhole ? undefined : FIRST_ROWS).map(({ id: txId, value }) => (
-              <li key={txId}>
-                <p className="text-muted-foreground px-4 pt-2 text-xs">{formatDay(value.transactionDate)}</p>
-                <TransactionRow id={txId} tx={value} names={names} search={{ mes: value.accountingMonth }} />
-              </li>
-            ))}
-          </ul>
-          {!isWhole && data.list.length > FIRST_ROWS && (
-            <Button variant="outline" size="sm" onClick={() => setWhole(true)}>
-              Mostrar todos ({data.list.length})
-            </Button>
-          )}
+          <History transactions={data.list} names={names} search={(tx) => ({ mes: tx.accountingMonth })} />
         </>
       )}
     </Section>

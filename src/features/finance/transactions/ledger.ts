@@ -95,6 +95,15 @@ const ISSUES: Record<LedgerIssue, string> = {
   categoryNotAllowed: 'Esta categoria não serve para este tipo de movimento.',
   thirdPartyNotFound: 'A pessoa escolhida já não existe.',
   shareNotPossible: 'A parte da outra pessoa não pode ser maior do que o movimento.',
+  directionMissing: 'Indique se recebeu ou pagou.',
+  cardSettlement: 'Um acerto não pode usar um cartão de crédito.',
+  recurringEnded: 'O último mês já passou. Mude «Termina em».',
+  recurringChanged: 'Este recorrente foi alterado noutro aparelho. A sua alteração não foi guardada: abra-o outra vez.',
+  recurringGone: 'Este recorrente já não existe: foi apagado noutro aparelho.',
+  personNameTaken: 'Já existe uma pessoa com este nome.',
+  personNotSettled: 'Ainda há contas por acertar com esta pessoa. Só se arquiva com o saldo a zero.',
+  personInUse: 'Esta pessoa já tem movimentos. Só pode ser arquivada.',
+  personGone: 'Esta pessoa já não existe: foi apagada noutro aparelho.',
   readOnly: 'Este movimento não se altera aqui.',
   changedMeanwhile: 'Este movimento foi alterado noutro aparelho. A sua alteração não foi guardada.',
   gone: 'Este movimento já não existe: foi eliminado noutro aparelho.',
@@ -110,10 +119,10 @@ export const otherMonth = (tx: FinanceTransaction) =>
   tx.accountingMonth === monthOf(tx.transactionDate) ? undefined : `conta em ${formatMonth(tx.accountingMonth)}`;
 
 /**
- * One change at a time. `onDone` only runs while the page is still there: saving goes on after leaving it, and the
+ * One change at a time. Without `onDone` the page stays, ready for another. It only runs while the page is still there: saving goes on after leaving it, and the
  * notice says how it ended.
  */
-export function useAttempt(onDone: () => void) {
+export function useAttempt(onDone?: () => void) {
   const [isBusy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const isHere = useRef(false);
@@ -129,7 +138,10 @@ export function useAttempt(onDone: () => void) {
     setBusy(true);
     try {
       await work();
-      if (isHere.current) onDone();
+      if (!isHere.current) return;
+      // The page is about to go away: nothing else can be pressed.
+      if (onDone) onDone();
+      else setBusy(false);
     } catch (failure) {
       if (!isHere.current) showNotice(errorText(failure));
       setError(errorText(failure));

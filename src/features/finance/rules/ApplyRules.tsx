@@ -12,7 +12,7 @@ import { categories, categoryRules, entities, uncategorizedTransactions } from '
 import { categorize, changeOf } from '../data/ledgerWrites.ts';
 import { auditApply } from '../data/ruleWrites.ts';
 import { counted, InvalidNotice } from '../texts.tsx';
-import { signedAmount } from '../transactions/TransactionRow.tsx';
+import { signedAmount } from '../transactions/amount.ts';
 import { kindOf, ruleTitle } from './rules.ts';
 
 const moves = (count: number) => counted(count, 'movimento', 'movimentos');
