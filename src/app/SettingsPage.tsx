@@ -1,3 +1,5 @@
+import { Link } from '@tanstack/react-router';
+import { ChevronRight } from 'lucide-react';
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import { Button } from '../components/ui/button.tsx';
 import { getIdleLockMinutes, IDLE_LOCK_MAX, IDLE_LOCK_MIN, subscribeIdleLockMinutes } from '../core/settings/idleLock.ts';
@@ -63,6 +65,33 @@ export function SettingsPage() {
           ))}
         </div>
       </fieldset>
+
+      <nav aria-label="Dados" className="space-y-2">
+        <h2 className="font-medium">Dados</h2>
+        <ul className="bg-card divide-y rounded-lg border">
+          <li>
+            <PageLink to="/definicoes/copia" title="Cópia de segurança" detail="Guardar, descarregar e verificar" />
+          </li>
+          <li>
+            <PageLink to="/definicoes/registo" title="Registo de alterações" detail="O que foi apagado, fundido ou reposto" />
+          </li>
+        </ul>
+      </nav>
     </section>
+  );
+}
+
+function PageLink({ to, title, detail }: { to: '/definicoes/copia' | '/definicoes/registo'; title: string; detail: string }) {
+  return (
+    <Link
+      to={to}
+      className="hover:bg-accent focus-visible:ring-ring/50 flex items-center gap-3 rounded-lg px-4 py-3 outline-none focus-visible:ring-[3px]"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium">{title}</span>
+        <span className="text-muted-foreground block text-xs">{detail}</span>
+      </span>
+      <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
+    </Link>
   );
 }

@@ -44,6 +44,13 @@ export function lisbonDate(instant: Date = new Date()): string {
   return isoParts.format(instant);
 }
 
+/** The instant at which a Lisbon calendar date starts: 00:00 UTC in the winter, 23:00 UTC of the day before in the summer. */
+export function startOfLisbonDay(isoDate: string): Date {
+  const midnight = Date.parse(`${isoDate}T00:00:00Z`);
+  const summer = new Date(midnight - 3_600_000);
+  return lisbonDate(summer) === isoDate ? summer : new Date(midnight);
+}
+
 const MONTHS = [
   'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',

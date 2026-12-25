@@ -6,6 +6,7 @@ import { formatDay } from '../core/i18n/format.ts';
 import { FreshnessLabel } from '../features/finance/FreshnessLabel.tsx';
 import { InvalidNotice } from '../features/finance/texts.tsx';
 import { FinanceTodayCard, useFinanceAttention } from '../features/finance/today.tsx';
+import { SystemCard, useBackupAttention } from '../features/backup/today.tsx';
 import { useSiteAttention } from '../features/site/attention.ts';
 
 export const Route = createLazyRoute('/')({ component: TodayPage });
@@ -15,7 +16,8 @@ function TodayPage() {
   const today = useToday();
   const finance = useFinanceAttention(today);
   const site = useSiteAttention();
-  const items = [...finance.items, ...site.items];
+  const backup = useBackupAttention(today);
+  const items = [...finance.items, ...site.items, ...backup.items];
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -31,10 +33,11 @@ function TodayPage() {
         <InvalidNotice count={finance.invalid} />
         {/* After a failure, "Nada pendente" would not be true. */}
         {(items.length > 0 || !finance.failed) && (
-          <AttentionList items={items} isLoading={finance.isLoading || site.isLoading} />
+          <AttentionList items={items} isLoading={finance.isLoading || site.isLoading || backup.isLoading} />
         )}
       </Section>
       <FinanceTodayCard today={today} />
+      <SystemCard />
     </div>
   );
 }
