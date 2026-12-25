@@ -91,10 +91,28 @@ service cloud.firestore {
       allow read, write: if isOwner();
     }
 
+    // Balances move by increments, so a write is only right on top of the version it was calculated from.
+    // Whoever comes second with a change that moves them is refused whole, and repeats it. What moves
+    // nothing (notes, receipt, the name or the merge of an entity) goes through without a version.
+    function versionOf(t) {
+      return t.get('version', {}).get('id', '');
+    }
+    function movesNothing() {
+      return !changedKeys().hasAny(['version', 'type', 'status', 'transactionDate', 'accountingMonth', 'categoryId',
+                                    'amountCents', 'accountId', 'toAccountId', 'direction', 'statementId',
+                                    'statementPayments', 'roundUp', 'thirdParty', 'deletedAt']);
+    }
+    function isNextVersion() {
+      return versionOf(incoming()) != ''
+        && versionOf(incoming()) != versionOf(resource.data)
+        && incoming().version.get('after', '') == versionOf(resource.data);
+    }
+
     // Transactions: validated
     match /finance/main/transactions/{txId} {
       allow read, delete: if isOwner();
-      allow create, update: if isOwner() && validTransaction(incoming());
+      allow create: if isOwner() && validTransaction(incoming());
+      allow update: if isOwner() && validTransaction(incoming()) && (movesNothing() || isNextVersion());
     }
 
     // Write receipts: every batch creates one. An SDK that lost the confirmation sends the batch

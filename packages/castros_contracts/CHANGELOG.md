@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0
+
+- `FinanceTransaction.version` (`FinanceTransactionVersion`): two devices that change the same transaction no longer count twice. Clients before this version cannot read a transaction that has it.
+
 ## 0.12.0
 
 - `DriveFolders`: ids of the folders the apps created in the owner's Google Drive.

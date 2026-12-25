@@ -205,6 +205,40 @@ final class FinanceThirdPartyShare {
   };
 }
 
+/// Which version of the transaction this is. A write that moves balances creates the next one, and the rules refuse it when another device was first (RF-FIN-10).
+final class FinanceTransactionVersion {
+  const FinanceTransactionVersion({required this.id, this.after});
+
+  factory FinanceTransactionVersion.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(json, path, allowed: const {'id', 'after'}, required: const ['id']);
+    return FinanceTransactionVersion(
+      id: J.string(m['id'], '$path/id', minLength: 8, maxLength: 128),
+      after: m.containsKey('after') ? J.string(m['after'], '$path/after', minLength: 8, maxLength: 128) : null,
+    );
+  }
+
+  /// Random, chosen by who writes.
+  final String id;
+
+  /// The version it replaces. Absent in a new transaction, or after one from before versions existed.
+  final String? after;
+
+  FinanceTransactionVersion copyWith({String? id, Object? after = J.unset}) =>
+      FinanceTransactionVersion(id: id ?? this.id, after: identical(after, J.unset) ? this.after : after as String?);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is FinanceTransactionVersion && id == other.id && after == other.after;
+
+  @override
+  int get hashCode => Object.hashAll([id, after]);
+
+  @override
+  String toString() => 'FinanceTransactionVersion(id: $id, after: $after)';
+
+  Map<String, Object?> toJson() => {'id': id, 'after': ?after};
+}
+
 enum FinanceReceiptMimeType {
   jpeg('image/jpeg'),
   png('image/png'),
@@ -422,6 +456,7 @@ final class FinanceTransaction {
     this.receipt,
     this.receiptPending,
     this.tradeId,
+    this.version,
     this.notes,
     this.deletedAt,
     required this.schemaVersion,
@@ -456,6 +491,7 @@ final class FinanceTransaction {
         'receipt',
         'receiptPending',
         'tradeId',
+        'version',
         'notes',
         'deletedAt',
         'schemaVersion',
@@ -527,6 +563,7 @@ final class FinanceTransaction {
       receipt: m.containsKey('receipt') ? FinanceReceipt.fromJson(m['receipt'], '$path/receipt') : null,
       receiptPending: m.containsKey('receiptPending') ? J.boolean(m['receiptPending'], '$path/receiptPending') : null,
       tradeId: m.containsKey('tradeId') ? J.string(m['tradeId'], '$path/tradeId', minLength: 1, maxLength: 128) : null,
+      version: m.containsKey('version') ? FinanceTransactionVersion.fromJson(m['version'], '$path/version') : null,
       notes: m.containsKey('notes') ? J.string(m['notes'], '$path/notes', maxLength: 1000) : null,
       deletedAt: m.containsKey('deletedAt')
           ? Nullable(J.nullable(m['deletedAt'], '$path/deletedAt', (e1, p1) => J.instant(e1, p1)))
@@ -594,6 +631,8 @@ final class FinanceTransaction {
 
   final String? tradeId;
 
+  final FinanceTransactionVersion? version;
+
   final String? notes;
 
   /// Soft delete: the effects were reversed. null or absent = not deleted.
@@ -627,6 +666,7 @@ final class FinanceTransaction {
     Object? receipt = J.unset,
     Object? receiptPending = J.unset,
     Object? tradeId = J.unset,
+    Object? version = J.unset,
     Object? notes = J.unset,
     Object? deletedAt = J.unset,
     int? schemaVersion,
@@ -657,6 +697,7 @@ final class FinanceTransaction {
     receipt: identical(receipt, J.unset) ? this.receipt : receipt as FinanceReceipt?,
     receiptPending: identical(receiptPending, J.unset) ? this.receiptPending : receiptPending as bool?,
     tradeId: identical(tradeId, J.unset) ? this.tradeId : tradeId as String?,
+    version: identical(version, J.unset) ? this.version : version as FinanceTransactionVersion?,
     notes: identical(notes, J.unset) ? this.notes : notes as String?,
     deletedAt: identical(deletedAt, J.unset) ? this.deletedAt : deletedAt as Nullable<DateTime>?,
     schemaVersion: schemaVersion ?? this.schemaVersion,
@@ -690,6 +731,7 @@ final class FinanceTransaction {
           receipt == other.receipt &&
           receiptPending == other.receiptPending &&
           tradeId == other.tradeId &&
+          version == other.version &&
           notes == other.notes &&
           deletedAt == other.deletedAt &&
           schemaVersion == other.schemaVersion;
@@ -720,6 +762,7 @@ final class FinanceTransaction {
     receipt,
     receiptPending,
     tradeId,
+    version,
     notes,
     deletedAt,
     schemaVersion,
@@ -727,7 +770,7 @@ final class FinanceTransaction {
 
   @override
   String toString() =>
-      'FinanceTransaction(type: $type, status: $status, transactionDate: $transactionDate, accountingMonth: $accountingMonth, description: $description, entityId: $entityId, entityName: $entityName, categoryId: $categoryId, categorySource: $categorySource, amountCents: $amountCents, accountId: $accountId, paymentMethodId: $paymentMethodId, toAccountId: $toAccountId, direction: $direction, statementId: $statementId, statementPayments: $statementPayments, roundUp: $roundUp, thirdParty: $thirdParty, recurringId: $recurringId, bridgeEventId: $bridgeEventId, warrantyId: $warrantyId, receipt: $receipt, receiptPending: $receiptPending, tradeId: $tradeId, notes: $notes, deletedAt: $deletedAt, schemaVersion: $schemaVersion)';
+      'FinanceTransaction(type: $type, status: $status, transactionDate: $transactionDate, accountingMonth: $accountingMonth, description: $description, entityId: $entityId, entityName: $entityName, categoryId: $categoryId, categorySource: $categorySource, amountCents: $amountCents, accountId: $accountId, paymentMethodId: $paymentMethodId, toAccountId: $toAccountId, direction: $direction, statementId: $statementId, statementPayments: $statementPayments, roundUp: $roundUp, thirdParty: $thirdParty, recurringId: $recurringId, bridgeEventId: $bridgeEventId, warrantyId: $warrantyId, receipt: $receipt, receiptPending: $receiptPending, tradeId: $tradeId, version: $version, notes: $notes, deletedAt: $deletedAt, schemaVersion: $schemaVersion)';
 
   Map<String, Object?> toJson() => {
     'type': type.wire,
@@ -755,6 +798,7 @@ final class FinanceTransaction {
     if (receipt case final x0?) 'receipt': x0.toJson(),
     'receiptPending': ?receiptPending,
     'tradeId': ?tradeId,
+    if (version case final x0?) 'version': x0.toJson(),
     'notes': ?notes,
     if (deletedAt case final x0?)
       'deletedAt': switch (x0.value) {

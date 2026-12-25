@@ -40,7 +40,7 @@ Nobody can delete `testCatalog/published/versions/*`, `bridge/main/events/*`, `a
 
 | Area | Rule |
 |---|---|
-| **Transactions** | Required keys; `type`, `status` (`confirmed`/`pending`/`skipped`) and `categorySource` enums; `direction` required for `investment`/`settlement`; `transactionDate` `YYYY-MM-DD`; `accountingMonth` `YYYY-MM`; `amountCents` int > 0; `description` 1–120 chars; transfer requires a different `toAccountId`; `thirdParty.sharePct` 1–100; `roundUp` only on expenses; `notes` ≤ 1000 |
+| **Transactions** | Required keys; `type`, `status` (`confirmed`/`pending`/`skipped`) and `categorySource` enums; `direction` required for `investment`/`settlement`; `transactionDate` `YYYY-MM-DD`; `accountingMonth` `YYYY-MM`; `amountCents` int > 0; `description` 1–120 chars; transfer requires a different `toAccountId`; `thirdParty.sharePct` 1–100; `roundUp` only on expenses; `notes` ≤ 1000. An update that moves balances needs a new `version` whose `after` is the version on the server ([why](firestore-schema.md#financemaintransactionstxid)); the rest can change without one |
 | **Write receipts** | Exact key set (`at`); `at == request.time`; create only. A batch that the SDK sends twice is refused as a whole ([why](firestore-schema.md#financemainwriteswriteid)). The rules do not check that a batch brings its receipt: that is up to each client |
 | **WO numbering** | A WO is created with `woNumber == null` and `numberStatus == 'provisional'`, **or** with a final number. A final number (`^WO-[0-9]{4,}$`) can only be written in the same transaction that moves `counters/workOrders.next` from the number (`get`) to number + 1 (`getAfter`). If the counter does not exist yet, the same transaction may create it at number + 1, with any start value. Known limit: two WOs with the same number inside one single commit are not detected. Once final, the number cannot change |
 | **Counter** | `next` can only grow by exactly 1, and the counter cannot be deleted |
@@ -63,6 +63,7 @@ Each row in the access matrix gets at least one **allow** and one **deny** test,
 6. The bot changing `module` on a schedule item is denied.
 7. Updating or deleting an audit entry is denied for the owner.
 8. The same finance batch (transaction, balances, summary, statement and receipt) sent twice: the second one is denied and every total counts it once.
+9. Two changes of the same transaction made from the same version: the second one is denied with its balances, and so is a third one made after it. Notes, receipt and entity name are allowed without a version.
 
 ## Deployment
 
