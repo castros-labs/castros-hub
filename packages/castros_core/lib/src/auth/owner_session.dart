@@ -36,6 +36,8 @@ final ownerSessionProvider = NotifierProvider<OwnerSession, SessionState>(OwnerS
 class OwnerSession extends Notifier<SessionState> {
   static const _tokenCheckInterval = Duration(minutes: 5);
 
+  static const _endedCodes = {'user-token-expired', 'user-disabled', 'user-not-found', 'invalid-user-token'};
+
   StreamSubscription<User?>? _subscription;
   AppLifecycleListener? _lifecycle;
   DateTime _lastTokenCheck = DateTime.fromMillisecondsSinceEpoch(0);
@@ -80,17 +82,22 @@ class OwnerSession extends Notifier<SessionState> {
     state = SessionState(SessionStatus.active, email: user.email);
   }
 
+  /// True only for an answer from Firebase that ends the session. Every other error means that it
+  /// could not be reached: besides `network-request-failed`, a captive portal, a refused or cut
+  /// connection and a server error all arrive as `unknown` on Android. A rejected refresh token also
+  /// arrives as `unknown`, so it is told apart by the server's own error name in the message.
+  static bool _endsSession(FirebaseAuthException error) =>
+      _endedCodes.contains(error.code) || (error.message?.contains('INVALID_REFRESH_TOKEN') ?? false);
+
   Future<bool> _isOwner(User user) async {
     try {
       final token = await user.getIdTokenResult();
       return token.claims?['owner'] == true && token.signInProvider == 'google.com';
     } on FirebaseAuthException catch (error) {
-      // Offline-first: an owner verified before on this device keeps working without network.
-      // The Firestore rules still check the claim on every server write.
-      if (error.code == 'network-request-failed') {
-        return ref.read(sharedPreferencesProvider).getString(CorePrefs.ownerUid) == user.uid;
-      }
-      return false;
+      if (_endsSession(error)) return false;
+      // Offline-first: an owner verified before on this device keeps working while Firebase cannot be
+      // reached. The Firestore rules still check the claim on every server write.
+      return ref.read(sharedPreferencesProvider).getString(CorePrefs.ownerUid) == user.uid;
     }
   }
 
@@ -179,8 +186,7 @@ class OwnerSession extends Notifier<SessionState> {
     try {
       await user.getIdToken(true);
     } on FirebaseAuthException catch (error) {
-      const ended = {'user-token-expired', 'user-disabled', 'user-not-found', 'invalid-user-token'};
-      if (ended.contains(error.code)) await FirebaseAuth.instance.signOut();
+      if (_endsSession(error)) await FirebaseAuth.instance.signOut();
     }
   }
 

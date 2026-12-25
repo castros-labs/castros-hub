@@ -61,6 +61,7 @@ stateDiagram-v2
   Checking --> NoAccess: claim owner missing
   NoAccess --> SignedOut: auto sign-out
   Checking --> Active: claim owner present
+  Checking --> Active: no answer from Firebase, owner verified before on this device (mobile apps)
   Active --> Locked: idle 30 min
   Locked --> Active: Google re-auth
   Active --> SignedOut: "Terminar sessão" (cache wiped)
@@ -75,3 +76,15 @@ stateDiagram-v2
 | castros-finance | **Mandatory** biometric (`local_auth`, device credential fallback) on start and after 2 min in background. `FLAG_SECURE` always on | Same Google sign-in and owner claim |
 | Castro's Tech | Biometric lock **optional** (off by default). `FLAG_SECURE` optional (off by default) | Settings in `tech/main.security` |
 | Castro's Test | None | No identity at all |
+
+### Opening without a connection
+
+The ID token lasts 1 h, so an app that opens offline later than that cannot read the claim. `OwnerSession` (`castros_core`) then decides by the kind of failure:
+
+| Result of reading the token | What the app does |
+|---|---|
+| Token without `owner: true`, or not signed in with Google | "Sem acesso" and sign-out |
+| `user-token-expired`, `user-disabled`, `user-not-found`, `invalid-user-token`, or a rejected refresh token (`INVALID_REFRESH_TOKEN`) | "Sem acesso" and sign-out |
+| Any other error: no network, captive portal, connection refused or cut, server error | Opens if this account was verified as owner before on this device; otherwise "Sem acesso" and sign-out |
+
+A failed connection never ends a verified session, because a sign-out wipes the local cache and the changes still waiting to be sent. The Firestore rules check the claim on every server write anyway.
