@@ -94,7 +94,7 @@ export function useFinanceAttention(today: string): Attention {
       id: 'pending',
       module: 'finance',
       title: counted(waiting.length, 'movimento por confirmar', 'movimentos por confirmar'),
-      detail: `Desde ${formatDate(oldest)} · confirma-se na app`,
+      detail: `Desde ${formatDate(oldest)}`,
       href: transactionsHref({ estado: 'pendentes' }),
       urgency: 'now',
       date: oldest,

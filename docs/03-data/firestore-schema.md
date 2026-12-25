@@ -140,8 +140,11 @@ flowchart LR
 | `tradeId` | string | | Link to investment trade |
 | `notes` | string ≤1000 | | Not indexed |
 | `deletedAt` | timestamp \| null | | Soft delete; summaries are decremented |
+| `version` | map | | `{ id, after? }`: a random id for each change that moves balances, and the id of the version it was made from. Absent until the first of these changes |
 
-**Write pattern (one atomic batch):** transaction + `accounts/{id}.balanceCents` (and `toAccountId`) + `summaries/{accountingMonth}` + `cardStatements/{id}` (if card) + `entities/{id}.categoryStats.{cat}` + `thirdParties/{id}.balanceCents`, all with `increment()`, so the batch works offline, + a receipt in [`writes`](#financemainwriteswriteid), so a batch that is sent twice counts once. Shapes: [`finance-ledger.schema.json`](../../contracts/finance-ledger.schema.json) (transactions, summaries, statements); effects: [`finance-effects.json`](../../contracts/test-vectors/finance-effects.json).
+**Versions:** balances move by increments, so a change calculated from an old version of the transaction would count twice. Two devices can do that with the same transaction when one of them is offline. The rules therefore only accept a change of values, account, date, category, status, statement, Round Up, share or `deletedAt` when `version.after` is the version on the server. The whole batch is refused, and the client tells the owner to repeat it. Notes, the receipt and the name of the entity change without a version. The version is a random id and not a counter because a phone can queue several changes: if the first one is refused, a counter would let the second one in.
+
+**Write pattern (one atomic batch):** transaction + `accounts/{id}.balanceCents` (and `toAccountId`) + `summaries/{accountingMonth}` + `cardStatements/{id}` (if card) + `entities/{id}.categoryStats.{cat}` + `thirdParties/{id}.balanceCents`, all with `increment()`, so the batch works offline, + a receipt in [`writes`](#financemainwriteswriteid), so a batch that is sent twice counts once. The Hub uses a server transaction instead: it only writes with a connection, reads what is stored first, and knows by the version (or the id, in a new transaction) whether its own write already got in. Shapes: [`finance-ledger.schema.json`](../../contracts/finance-ledger.schema.json) (transactions, summaries, statements); effects: [`finance-effects.json`](../../contracts/test-vectors/finance-effects.json).
 
 ### `finance/main/categories/{categoryId}`
 

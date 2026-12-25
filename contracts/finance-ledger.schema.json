@@ -99,6 +99,29 @@
         }
       }
     },
+    "financeTransactionVersion": {
+      "x-type-name": "FinanceTransactionVersion",
+      "description": "Which version of the transaction this is. A write that moves balances creates the next one, and the rules refuse it when another device was first (RF-FIN-10).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "description": "Random, chosen by who writes.",
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        },
+        "after": {
+          "description": "The version it replaces. Absent in a new transaction, or after one from before versions existed.",
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        }
+      }
+    },
     "financeReceipt": {
       "x-type-name": "FinanceReceipt",
       "description": "Receipt in the owner's Google Drive: the fields of driveFileRef plus what was read from it (RF-FIN-77…83).",
@@ -313,6 +336,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128
+        },
+        "version": {
+          "$ref": "#/$defs/financeTransactionVersion"
         },
         "notes": {
           "type": "string",

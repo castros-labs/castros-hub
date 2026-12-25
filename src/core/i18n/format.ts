@@ -17,6 +17,12 @@ export function formatCents(cents: number): string {
   return `${cents < 0 ? '-' : ''}${euros},${rest}${NBSP}€`;
 }
 
+/** Integer cents → "1234,56", to edit in a field. */
+export function euroInput(cents: number): string {
+  assertCents(cents);
+  return `${Math.trunc(cents / 100)},${String(Math.abs(cents) % 100).padStart(2, '0')}`;
+}
+
 /** Calendar date "YYYY-MM-DD" → "dd/MM/yyyy" (no time zone involved). */
 export function formatDate(isoDate: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);

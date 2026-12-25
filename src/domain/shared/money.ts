@@ -14,6 +14,13 @@ export function groupThousands(value: number, separator: string): string {
   return groups.join(separator);
 }
 
+/** "1 234,56", "1234.5" or "1.234,56" → cents; undefined when it is not an amount. */
+export function parseEuros(text: string): number | undefined {
+  const plain = text.replace(/[\s€]/g, '');
+  const match = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(plain.includes(',') ? plain.replaceAll('.', '').replace(',', '.') : plain);
+  return match ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : undefined;
+}
+
 /** value × numerator / denominator, rounded half to even. The denominator is positive. */
 export function ratio(value: number, numerator: number, denominator: number): number {
   const divisor = BigInt(denominator);

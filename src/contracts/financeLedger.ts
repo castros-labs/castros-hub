@@ -41,6 +41,15 @@ export const FinanceThirdPartyShareSchema = z.strictObject({
 });
 export type FinanceThirdPartyShare = z.infer<typeof FinanceThirdPartyShareSchema>;
 
+/** Which version of the transaction this is. A write that moves balances creates the next one, and the rules refuse it when another device was first (RF-FIN-10). */
+export const FinanceTransactionVersionSchema = z.strictObject({
+  /** Random, chosen by who writes. */
+  id: z.string().refine((s) => cpLen(s) >= 8, "Must have at least 8 characters").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters"),
+  /** The version it replaces. Absent in a new transaction, or after one from before versions existed. */
+  after: z.string().refine((s) => cpLen(s) >= 8, "Must have at least 8 characters").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
+});
+export type FinanceTransactionVersion = z.infer<typeof FinanceTransactionVersionSchema>;
+
 export const FinanceReceiptMimeTypeSchema = z.enum(["image/jpeg", "image/png", "application/pdf", "application/gzip", "application/octet-stream"]);
 export type FinanceReceiptMimeType = z.infer<typeof FinanceReceiptMimeTypeSchema>;
 
@@ -104,6 +113,7 @@ export const FinanceTransactionSchema = z.strictObject({
   /** true while the receipt waits in the upload queue. */
   receiptPending: z.boolean().optional(),
   tradeId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
+  version: FinanceTransactionVersionSchema.optional(),
   notes: z.string().refine((s) => cpLen(s) <= 1000, "Must have at most 1000 characters").optional(),
   /** Soft delete: the effects were reversed. null or absent = not deleted. */
   deletedAt: z.iso.datetime({ offset: true }).nullable().optional(),
