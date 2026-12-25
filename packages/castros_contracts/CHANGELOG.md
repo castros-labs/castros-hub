@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0
+
+- `DriveFolders`: ids of the folders the apps created in the owner's Google Drive.
+
 ## 0.11.0
 
 - `FinanceSettings.lastDeletionAt`: tells the clients to read the reference collections again after a physical delete.

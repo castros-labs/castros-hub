@@ -27,7 +27,7 @@ sequenceDiagram
     FS-->>TA: Aborted → SDK retries with the fresh counter
   end
   FS-->>TA: Committed
-  TA->>D: Create folder Castro's Labs/Tech/WO/WO-0042/
+  TA->>D: Create folder castro's labs/Tech/WO/WO-0042/
   TA->>FS: WO.driveFolderId = …
   TA->>Q: Unblock queued photos → upload into the new folder
   TA->>TA: Regenerate intake PDF with "WO-0042" (version 2) → upload

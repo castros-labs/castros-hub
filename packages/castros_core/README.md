@@ -13,8 +13,15 @@ Shared Flutter code for **castros-finance** and **castros-tech** ([ADR-0011](../
 | `PtFormat`, `CoreStrings` | pt-PT money (`-1 234,56 €`) and date formatting, shared texts |
 | `EuroField` | Amount in euros that hands over `Money` |
 | `ComingSoon`, `CoreSettingsSection`, `CenteredCard` | Shared widgets |
+| `DriveUploads`, `UploadTarget` | Files on their way to the owner's Google Drive: persistent queue, WorkManager task, folders and trash ([seq-drive-upload](../../docs/04-flows/seq-drive-upload.md)) |
 
-The Drive uploader and its queue arrive with the first R1 slice that needs them.
+## Google Drive
+
+The app gives `bootstrapCastrosApp` an `uploadWorker`: a top-level function with `@pragma('vm:entry-point')` that calls `DriveUploads.runWorker(() => const MyTarget())`. `MyTarget` writes the reference where it belongs and says whether a file is still in use. The permission (`drive.file`) is asked for with the first file (`askOnce`) and again only from the app (`authorize`).
+
+With `USE_EMULATORS=true` the calls go to `http://<EMULATOR_HOST>:9250`, for a pretend Drive on the PC. Google is never contacted.
+
+`lib/src/drive/upload_database.g.dart` is generated: `dart run build_runner build` after changing the table.
 
 ## Use from an app
 

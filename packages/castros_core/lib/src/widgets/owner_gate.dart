@@ -98,7 +98,7 @@ class _SignInScreenState extends ConsumerState<_SignInScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return CenteredCard(
-      title: "Castro's ${widget.module.title}",
+      title: widget.module.appName,
       icon: Icons.account_circle_outlined,
       children: [
         if (widget.message != null)

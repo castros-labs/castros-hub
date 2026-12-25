@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/owner_session.dart';
+import '../drive/drive_uploads.dart';
+import '../drive/upload_database.dart';
 import '../l10n/strings.dart';
 import '../theme/castros_theme.dart';
 
@@ -48,11 +50,16 @@ class CoreSettingsSection extends ConsumerWidget {
   }
 
   Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
+    final uploads = await ref.read(driveUploadsProvider).watch().first;
+    final files = uploads.where((item) => item.kind == UploadKind.upload).length;
+    if (!context.mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text(CoreStrings.signOutConfirmTitle),
-        content: const Text(CoreStrings.signOutConfirmBody),
+        content: Text(
+          [CoreStrings.signOutConfirmBody, if (files > 0) CoreStrings.signOutLosesFiles(files)].join('\n\n'),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text(CoreStrings.cancel)),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text(CoreStrings.signOut)),

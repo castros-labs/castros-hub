@@ -49,7 +49,8 @@ castros-finance and Castro's Test never connect to the public project.
 - [x] Hosting sites `castros-hub`, `castros-check` (+ `-dev`); confirm the IDs are free
 - [x] Auth provider Google (owner), owner claim, self-service sign-up off
 - [ ] Auth provider Email/Password (bot only)
-- [ ] OAuth consent screen: External, **In production**, scope `drive.file`, app name "Castro's Hub"
+- [ ] Google Drive API enabled (*APIs & Services → Library*; free, no billing)
+- [ ] OAuth consent screen (*Google Auth Platform*): External, **In production** (in "Testing" the permission ends after 7 days), only the scope `drive.file`, app name "castro's labs", **no logo** (a logo starts a verification process). Google may not show the name in its window, because the brand is not verified
 - [x] API key restrictions: web keys ([addresses](#addresses-of-the-web-keys)), Android key of `dev` (package + SHA-1)
 - [ ] Android key of `prod`, with the release signing key
 - [x] GitHub org `castros-labs`, public repos, rulesets on `main` (PR required, status checks, linear history), Dependabot, CodeQL, secret scanning with push protection

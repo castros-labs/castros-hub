@@ -4,6 +4,8 @@
 
 ## Sequence — Android (castros-finance / Castro's Tech)
 
+The queue, the worker and the Drive calls are shared: `castros_core/lib/src/drive`. The app gives an `UploadTarget`, which knows where a file is referenced.
+
 ```mermaid
 sequenceDiagram
   autonumber
@@ -11,37 +13,43 @@ sequenceDiagram
   participant APP as Flutter app
   participant Q as Upload queue (Drift)
   participant WM as WorkManager
-  participant GS as google_sign_in
+  participant GS as Google Play services
   participant D as Drive API v3
   participant FS as Firestore
 
-  O->>APP: Attach invoice photo (warranty "anexar fatura" checked)
-  APP->>APP: Compress (≤ 1600 px, JPEG q80), strip EXIF GPS, sha256
-  APP->>Q: insert {localPath, sha256, target: warranties/{id}.invoice, folderKey: warranties/2026, state: queued}
-  APP->>FS: warranties/{id}.invoicePending = true
-  APP->>WM: enqueueUniqueWork("drive-upload", constraint: CONNECTED)
+  O->>APP: Save an expense with a scanned receipt
+  APP->>APP: Compress the pages, strip EXIF, one PDF
+  APP->>FS: transactions/{id} with receiptPending = true (one write)
+  APP->>Q: insert {file, sha256, target: transactions/{id}, folder: Finance/Receipts/2026/12, state: queued}
+  APP->>WM: registerOneOffTask("castros.uploads", REPLACE, constraint: CONNECTED)
+  opt First file ever
+    APP->>GS: ask for drive.file (Google's window)
+  end
 
-  WM->>APP: run worker (when network available, even if app closed)
-  APP->>Q: next queued item → state uploading
-  APP->>GS: authorizationClient: access token for drive.file (silent)
-  GS-->>APP: token (refreshed if expired)
-  APP->>FS: read system/settings.driveFolders.warrantiesByYear["2026"]
-  alt Folder id missing or 404
-    APP->>D: files.create (folder) under Finance/Warranties
-    APP->>FS: save folder id
+  WM->>Q: run worker (with the app open or closed): items that are due
+  WM->>GS: token for drive.file, without a window
+  alt No permission
+    WM->>Q: issue = authorization (not an attempt; UI: "Autorizar o Google Drive")
   end
-  APP->>D: files.list (parent = folder, appProperties.sha256 = hash)
+  WM->>FS: read system/settings.driveFolders.byPath["Finance/Receipts/2026/12"]
+  opt No id, 404 or in the trash: from the top, level by level
+    WM->>D: files.generateIds
+    WM->>FS: transaction: reserve the id, unless another device already did
+    WM->>D: files.create (folder with that id; 409 = it exists)
+  end
+  WM->>D: files.list (parent = folder, appProperties.sha256 = hash, not in the trash)
   alt Same file already uploaded
-    D-->>APP: existing file → reuse fileId
+    D-->>WM: existing file → reuse fileId
   else New file
-    APP->>D: files.create (multipart for images and PDFs, resumable for videos over 5 MB, appProperties.sha256)
-    D-->>APP: {id, webViewLink, mimeType, size}
+    WM->>D: files.generateIds, kept in the queue item
+    WM->>D: files.create (multipart, with that id; 409 = the answer was lost before)
+    D-->>WM: {id, webViewLink}
   end
-  APP->>FS: warranties/{id} {invoice: DriveFileRef, invoicePending: false}
-  APP->>Q: state done → delete local temp file
+  WM->>FS: transactions/{id} {receipt: DriveFileRef, receiptPending: deleted}, wait for the server
+  WM->>Q: delete the item and its file
   opt Failure (5xx / network / 429)
-    APP->>Q: attempts++ , state queued, backoff 30 s · 2^n (max 5)
-    APP->>Q: after 5 attempts → state failed (UI: "Repetir" / "Descartar")
+    WM->>Q: attempts++, backoff 30 s · 2^n (max 5)
+    WM->>Q: after 5 attempts, or refused (4xx) → state failed (UI: "Repetir" / "Descartar")
   end
 ```
 
@@ -80,6 +88,7 @@ stateDiagram-v2
   [*] --> queued
   blocked --> queued: final WO number assigned
   queued --> uploading: worker / user gesture
+  queued --> queued: no permission (waits for the owner, not an attempt)
   uploading --> done: Drive OK + Firestore ref written
   uploading --> queued: transient error (fewer than 5 attempts)
   uploading --> failed: attempts = 5 or 4xx (not 429)
@@ -90,6 +99,12 @@ stateDiagram-v2
 
 ## Notes
 
+- **Every step can be repeated.** Android stops the worker when it wants, so the ids of files and folders are chosen before they are created: a second attempt finds the first (409) instead of making a copy. `uploading` is not stored on Android: an item is `queued` until it is done.
+- **One sender.** Everything goes through one unique WorkManager task, also with the app open. A new file replaces a task that is waiting for its backoff.
+- **A file is never thrown away because its document is missing:** recorded offline, the transaction may still be on its way. That counts as a failed attempt. The file goes to the trash only when the item was discarded, or when the document no longer waits for it.
+- **Removing** a file queues a `trash` item: `files.update {trashed: true}`, unless another document uses the same `fileId`. Google deletes it for good after 30 days.
+- **Where the queue is (Android):** the `no_backup` folder of the app, one database per environment. The apps also turn Android backups off. Signing out empties the queue, after a warning with the number of files that are lost.
+- Multipart uploads take up to 5 MB. Bigger files need the resumable upload, which arrives with the videos of Castro's Tech; until then Finance refuses a bigger PDF.
 - Folder IDs are cached in `system/settings.driveFolders` and **never searched by name**. With `drive.file`, a folder created by another OAuth client would not be visible anyway.
 - `appProperties.sha256` on each Drive file makes deduplication a single `files.list` query.
 - Photos: max 20 per WO (`photoCount`, enforced by rules).

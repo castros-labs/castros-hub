@@ -33,6 +33,9 @@ enum CastrosModule {
   });
 
   final String title;
+
+  /// The brand is always in lowercase.
+  String get appName => "castro's ${title.toLowerCase()}";
   final Color seed;
 
   /// Finance: mandatory (RF-FIN-74). Tech: optional, off by default (RF-TECH-59).
