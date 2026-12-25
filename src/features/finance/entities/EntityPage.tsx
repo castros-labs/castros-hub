@@ -363,16 +363,23 @@ function Rules({ id }: { id: string }) {
   const names = useNames();
   const rules = data?.list.filter(({ value }) => value.entityId === id);
   if (!rules) return <p className="text-muted-foreground text-sm">A carregar…</p>;
-  if (rules.length === 0) return <p className="text-muted-foreground text-sm">Sem regras. Criam-se na app, ao mudar uma categoria.</p>;
   return (
-    <ul className="space-y-2 text-sm">
-      {rules.map(({ id: ruleId, value }) => (
-        <li key={ruleId}>
-          {ruleText(value)} → <strong className="font-medium">{names.category(value.categoryId)?.name ?? '—'}</strong>
-          {!value.enabled && <span className="text-muted-foreground"> · desligada</span>}
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-3 text-sm">
+      {rules.length === 0 && <p className="text-muted-foreground">Sem regras.</p>}
+      <ul className="space-y-2 empty:hidden">
+        {rules.map(({ id: ruleId, value }) => (
+          <li key={ruleId}>
+            <Link to="/finance/regras/$id" params={{ id: ruleId }} className="hover:underline underline-offset-4">
+              {ruleText(value)} → <strong className="font-medium">{names.category(value.categoryId)?.name ?? '—'}</strong>
+            </Link>
+            {!value.enabled && <span className="text-muted-foreground"> · desligada</span>}
+          </li>
+        ))}
+      </ul>
+      <Link to="/finance/regras/nova" search={{ entidade: id }} className="inline-block underline underline-offset-4">
+        Nova regra
+      </Link>
+    </div>
   );
 }
 

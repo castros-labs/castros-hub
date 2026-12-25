@@ -27,6 +27,12 @@ export type TransactionsSearch = {
 /** Which entities the list shows. */
 export type EntitiesSearch = { ver?: 'sem-nif' | 'parecidos' | undefined };
 
+/** `ver`: only the ones that are switched off. */
+export type RulesSearch = { categoria?: string | undefined; ver?: 'desligadas' | undefined };
+
+/** A new rule starts from a transaction, or from a merchant. */
+export type NewRuleSearch = { mov?: string | undefined; entidade?: string | undefined };
+
 /** "Pagar cartão": the new transaction starts as a transfer to this card. */
 export type NewTransactionSearch = { cartao?: string | undefined };
 
@@ -76,6 +82,14 @@ export function dashboardSearch(raw: Record<string, unknown>): DashboardSearch {
 
 export function entitiesSearch(raw: Record<string, unknown>): EntitiesSearch {
   return { ver: raw.ver === 'sem-nif' || raw.ver === 'parecidos' ? raw.ver : undefined };
+}
+
+export function rulesSearch(raw: Record<string, unknown>): RulesSearch {
+  return { categoria: id(raw.categoria), ver: raw.ver === 'desligadas' ? 'desligadas' : undefined };
+}
+
+export function newRuleSearch(raw: Record<string, unknown>): NewRuleSearch {
+  return { mov: id(raw.mov), entidade: id(raw.entidade) };
 }
 
 export function transactionsHref(search: TransactionsSearch): string {

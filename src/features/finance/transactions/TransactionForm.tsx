@@ -1,13 +1,13 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { cn } from '../../../components/cn.ts';
 import { showNotice } from '../../../components/notice.tsx';
 import { Button } from '../../../components/ui/button.tsx';
-import type { FinanceAccount, FinanceCategory, FinanceCategoryGroup, FinanceTransaction } from '../../../contracts/index.ts';
+import type { FinanceAccount, FinanceCategory, FinanceTransaction } from '../../../contracts/index.ts';
 import { euroInput, formatCents, formatDate, formatMonth } from '../../../core/i18n/format.ts';
 import { useOnline } from '../../../core/online.ts';
 import { useToday } from '../../../core/today.ts';
 import { cardPeriodOf } from '../../../domain/finance/accountingMonth.ts';
-import { allowsCategory, suggestCategory, uncategorized, type Categorization } from '../../../domain/finance/categorize.ts';
+import { suggestCategory, uncategorized, type Categorization } from '../../../domain/finance/categorize.ts';
 import { MAX_NOTES } from '../../../domain/finance/entities.ts';
 import { allocatePayment, draftOf, isPending, RECORDABLE, roundUpFor, type Draft, type RecordableType } from '../../../domain/finance/record.ts';
 import { shareOf, type ThirdPartyPart } from '../../../domain/finance/share.ts';
@@ -15,7 +15,9 @@ import { parseEuros } from '../../../domain/shared/money.ts';
 import { normalizeText } from '../../../domain/shared/text.ts';
 import type { Doc } from '../data/documents.ts';
 import { changeOf, save, skip, versionOf } from '../data/ledgerWrites.ts';
-import { GROUP_LABELS, TYPE_LABELS, UNCATEGORIZED_LABEL } from '../texts.tsx';
+import type { Learnable } from '../rules/SaveRule.tsx';
+import { CategorySelect, Choice, control, Field, Select } from '../fields.tsx';
+import { TYPE_LABELS, UNCATEGORIZED_LABEL } from '../texts.tsx';
 import { noticeUndo, otherMonth, useAttempt, type Ledger } from './ledger.ts';
 import { signedAmount } from './TransactionRow.tsx';
 
@@ -38,10 +40,9 @@ type Props = {
   live?: FinanceTransaction | null | undefined;
   onReload?: () => void;
   onLeave: () => void;
+  /** Stored, with a category the rules did not know (RF-FIN-24). Instead of `onLeave`. */
+  onLearn: (tx: Learnable) => void;
 };
-
-const control =
-  'border-input bg-background focus-visible:ring-ring/50 aria-invalid:border-destructive h-10 w-full min-w-0 rounded-md border px-3 text-sm outline-none focus-visible:ring-[3px] disabled:opacity-60';
 
 const TRANSFER = 'Transferência';
 const WITHDRAWAL = 'Levantamento';
@@ -120,7 +121,7 @@ type FieldName = 'amount' | 'entity' | 'description' | 'method' | 'account' | 't
 type Errors = Partial<Record<FieldName, string>>;
 
 /** The form of a transaction: records, edits, or confirms a pending one. The app asks for the same (RF-FIN-09, 12, 13, 15). */
-export function TransactionForm({ ledger, initial, start, live, onReload, onLeave }: Props) {
+export function TransactionForm({ ledger, initial, start, live, onReload, onLeave, onLearn }: Props) {
   const today = useToday();
   const online = useOnline();
   const form = useRef<HTMLFormElement>(null);
@@ -130,7 +131,8 @@ export function TransactionForm({ ledger, initial, start, live, onReload, onLeav
   const [fields, setFields] = useState(() => fieldsOf(ledger, initial?.value, start, today));
   const [hasDetails, setDetails] = useState(initial !== undefined);
   const [attempts, setAttempts] = useState(0);
-  const { attempt, isBusy, error: failure } = useAttempt(onLeave);
+  const learnable = useRef<Learnable>(undefined);
+  const { attempt, isBusy, error: failure } = useAttempt(() => (learnable.current ? onLearn(learnable.current) : onLeave()));
 
   const before = initial?.value;
   const pending = before !== undefined && isPending(before);
@@ -230,7 +232,11 @@ export function TransactionForm({ ledger, initial, start, live, onReload, onLeav
     void attempt(async () => {
       const written = await save(change, draft);
       const { tx } = written;
-      const name = categories.find(tx.categoryId)?.name ?? UNCATEGORIZED_LABEL;
+      const { entityId, categoryId } = tx;
+      const isKnown = suggestion.ruleId !== undefined && suggestion.categoryId === categoryId;
+      const isCorrection = fields.picked !== undefined && categoryId !== before?.categoryId && !isKnown;
+      if (isCorrection && entityId !== undefined && categoryId !== undefined) learnable.current = { ...tx, entityId, categoryId };
+      const name = categories.find(categoryId)?.name ?? UNCATEGORIZED_LABEL;
       const details = pending ? [tx.entityName ?? tx.description, signedAmount(tx)] : before ? [] : [name, signedAmount(tx)];
       const text = [pending ? 'Confirmado' : 'Guardado', ...details, otherMonth(tx)].filter(Boolean).join(' · ');
       // An edit is taken back by editing again.
@@ -542,96 +548,19 @@ const roundUpText = (amountCents: number | undefined, cents: number) =>
     ? 'Nada a arredondar.'
     : `Round Up de ${formatCents(cents)}: saem ${formatCents(amountCents + cents)} da conta.`;
 
-type Aria = { id: string; 'aria-invalid': boolean; 'aria-describedby': string | undefined };
-
-function Field({ label, error, hint, children }: { label: string; error?: string | undefined; hint?: string | undefined; children: (aria: Aria) => ReactNode }) {
-  const id = useId();
-  const note = error ?? hint;
-  return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium">
-        {label}
-      </label>
-      {children({ id, 'aria-invalid': error !== undefined, 'aria-describedby': note ? `${id}-note` : undefined })}
-      {note && (
-        <p id={`${id}-note`} className={cn('text-sm', error ? 'text-destructive' : 'text-muted-foreground')}>
-          {note}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function Select({
-  value,
-  options,
-  empty = 'Escolher…',
-  onChange,
-  ...aria
-}: Aria & { value: string; options: readonly Doc<{ name: string }>[]; empty?: string; onChange: (id: string) => void }) {
-  return (
-    <select {...aria} value={value} onChange={(e) => onChange(e.target.value)} className={control}>
-      <option value="">{empty}</option>
-      {options.map(({ id, value: { name } }) => (
-        <option key={id} value={id}>
-          {name}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-function Choice<T extends string>({ label, options, value, onChange }: { label: string; options: readonly (readonly [T, string])[]; value: T; onChange: (value: T) => void }) {
-  const name = useId();
-  return (
-    <fieldset>
-      <legend className="sr-only">{label}</legend>
-      <div className="flex rounded-md border p-1">
-        {options.map(([id, text]) => (
-          <label
-            key={id}
-            className="has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-ring/50 flex h-8 flex-1 cursor-pointer items-center justify-center rounded px-3 text-sm font-medium has-focus-visible:ring-[3px]"
-          >
-            <input type="radio" name={name} checked={value === id} onChange={() => onChange(id)} className="sr-only" />
-            {text}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-const GROUPS = Object.keys(GROUP_LABELS) as FinanceCategoryGroup[];
-
 function CategoryField({ type, category, categories, onPick }: { type: RecordableType; category: Categorization; categories: readonly Doc<FinanceCategory>[]; onPick: (picked: Categorization) => void }) {
-  const chosen = category.categoryId ?? '';
   const hint = { ruleCompound: 'Escolhida por uma regra.', ruleEntity: 'Escolhida por uma regra.', history: 'Sugerida pelo histórico.', manual: undefined, uncategorized: undefined }[category.source];
-  const options = categories.filter(({ id, value }) => id === chosen || allowsCategory(type, value.kind));
   return (
     <Field label="Categoria" hint={hint}>
       {(aria) => (
-        <select
+        <CategorySelect
           {...aria}
-          value={chosen}
-          onChange={(e) => onPick(e.target.value ? { categoryId: e.target.value, source: 'manual' } : uncategorized)}
-          className={control}
-        >
-          <option value="">{UNCATEGORIZED_LABEL}</option>
-          {GROUPS.map((group) => {
-            const own = options.filter(({ value }) => value.group === group);
-            return (
-              own.length > 0 && (
-                <optgroup key={group} label={GROUP_LABELS[group]}>
-                  {own.map(({ id, value }) => (
-                    <option key={id} value={id}>
-                      {value.name}
-                    </option>
-                  ))}
-                </optgroup>
-              )
-            );
-          })}
-        </select>
+          value={category.categoryId ?? ''}
+          types={[type]}
+          categories={categories}
+          empty={UNCATEGORIZED_LABEL}
+          onChange={(categoryId) => onPick(categoryId ? { categoryId, source: 'manual' } : uncategorized)}
+        />
       )}
     </Field>
   );

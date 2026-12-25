@@ -27,6 +27,7 @@ import {
   thirdParties,
 } from '../data/finance.ts';
 import type { Written } from '../data/ledgerWrites.ts';
+import { RuleGone } from '../data/ruleWrites.ts';
 import { NOT_SAVED, useEntities, type EntityDoc } from '../entities/entities.ts';
 
 export type Ledger = {
@@ -99,7 +100,10 @@ const ISSUES: Record<LedgerIssue, string> = {
   gone: 'Este movimento já não existe: foi eliminado noutro aparelho.',
 };
 
-export const errorText = (error: unknown) => (error instanceof LedgerError ? ISSUES[error.issue] : NOT_SAVED);
+export function errorText(error: unknown): string {
+  if (error instanceof LedgerError) return ISSUES[error.issue];
+  return error instanceof RuleGone ? 'Esta regra já não existe: foi eliminada noutro aparelho.' : NOT_SAVED;
+}
 
 /** When a card purchase counts in another month. */
 export const otherMonth = (tx: FinanceTransaction) =>

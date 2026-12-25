@@ -54,6 +54,7 @@ import {
   type OpenStatement,
   type Recorded,
 } from '../../../domain/finance/record.ts';
+import { canCategorize, type Applied } from '../../../domain/finance/rules.ts';
 import { normalizeText } from '../../../domain/shared/text.ts';
 import { docsOf, parse, type Doc } from './documents.ts';
 
@@ -414,6 +415,17 @@ function transition(
     also?.(t, stored);
     return written;
   });
+}
+
+/** Gives the category a rule decided, if there is still none (RF-FIN-26). False: it has one by now. */
+export async function categorize(change: Change, { categoryId, source, ruleId }: Applied['result']): Promise<boolean> {
+  let isDone = false;
+  await transition(change, (stored) => {
+    isDone = !stored.deletedAt && canCategorize(stored);
+    return isDone ? { ...stored, categoryId, categorySource: source } : undefined;
+  });
+  if (isDone) countHit(ruleId);
+  return isDone;
 }
 
 /** Back to what was waiting, before it was confirmed here. */

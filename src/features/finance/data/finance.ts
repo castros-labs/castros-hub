@@ -5,6 +5,7 @@ import {
   doc,
   documentId,
   FieldPath,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -189,6 +190,13 @@ export const categoryTransactions = liveStores((key) => {
     ),
   ]);
 });
+
+/** What "Testar" tries a rule on. Counted before the deleted ones are left out. */
+export const LATEST = 200;
+export const latestTransactions = found(() => [query(transactions(), orderBy('transactionDate', 'desc'), limit(LATEST))]);
+
+/** Without a category, of any month. */
+export const uncategorizedTransactions = categoryTransactions(categoryKey('', '9999-12', ''));
 
 /** Waiting to be confirmed. They do not count in any balance or total yet. */
 export const pendingTransactions = found(() => [query(equal('status', 'pending'), orderBy('transactionDate'))]);
