@@ -38,7 +38,7 @@ export type TechComparisonStatus = z.infer<typeof TechComparisonStatusSchema>;
 
 /** tech/main/priceBook/{entryId}. The id comes from partKey, so two devices that meet the same part write the same document. */
 export const TechPriceBookEntrySchema = z.strictObject({
-  /** category|model|partType, or the description instead of the type when it is other. Normalised. */
+  /** category|model|partType, or the description instead of the type when it is other or accessory. Normalised. */
   partKey: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 300, "Must have at most 300 characters"),
   deviceCategory: DeviceCategorySchema,
   /** Model of the device, with its brand. */

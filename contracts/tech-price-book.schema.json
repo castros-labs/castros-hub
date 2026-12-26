@@ -98,7 +98,7 @@
       ],
       "properties": {
         "partKey": {
-          "description": "category|model|partType, or the description instead of the type when it is other. Normalised.",
+          "description": "category|model|partType, or the description instead of the type when it is other or accessory. Normalised.",
           "type": "string",
           "minLength": 1,
           "maxLength": 300

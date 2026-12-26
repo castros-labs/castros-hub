@@ -242,7 +242,7 @@ final class TechPriceBookEntry {
     );
   }
 
-  /// category|model|partType, or the description instead of the type when it is other. Normalised.
+  /// category|model|partType, or the description instead of the type when it is other or accessory. Normalised.
   final String partKey;
 
   final DeviceCategory deviceCategory;

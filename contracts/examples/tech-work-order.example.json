@@ -289,7 +289,7 @@
       "source": "purchase",
       "state": "received",
       "receivedOn": "2026-12-11",
-      "priceBookId": "phone|marca a modelo x1|accessory",
+      "priceBookId": "phone|marca a modelo x1|pelicula de vidro",
       "partType": "accessory",
       "description": "Película de vidro",
       "model": "Marca A Modelo X1",
@@ -334,8 +334,8 @@
       ],
       "schemaVersion": 1
     },
-    "phone|marca a modelo x1|accessory": {
-      "partKey": "phone|marca a modelo x1|accessory",
+    "phone|marca a modelo x1|pelicula de vidro": {
+      "partKey": "phone|marca a modelo x1|pelicula de vidro",
       "deviceCategory": "phone",
       "model": "Marca A Modelo X1",
       "partType": "accessory",

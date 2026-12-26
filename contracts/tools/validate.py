@@ -316,7 +316,7 @@ for part_id, part in repairs["parts"].items():
 
 
 def part_key(e: dict) -> str:
-    last = normalize_text(e["description"]) if e["partType"] == "other" else e["partType"]
+    last = normalize_text(e["description"]) if e["partType"] in ("other", "accessory") else e["partType"]
     return f"{normalize_text(e['deviceCategory'])}|{normalize_text(e['model'])}|{last}"
 
 
