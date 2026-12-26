@@ -3,7 +3,8 @@
 
 import { z } from "zod";
 import { cpLen } from "./_runtime.ts";
-import { CentsSchema, DeviceCategorySchema, InstantSchema, IsoDateSchema, PhoneE164Schema, ProvisionalWoNumberSchema } from "./common.ts";
+import { CentsSchema, DeviceCategorySchema, InstantSchema, IsoDateSchema, PhoneE164Schema, ProvisionalWoNumberSchema, SignedCentsSchema } from "./common.ts";
+import { TechComparisonStatusSchema, TechMarginSchema, TechPartTypeSchema, TechShopPriceSchema } from "./techPriceBook.ts";
 
 /** The first eight are the main states, in order. closed is "Concluída": finished without repair, always cancelled with a reason. inWarranty is reopened within the repair warranty (castros-tech docs/04-domain/wo-lifecycle.md). */
 export const TechWorkOrderStatusSchema = z.enum(["received", "diagnosing", "awaitingApproval", "awaitingParts", "awaitingRepair", "repairing", "ready", "delivered", "closed", "inWarranty"]);
@@ -82,6 +83,187 @@ export const TechPaymentStateSchema = z.strictObject({
 });
 export type TechPaymentState = z.infer<typeof TechPaymentStateSchema>;
 
+/** A part as the owner typed it. Internal. */
+export const TechQuoteLineInputSchema = z.strictObject({
+  /** Also the id of the part once approved. */
+  id: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters"),
+  partType: TechPartTypeSchema,
+  /** What the client reads. */
+  description: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 80, "Must have at most 80 characters"),
+  /** Model of the device, with its brand. */
+  model: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 120, "Must have at most 120 characters"),
+  /** Units. */
+  quantity: z.int().min(1).max(99),
+  /** Cost of one. 0 for a part the client brings. */
+  unitCostCents: CentsSchema,
+  margin: TechMarginSchema,
+  /** Oferta: 0 € for the client; its cost joins the host line. */
+  isGift: z.boolean(),
+  /** Line that carries the cost of the gift. Absent: the dearest one. */
+  giftHostId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
+  /** Already here: nothing to buy. */
+  isInHand: z.boolean(),
+  /** Counts in the comparison with the shops. */
+  comparable: z.boolean(),
+  /** Prices of the shops used in this quote, by shop id. */
+  competitors: z.record(z.string(), TechShopPriceSchema),
+});
+export type TechQuoteLineInput = z.infer<typeof TechQuoteLineInputSchema>;
+
+/** Everything the owner typed in the quote window. Internal. */
+export const TechQuoteInputSchema = z.strictObject({
+  /** Empty for labour only. */
+  lines: z.array(TechQuoteLineInputSchema).max(30),
+  /** Cost of the shipping. */
+  shippingCostCents: CentsSchema,
+  /** Labour to start with. Absent: the one of the settings. */
+  laborCents: CentsSchema.optional(),
+  /** Total typed by hand, a multiple of 5 €. Absent: calculated. */
+  totalCents: CentsSchema.optional(),
+});
+export type TechQuoteInput = z.infer<typeof TechQuoteInputSchema>;
+
+/** A part as the client sees it. */
+export const TechQuoteLineSchema = z.strictObject({
+  /** Line and, once approved, part. */
+  partId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters"),
+  /** Description. */
+  description: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 80, "Must have at most 80 characters"),
+  /** Units. */
+  quantity: z.int().min(1).max(99),
+  /** Price of one, in whole euros. 0 for a gift. */
+  clientUnitCents: CentsSchema,
+  /** Shown as "Oferta". */
+  isGift: z.boolean(),
+});
+export type TechQuoteLine = z.infer<typeof TechQuoteLineSchema>;
+
+/** How it reached the client. */
+export const TechQuoteChannelSchema = z.enum(["whatsapp", "call", "inPerson"]);
+export type TechQuoteChannel = z.infer<typeof TechQuoteChannelSchema>;
+
+/** Quote as sent (RF-TECH-12). Client prices only: never a cost, a margin or a shop. */
+export const TechQuoteSchema = z.strictObject({
+  /** Parts. */
+  lines: z.array(TechQuoteLineSchema).max(30),
+  /** Total − parts − shipping. Negative only with a total typed below the parts. */
+  laborCents: SignedCentsSchema,
+  /** Shipping charged, in whole euros. */
+  shippingCents: CentsSchema,
+  /** A multiple of 5 €. */
+  totalCents: CentsSchema,
+  /** Day it was sent. */
+  sentOn: IsoDateSchema,
+  /** Day the client accepted. Absent while waiting. */
+  approvedOn: IsoDateSchema.optional(),
+  /** How it reached the client. */
+  channel: TechQuoteChannelSchema,
+});
+export type TechQuote = z.infer<typeof TechQuoteSchema>;
+
+export const TechQuoteStepSchema = z.enum(["roundUpTo5", "plus5", "minus5", "keep", "stop"]);
+export type TechQuoteStep = z.infer<typeof TechQuoteStepSchema>;
+
+export const TechQuoteStepReasonSchema = z.enum(["belowTarget", "aboveTarget", "betweenTargetAndCeiling", "minProfitFloor", "plus5WouldExceedCeiling"]);
+export type TechQuoteStepReason = z.infer<typeof TechQuoteStepReasonSchema>;
+
+/** A step from the sum to the total. */
+export const TechQuoteAdjustmentSchema = z.strictObject({
+  step: TechQuoteStepSchema,
+  /** Total after it. */
+  totalCents: CentsSchema,
+  reason: TechQuoteStepReasonSchema.optional(),
+});
+export type TechQuoteAdjustment = z.infer<typeof TechQuoteAdjustmentSchema>;
+
+/** Against the cheapest shop with a price for every comparable part. Only the status when there is none. */
+export const TechQuoteComparisonSchema = z.strictObject({
+  status: TechComparisonStatusSchema,
+  /** Id of a reference shop, from the settings. */
+  cheapestShopId: z.string().regex(new RegExp("^[A-Za-z0-9_-]{2,32}$", "u")).optional(),
+  /** What that shop charges. */
+  competitorTotalCents: CentsSchema.optional(),
+  targetCents: CentsSchema.optional(),
+  ceilingCents: CentsSchema.optional(),
+  /** Total of the quote over the one of the shop, in basis points. */
+  ratioBp: z.int().min(0).optional(),
+});
+export type TechQuoteComparison = z.infer<typeof TechQuoteComparisonSchema>;
+
+/** manual: total typed by hand. */
+export const TechQuoteModeSchema = z.enum(["auto", "manual"]);
+export type TechQuoteMode = z.infer<typeof TechQuoteModeSchema>;
+
+export const TechQuoteWarningSchema = z.enum(["belowMinProfit", "negativeLabor", "aboveCompetitor", "referenceMissing"]);
+export type TechQuoteWarning = z.infer<typeof TechQuoteWarningSchema>;
+
+/** How the total was reached. Only for the owner. */
+export const TechQuoteInternalSchema = z.strictObject({
+  input: TechQuoteInputSchema,
+  /** manual: total typed by hand. */
+  mode: TechQuoteModeSchema,
+  /** Before the adjustment. Absent with manual. */
+  roundedTotalCents: CentsSchema.optional(),
+  /** In order. */
+  adjustments: z.array(TechQuoteAdjustmentSchema).max(400),
+  comparison: TechQuoteComparisonSchema.optional(),
+  /** Gifts included. */
+  partsCostCents: CentsSchema,
+  /** Total − parts − shipping, at cost. */
+  profitCents: SignedCentsSchema,
+  warnings: z.array(TechQuoteWarningSchema),
+});
+export type TechQuoteInternal = z.infer<typeof TechQuoteInternalSchema>;
+
+/** The approved quote while a new one waits for the client. Gone once the new one is approved or this one is put back. */
+export const TechPreviousQuoteSchema = z.strictObject({
+  quote: TechQuoteSchema,
+  internal: TechQuoteInternalSchema,
+  status: TechWorkOrderStatusSchema,
+});
+export type TechPreviousQuote = z.infer<typeof TechPreviousQuoteSchema>;
+
+export const TechPartSourceSchema = z.enum(["purchase", "stock"]);
+export type TechPartSource = z.infer<typeof TechPartSourceSchema>;
+
+/** planned: to buy. */
+export const TechPartStateSchema = z.enum(["planned", "received"]);
+export type TechPartState = z.infer<typeof TechPartStateSchema>;
+
+/** tech/main/workOrders/{woId}/parts/{partId}. Born from the approved quote. Order, supplier and warranty join with their slice. */
+export const TechPartSchema = z.strictObject({
+  source: TechPartSourceSchema,
+  /** planned: to buy. */
+  state: TechPartStateSchema,
+  /** Day it arrived, or of the approval when it was already here. */
+  receivedOn: IsoDateSchema.optional(),
+  /** Entry of the price book. */
+  priceBookId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 400, "Must have at most 400 characters"),
+  partType: TechPartTypeSchema,
+  /** Description. */
+  description: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 80, "Must have at most 80 characters"),
+  /** Model of the device, with its brand. */
+  model: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 120, "Must have at most 120 characters"),
+  /** Units. */
+  quantity: z.int().min(1).max(99),
+  /** Cost of one. */
+  unitCostCents: CentsSchema,
+  margin: TechMarginSchema,
+  /** Frozen at the approval. */
+  clientUnitCents: CentsSchema,
+  /** Oferta. */
+  isGift: z.boolean(),
+  /** Part that carries the cost of the gift. */
+  giftHostPartId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
+  /** It had arrived when a new quote left it out: still a cost, no longer charged. */
+  isDropped: z.boolean().optional(),
+  /** Left out of a new quote, or the approval was taken back. */
+  deletedAt: InstantSchema.optional(),
+  /** Document version, starts at 1. */
+  schemaVersion: z.int().min(1),
+});
+export type TechPart = z.infer<typeof TechPartSchema>;
+
 export const TechNumberStatusSchema = z.enum(["provisional", "final"]);
 export type TechNumberStatus = z.infer<typeof TechNumberStatusSchema>;
 
@@ -112,10 +294,16 @@ export const TechWorkOrderSchema = z.strictObject({
   diagnosis: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 2000, "Must have at most 2000 characters").optional(),
   /** What was done. Required from ready on. */
   resolution: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 2000, "Must have at most 2000 characters").optional(),
+  quote: TechQuoteSchema.optional(),
+  quoteInternal: TechQuoteInternalSchema.optional(),
+  quoteDraft: TechQuoteInputSchema.optional(),
+  previousQuote: TechPreviousQuoteSchema.optional(),
   /** Total for the client, a multiple of 5 €. Required from delivered on. */
   finalPriceCents: CentsSchema.optional(),
-  /** Final price − parts − shipping charged. Without parts, the whole price. */
-  laborCents: CentsSchema.optional(),
+  /** Final price − parts − shipping charged. Negative only with a price below the parts. */
+  laborCents: SignedCentsSchema.optional(),
+  /** Shipping charged, in whole euros. Absent: none. */
+  shippingClientCents: CentsSchema.optional(),
   /** First delivery: the profit date. A later one, after a return in warranty, never moves it. */
   deliveredOn: IsoDateSchema.optional(),
   /** Last delivery after a return in warranty. */
