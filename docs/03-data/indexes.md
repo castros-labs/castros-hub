@@ -21,7 +21,7 @@
 | 13 | `workOrders` | `status` ↑, `lastStatusChangeAt` ↑ | Kanban per status and stalled / ready alerts |
 | 14 | `workOrders` | `clientId` ↑, `receivedOn` ↓ | Client history |
 | 15 | `workOrders` | `deviceId` ↑, `receivedOn` ↓ | Device history |
-| 16 | `workOrders` | `payment.status` ↑, `deliveredOn` ↑ | "Valor por receber" and "Entregue mas não paga" alerts |
+| 16 | `workOrders` | `payment.status` ↑, `deliveredOn` ↑ | "Valor por receber" and "Entregue mas não paga" alerts. `payment` is a summary: the reader confirms it with `payments` |
 | 17 | `stockMovements` | `itemId` ↑, `movedOn` ↓ | Stock item ledger |
 | 18 | `diagnostics` | `phase` ↑, `importedAt` ↓ | Latest diagnostic per phase (versions) |
 | 19 | `events` | `status` ↑, `occurredOn` ↑ | Bridge inbox (pending) |

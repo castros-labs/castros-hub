@@ -44,7 +44,6 @@ export const COLLECTIONS = [
   'tech/main/devices',
   'tech/main/workOrders',
   'tech/main/workOrders/*/parts',
-  'tech/main/workOrders/*/payments',
   'tech/main/workOrders/*/photos',
   'tech/main/workOrders/*/diagnostics',
   'tech/main/workOrders/*/documents',

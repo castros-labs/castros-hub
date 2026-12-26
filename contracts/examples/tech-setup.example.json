@@ -1,6 +1,11 @@
 {
   "settings": {
     "security": { "biometricLock": false, "flagSecure": false },
+    "fundingSources": [
+      { "key": "cash", "label": "Numerário" },
+      { "key": "checking", "label": "Conta à ordem" }
+    ],
+    "paymentMethodFunding": { "cash": "cash", "mbway": "checking", "transfer": "checking" },
     "pricing": {
       "brackets": [
         {

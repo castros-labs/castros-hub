@@ -55,9 +55,19 @@
       },
       "warrantyReopenCount": 0,
       "payment": {
-        "status": "unpaid",
-        "paidCents": 0,
+        "status": "paid",
+        "paidCents": 2000,
         "depositCents": 0
+      },
+      "payments": {
+        "1795104131000417": {
+          "kind": "payment",
+          "amountCents": 2000,
+          "method": "mbway",
+          "receivedOn": "2026-11-20",
+          "fundingKey": "checking",
+          "eventId": "wo-woA-pay-1795104131000417"
+        }
       },
       "partsCostCents": 0,
       "partsClientCents": 0,
@@ -257,9 +267,19 @@
       },
       "warrantyReopenCount": 0,
       "payment": {
-        "status": "unpaid",
-        "paidCents": 0,
-        "depositCents": 0
+        "status": "partial",
+        "paidCents": 2000,
+        "depositCents": 2000
+      },
+      "payments": {
+        "1796986800000083": {
+          "kind": "deposit",
+          "amountCents": 2000,
+          "method": "cash",
+          "receivedOn": "2026-12-11",
+          "fundingKey": "cash",
+          "eventId": "wo-woC-pay-1796986800000083"
+        }
       },
       "partsCostCents": 4100,
       "partsClientCents": 4600,

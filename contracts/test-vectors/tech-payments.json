@@ -1,0 +1,479 @@
+{
+  "description": "Payments of a work order and their bridge events (RF-TECH-25…28, 31, 33; castros-tech docs/04-domain/pricing-payments-profit.md). totals: what counts; an annulled payment does not. dueCents is never negative. changes: allowed when what the client paid, after the change, is not below zero. events: what recording, correcting (after) or annulling (no after) a payment writes in bridge/main/events. eventStatus is the one of its current event. same = the current event with these values, new = the next event of the payment, reversal = {current event}-rev-1. An event is reversed at most once, because the payment then moves to a new event. profit: final price minus parts and shipping, internal. The states are in tech-pricing.json, paymentStatus.",
+  "totals": [
+    {
+      "note": "Sinal, pagamento e um anulado",
+      "finalPriceCents": 7000,
+      "payments": [
+        {
+          "kind": "deposit",
+          "amountCents": 2000
+        },
+        {
+          "kind": "payment",
+          "amountCents": 3000,
+          "annulled": true
+        },
+        {
+          "kind": "payment",
+          "amountCents": 4000
+        }
+      ],
+      "expected": {
+        "paidCents": 6000,
+        "dueCents": 1000,
+        "depositCents": 2000
+      }
+    },
+    {
+      "note": "Tudo anulado",
+      "finalPriceCents": 7000,
+      "payments": [
+        {
+          "kind": "payment",
+          "amountCents": 7000,
+          "annulled": true
+        }
+      ],
+      "expected": {
+        "paidCents": 0,
+        "dueCents": 7000,
+        "depositCents": 0
+      }
+    },
+    {
+      "note": "Pago a mais",
+      "finalPriceCents": 7000,
+      "payments": [
+        {
+          "kind": "payment",
+          "amountCents": 7500
+        }
+      ],
+      "expected": {
+        "paidCents": 7500,
+        "dueCents": 0,
+        "depositCents": 0
+      }
+    },
+    {
+      "note": "Sem valor final",
+      "finalPriceCents": null,
+      "payments": [
+        {
+          "kind": "deposit",
+          "amountCents": 2000
+        }
+      ],
+      "expected": {
+        "paidCents": 2000,
+        "dueCents": null,
+        "depositCents": 2000
+      }
+    },
+    {
+      "note": "Reparação sem custos para o cliente",
+      "finalPriceCents": 0,
+      "payments": [],
+      "expected": {
+        "paidCents": 0,
+        "dueCents": 0,
+        "depositCents": 0
+      }
+    }
+  ],
+  "changes": [
+    {
+      "note": "Reembolso de todo o sinal",
+      "paidCents": 2000,
+      "after": {
+        "kind": "refund",
+        "amountCents": 2000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": "allowed"
+    },
+    {
+      "note": "Reembolso maior do que o pago",
+      "paidCents": 2000,
+      "after": {
+        "kind": "refund",
+        "amountCents": 2001,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": "belowZero"
+    },
+    {
+      "note": "Reembolso sem nada pago",
+      "paidCents": 0,
+      "after": {
+        "kind": "refund",
+        "amountCents": 500,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": "belowZero"
+    },
+    {
+      "note": "Anular o sinal que já foi devolvido em parte",
+      "paidCents": 1500,
+      "before": {
+        "kind": "deposit",
+        "amountCents": 2000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": "belowZero"
+    },
+    {
+      "note": "Anular um reembolso",
+      "paidCents": 0,
+      "before": {
+        "kind": "refund",
+        "amountCents": 2000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": "allowed"
+    },
+    {
+      "note": "Corrigir para menos, mas não menos do que o devolvido",
+      "paidCents": 1500,
+      "before": {
+        "kind": "deposit",
+        "amountCents": 2000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "after": {
+        "kind": "deposit",
+        "amountCents": 500,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": "allowed"
+    }
+  ],
+  "events": [
+    {
+      "note": "Pagamento registado",
+      "after": {
+        "kind": "payment",
+        "amountCents": 7000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "new",
+          "direction": "in",
+          "amountCents": 7000,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Reembolso registado",
+      "after": {
+        "kind": "refund",
+        "amountCents": 2000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "cash"
+      },
+      "expected": [
+        {
+          "event": "new",
+          "direction": "out",
+          "amountCents": 2000,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "cash",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Corrigido antes de a Finance confirmar",
+      "before": {
+        "kind": "payment",
+        "amountCents": 7000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "pending",
+      "after": {
+        "kind": "payment",
+        "amountCents": 6500,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "same",
+          "direction": "in",
+          "amountCents": 6500,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Outra data e outro método antes de confirmar",
+      "before": {
+        "kind": "payment",
+        "amountCents": 7000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "pending",
+      "after": {
+        "kind": "payment",
+        "amountCents": 7000,
+        "receivedOn": "2026-11-21",
+        "fundingKey": "cash"
+      },
+      "expected": [
+        {
+          "event": "same",
+          "direction": "in",
+          "amountCents": 7000,
+          "occurredOn": "2026-11-21",
+          "fundingKey": "cash",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Era um reembolso, antes de confirmar",
+      "before": {
+        "kind": "payment",
+        "amountCents": 2000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "pending",
+      "after": {
+        "kind": "refund",
+        "amountCents": 2000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "same",
+          "direction": "out",
+          "amountCents": 2000,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Anulado antes de confirmar",
+      "before": {
+        "kind": "payment",
+        "amountCents": 7000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "pending",
+      "expected": [
+        {
+          "event": "same",
+          "direction": "in",
+          "amountCents": 7000,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "dismissed"
+        }
+      ]
+    },
+    {
+      "note": "Corrigido depois de confirmado",
+      "before": {
+        "kind": "payment",
+        "amountCents": 7000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "confirmed",
+      "after": {
+        "kind": "payment",
+        "amountCents": 6500,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "reversal",
+          "direction": "out",
+          "amountCents": 7000,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        },
+        {
+          "event": "new",
+          "direction": "in",
+          "amountCents": 6500,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Outra origem depois de confirmado",
+      "before": {
+        "kind": "payment",
+        "amountCents": 7000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "confirmed",
+      "after": {
+        "kind": "payment",
+        "amountCents": 7000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "cash"
+      },
+      "expected": [
+        {
+          "event": "reversal",
+          "direction": "out",
+          "amountCents": 7000,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        },
+        {
+          "event": "new",
+          "direction": "in",
+          "amountCents": 7000,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "cash",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Anulado depois de confirmado",
+      "before": {
+        "kind": "payment",
+        "amountCents": 7000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "confirmed",
+      "expected": [
+        {
+          "event": "reversal",
+          "direction": "out",
+          "amountCents": 7000,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Reembolso anulado depois de confirmado",
+      "before": {
+        "kind": "refund",
+        "amountCents": 2000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "confirmed",
+      "expected": [
+        {
+          "event": "reversal",
+          "direction": "in",
+          "amountCents": 2000,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Corrigido depois de ignorado na Finance",
+      "before": {
+        "kind": "payment",
+        "amountCents": 7000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "dismissed",
+      "after": {
+        "kind": "payment",
+        "amountCents": 6500,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "reversal",
+          "direction": "out",
+          "amountCents": 7000,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        },
+        {
+          "event": "new",
+          "direction": "in",
+          "amountCents": 6500,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Sinal que afinal era pagamento: o dinheiro é o mesmo",
+      "before": {
+        "kind": "deposit",
+        "amountCents": 2000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "confirmed",
+      "after": {
+        "kind": "payment",
+        "amountCents": 2000,
+        "receivedOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": []
+    }
+  ],
+  "profit": [
+    {
+      "note": "Ecrã e película oferecida",
+      "finalPriceCents": 7000,
+      "partsCostCents": 4100,
+      "shippingCostCents": 0,
+      "expectedCents": 2900
+    },
+    {
+      "note": "Com portes",
+      "finalPriceCents": 14500,
+      "partsCostCents": 6216,
+      "shippingCostCents": 617,
+      "expectedCents": 7667
+    },
+    {
+      "note": "Sem valor a cobrar, com peça",
+      "finalPriceCents": 0,
+      "partsCostCents": 1200,
+      "shippingCostCents": 0,
+      "expectedCents": -1200
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 import { cpLen } from "./_runtime.ts";
-import { CentsSchema, DeviceCategorySchema, InstantSchema, IsoDateSchema, PhoneE164Schema, ProvisionalWoNumberSchema, SignedCentsSchema } from "./common.ts";
+import { CentsSchema, DeviceCategorySchema, FundingKeySchema, InstantSchema, IsoDateSchema, PhoneE164Schema, PositiveCentsSchema, ProvisionalWoNumberSchema, SignedCentsSchema } from "./common.ts";
 import { TechComparisonStatusSchema, TechMarginSchema, TechPartTypeSchema, TechShopPriceSchema } from "./techPriceBook.ts";
 
 /** The first eight are the main states, in order. closed is "Concluída": finished without repair, always cancelled with a reason. inWarranty is reopened within the repair warranty (castros-tech docs/04-domain/wo-lifecycle.md). */
@@ -73,7 +73,7 @@ export type TechClosure = z.infer<typeof TechClosureSchema>;
 export const TechPaymentStatusSchema = z.enum(["unpaid", "partial", "paid", "settled", "depositToRefund"]);
 export type TechPaymentStatus = z.infer<typeof TechPaymentStatusSchema>;
 
-/** Summary of the payments (RF-TECH-26). */
+/** Summary of payments when the work order was last written (RF-TECH-26). Two devices without a connection can leave it behind: readers calculate it from payments. */
 export const TechPaymentStateSchema = z.strictObject({
   status: TechPaymentStatusSchema,
   /** Received minus refunded. */
@@ -82,6 +82,30 @@ export const TechPaymentStateSchema = z.strictObject({
   depositCents: CentsSchema,
 });
 export type TechPaymentState = z.infer<typeof TechPaymentStateSchema>;
+
+/** deposit (Sinal) and payment are received from the client, refund is given back. */
+export const TechPaymentKindSchema = z.enum(["deposit", "payment", "refund"]);
+export type TechPaymentKind = z.infer<typeof TechPaymentKindSchema>;
+
+/** Numerário, MB Way, Transferência. */
+export const TechPaymentMethodSchema = z.enum(["cash", "mbway", "transfer"]);
+export type TechPaymentMethod = z.infer<typeof TechPaymentMethodSchema>;
+
+/** Money received from the client or given back (RF-TECH-25). Never deleted: annulled. */
+export const TechPaymentSchema = z.strictObject({
+  kind: TechPaymentKindSchema,
+  amountCents: PositiveCentsSchema,
+  method: TechPaymentMethodSchema,
+  /** Day it was received, or given back. */
+  receivedOn: IsoDateSchema,
+  /** Where the money went to or came from, given by the method in the settings of that day. */
+  fundingKey: FundingKeySchema,
+  /** Its bridge event, wo-{woId}-pay-{n}. A correction after Finance confirmed it moves to a new event (rules in test-vectors/tech-payments.json). */
+  eventId: z.string().regex(new RegExp("^wo-[A-Za-z0-9]+-pay-[0-9]+$", "u")),
+  /** Since then it does not count. */
+  annulledAt: InstantSchema.optional(),
+});
+export type TechPayment = z.infer<typeof TechPaymentSchema>;
 
 /** A part as the owner typed it. Internal. */
 export const TechQuoteLineInputSchema = z.strictObject({
@@ -319,6 +343,8 @@ export const TechWorkOrderSchema = z.strictObject({
   /** Cost of the shipping. Kept by the parts. */
   shippingCostCents: CentsSchema,
   payment: TechPaymentStateSchema,
+  /** Id → payment. The id is the number of its first event: milliseconds and three random digits, so it is never repeated and sorts by creation. Written one by one, so that two devices never erase each other's. */
+  payments: z.record(z.string(), TechPaymentSchema).optional(),
   /** At most 20 photos. */
   photoCount: z.int().min(0).max(20),
   /** Document version, starts at 1. */

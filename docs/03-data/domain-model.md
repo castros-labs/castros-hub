@@ -404,7 +404,8 @@ classDiagram
     +PayMethod method
     +Date receivedOn
     +String fundingKey
-    +String bridgeEventId
+    +String eventId
+    +Timestamp annulledAt
   }
   class WoPhoto {
     +String id
@@ -611,5 +612,6 @@ classDiagram
 **Key invariants**
 
 - A `CatalogVersion` is **immutable**. `tests[i].index == i` forever; QR results refer to these indexes.
+- `WoPayment` lives in the map `payments` of its work order, and what was paid is always added up from it.
 - `BridgeEvent.id` is deterministic (`wo-{woId}-pay-{n}`, `wo-{woId}-ret-{n}`, `wo-{woId}-rfd-{n}`, `part-{partId}`, `ovh-{expenseId}`, `stk-{movementId}`, `{id}-rev-{k}`). Events are never deleted.
 - `ScheduleItem` and `AuditEntry` hold **no amounts, names or free text about people** (they are readable by the bot, or long-lived).
