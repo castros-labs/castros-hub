@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 import { cpLen } from "./_runtime.ts";
-import { CentsSchema, DeviceCategorySchema, EmailSchema, InstantSchema, IsoDateSchema, PhoneE164Schema, PositiveCentsSchema } from "./common.ts";
+import { CentsSchema, DeviceCategorySchema, EmailSchema, FundingKeySchema, InstantSchema, IsoDateSchema, PhoneE164Schema, PositiveCentsSchema } from "./common.ts";
 
 /** Optional protection of the app (RF-TECH-59, 60). Both are off by default. */
 export const TechSecuritySchema = z.strictObject({
@@ -82,10 +82,29 @@ export const TechPricingSchema = z.strictObject({
 });
 export type TechPricing = z.infer<typeof TechPricingSchema>;
 
+/** Where money goes to or comes from (RF-TECH-32). The key travels in bridge events and never changes; castros-finance maps it to an account. */
+export const TechFundingSourceSchema = z.strictObject({
+  key: FundingKeySchema,
+  label: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 40, "Must have at most 40 characters"),
+});
+export type TechFundingSource = z.infer<typeof TechFundingSourceSchema>;
+
+/** Payment method → key of a funding source. */
+export const TechMethodFundingSchema = z.strictObject({
+  cash: FundingKeySchema,
+  mbway: FundingKeySchema,
+  transfer: FundingKeySchema,
+});
+export type TechMethodFunding = z.infer<typeof TechMethodFundingSchema>;
+
 /** tech/main */
 export const TechSettingsSchema = z.strictObject({
   security: TechSecuritySchema.optional(),
   pricing: TechPricingSchema.optional(),
+  /** Absent means the default: cash and checking. */
+  fundingSources: z.array(TechFundingSourceSchema).min(1).max(20).optional(),
+  /** Absent means the default: cash → cash, mbway and transfer → checking. */
+  paymentMethodFunding: TechMethodFundingSchema.optional(),
   /** Server time of the last physical delete in a collection that clients keep in sync by updatedAt. A new value makes them read those collections again. */
   lastDeletionAt: InstantSchema.optional(),
   /** Document version, starts at 1. */

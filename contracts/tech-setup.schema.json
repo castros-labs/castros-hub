@@ -222,6 +222,48 @@
         }
       }
     },
+    "techFundingSource": {
+      "x-type-name": "TechFundingSource",
+      "description": "Where money goes to or comes from (RF-TECH-32). The key travels in bridge events and never changes; castros-finance maps it to an account.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "label"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "common.schema.json#/$defs/fundingKey"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      }
+    },
+    "techMethodFunding": {
+      "x-type-name": "TechMethodFunding",
+      "description": "Payment method → key of a funding source.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cash",
+        "mbway",
+        "transfer"
+      ],
+      "properties": {
+        "cash": {
+          "$ref": "common.schema.json#/$defs/fundingKey"
+        },
+        "mbway": {
+          "$ref": "common.schema.json#/$defs/fundingKey"
+        },
+        "transfer": {
+          "$ref": "common.schema.json#/$defs/fundingKey"
+        }
+      }
+    },
     "techSettings": {
       "x-type-name": "TechSettings",
       "description": "tech/main",
@@ -236,6 +278,19 @@
         },
         "pricing": {
           "$ref": "#/$defs/techPricing"
+        },
+        "fundingSources": {
+          "description": "Absent means the default: cash and checking.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/techFundingSource"
+          }
+        },
+        "paymentMethodFunding": {
+          "description": "Absent means the default: cash → cash, mbway and transfer → checking.",
+          "$ref": "#/$defs/techMethodFunding"
         },
         "lastDeletionAt": {
           "description": "Server time of the last physical delete in a collection that clients keep in sync by updatedAt. A new value makes them read those collections again.",

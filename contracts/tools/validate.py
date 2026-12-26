@@ -280,6 +280,52 @@ for c in rules["warranty"]:
     if warranty_until(c) != c["expectedUntil"]:
         errors.append(f"work order warranty: {c['note']}")
 
+
+
+def signed(p: dict) -> int:
+    return -p["amountCents"] if p["kind"] == "refund" else p["amountCents"]
+
+
+def payment_totals(payments: list[dict], final: int | None) -> dict:
+    counted = [p for p in payments if not p.get("annulled") and "annulledAt" not in p]
+    paid = sum(map(signed, counted))
+    return {
+        "paidCents": paid,
+        "dueCents": None if final is None else max(final - paid, 0),
+        "depositCents": sum(p["amountCents"] for p in counted if p["kind"] == "deposit"),
+    }
+
+
+def payment_events(before: dict | None, status: str | None, after: dict | None) -> list[dict]:
+    def event(name: str, p: dict, status: str = "pending", turned: bool = False) -> dict:
+        money_out = (p["kind"] == "refund") != turned
+        return {"event": name, "direction": "out" if money_out else "in", "amountCents": p["amountCents"],
+                "occurredOn": p["receivedOn"], "fundingKey": p["fundingKey"], "status": status}
+
+    if before is None:
+        return [event("new", after)]
+    if after is not None and event("", before) == event("", after):
+        return []
+    if status == "pending":
+        return [event("same", before, "dismissed") if after is None else event("same", after)]
+    return [event("reversal", before, turned=True)] + ([] if after is None else [event("new", after)])
+
+
+payments = load("test-vectors/tech-payments.json")
+for c in payments["totals"]:
+    if payment_totals(c["payments"], c["finalPriceCents"]) != c["expected"]:
+        errors.append(f"payment totals: {c['note']}")
+for c in payments["changes"]:
+    paid = c["paidCents"] - (signed(c["before"]) if "before" in c else 0) + (signed(c["after"]) if "after" in c else 0)
+    if ("allowed" if paid >= 0 else "belowZero") != c["expected"]:
+        errors.append(f"payment change: {c['note']}")
+for c in payments["events"]:
+    if payment_events(c.get("before"), c.get("eventStatus"), c.get("after")) != c["expected"]:
+        errors.append(f"payment events: {c['note']}")
+for c in payments["profit"]:
+    if c["finalPriceCents"] - c["partsCostCents"] - c["shippingCostCents"] != c["expectedCents"]:
+        errors.append(f"payment profit: {c['note']}")
+
 repairs = load("examples/tech-work-order.example.json")
 check_def("tech-work-order.schema.json#/$defs/techCounter", repairs["counter"], "tech counter")
 for wo_id, w in repairs["workOrders"].items():
@@ -296,6 +342,14 @@ for wo_id, w in repairs["workOrders"].items():
     if "deliveredOn" in w and w["repairWarranty"].get("until") != warranty_until({**w["repairWarranty"], "deliveredOn": w["deliveredOn"]}):
         errors.append(f"tech work order {wo_id}: warranty")
 
+    totals = payment_totals(list(w.get("payments", {}).values()), w.get("finalPriceCents"))
+    if (w["payment"]["paidCents"], w["payment"]["depositCents"]) != (totals["paidCents"], totals["depositCents"]):
+        errors.append(f"tech work order {wo_id}: payment summary")
+    for payment_id, p in w.get("payments", {}).items():
+        if p["eventId"] != f"wo-{wo_id}-pay-{payment_id}":
+            errors.append(f"tech work order {wo_id}: event of the payment")
+        if p["fundingKey"] != workshop["settings"]["paymentMethodFunding"][p["method"]]:
+            errors.append(f"tech work order {wo_id}: funding key of the payment")
 
     # The final price may still change at the delivery; what was sent always adds up.
     if "quote" in w:

@@ -440,20 +440,119 @@ final class TechPricing {
   };
 }
 
+/// Where money goes to or comes from (RF-TECH-32). The key travels in bridge events and never changes; castros-finance maps it to an account.
+final class TechFundingSource {
+  const TechFundingSource({required this.key, required this.label});
+
+  factory TechFundingSource.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(json, path, allowed: const {'key', 'label'}, required: const ['key', 'label']);
+    return TechFundingSource(
+      key: Defs.fundingKey(m['key'], '$path/key'),
+      label: J.string(m['label'], '$path/label', minLength: 1, maxLength: 40),
+    );
+  }
+
+  final String key;
+
+  final String label;
+
+  TechFundingSource copyWith({String? key, String? label}) =>
+      TechFundingSource(key: key ?? this.key, label: label ?? this.label);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is TechFundingSource && key == other.key && label == other.label;
+
+  @override
+  int get hashCode => Object.hashAll([key, label]);
+
+  @override
+  String toString() => 'TechFundingSource(key: $key, label: $label)';
+
+  Map<String, Object?> toJson() => {'key': key, 'label': label};
+}
+
+/// Payment method → key of a funding source.
+final class TechMethodFunding {
+  const TechMethodFunding({required this.cash, required this.mbway, required this.transfer});
+
+  factory TechMethodFunding.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {'cash', 'mbway', 'transfer'},
+      required: const ['cash', 'mbway', 'transfer'],
+    );
+    return TechMethodFunding(
+      cash: Defs.fundingKey(m['cash'], '$path/cash'),
+      mbway: Defs.fundingKey(m['mbway'], '$path/mbway'),
+      transfer: Defs.fundingKey(m['transfer'], '$path/transfer'),
+    );
+  }
+
+  final String cash;
+
+  final String mbway;
+
+  final String transfer;
+
+  TechMethodFunding copyWith({String? cash, String? mbway, String? transfer}) =>
+      TechMethodFunding(cash: cash ?? this.cash, mbway: mbway ?? this.mbway, transfer: transfer ?? this.transfer);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TechMethodFunding && cash == other.cash && mbway == other.mbway && transfer == other.transfer;
+
+  @override
+  int get hashCode => Object.hashAll([cash, mbway, transfer]);
+
+  @override
+  String toString() => 'TechMethodFunding(cash: $cash, mbway: $mbway, transfer: $transfer)';
+
+  Map<String, Object?> toJson() => {'cash': cash, 'mbway': mbway, 'transfer': transfer};
+}
+
 /// tech/main
 final class TechSettings {
-  const TechSettings({this.security, this.pricing, this.lastDeletionAt, required this.schemaVersion});
+  const TechSettings({
+    this.security,
+    this.pricing,
+    this.fundingSources,
+    this.paymentMethodFunding,
+    this.lastDeletionAt,
+    required this.schemaVersion,
+  });
 
   factory TechSettings.fromJson(Object? json, [String path = r'$']) {
     final m = J.object(
       json,
       path,
-      allowed: const {'security', 'pricing', 'lastDeletionAt', 'schemaVersion'},
+      allowed: const {
+        'security',
+        'pricing',
+        'fundingSources',
+        'paymentMethodFunding',
+        'lastDeletionAt',
+        'schemaVersion',
+      },
       required: const ['schemaVersion'],
     );
     return TechSettings(
       security: m.containsKey('security') ? TechSecurity.fromJson(m['security'], '$path/security') : null,
       pricing: m.containsKey('pricing') ? TechPricing.fromJson(m['pricing'], '$path/pricing') : null,
+      fundingSources: m.containsKey('fundingSources')
+          ? J.list(
+              m['fundingSources'],
+              '$path/fundingSources',
+              (e1, p1) => TechFundingSource.fromJson(e1, p1),
+              minItems: 1,
+              maxItems: 20,
+            )
+          : null,
+      paymentMethodFunding: m.containsKey('paymentMethodFunding')
+          ? TechMethodFunding.fromJson(m['paymentMethodFunding'], '$path/paymentMethodFunding')
+          : null,
       lastDeletionAt: m.containsKey('lastDeletionAt')
           ? Defs.instant(m['lastDeletionAt'], '$path/lastDeletionAt')
           : null,
@@ -465,6 +564,12 @@ final class TechSettings {
 
   final TechPricing? pricing;
 
+  /// Absent means the default: cash and checking.
+  final List<TechFundingSource>? fundingSources;
+
+  /// Absent means the default: cash → cash, mbway and transfer → checking.
+  final TechMethodFunding? paymentMethodFunding;
+
   /// Server time of the last physical delete in a collection that clients keep in sync by updatedAt. A new value makes them read those collections again.
   final DateTime? lastDeletionAt;
 
@@ -474,11 +579,19 @@ final class TechSettings {
   TechSettings copyWith({
     Object? security = J.unset,
     Object? pricing = J.unset,
+    Object? fundingSources = J.unset,
+    Object? paymentMethodFunding = J.unset,
     Object? lastDeletionAt = J.unset,
     int? schemaVersion,
   }) => TechSettings(
     security: identical(security, J.unset) ? this.security : security as TechSecurity?,
     pricing: identical(pricing, J.unset) ? this.pricing : pricing as TechPricing?,
+    fundingSources: identical(fundingSources, J.unset)
+        ? this.fundingSources
+        : fundingSources as List<TechFundingSource>?,
+    paymentMethodFunding: identical(paymentMethodFunding, J.unset)
+        ? this.paymentMethodFunding
+        : paymentMethodFunding as TechMethodFunding?,
     lastDeletionAt: identical(lastDeletionAt, J.unset) ? this.lastDeletionAt : lastDeletionAt as DateTime?,
     schemaVersion: schemaVersion ?? this.schemaVersion,
   );
@@ -489,19 +602,24 @@ final class TechSettings {
       other is TechSettings &&
           security == other.security &&
           pricing == other.pricing &&
+          J.eq(fundingSources, other.fundingSources) &&
+          paymentMethodFunding == other.paymentMethodFunding &&
           lastDeletionAt == other.lastDeletionAt &&
           schemaVersion == other.schemaVersion;
 
   @override
-  int get hashCode => Object.hashAll([security, pricing, lastDeletionAt, schemaVersion]);
+  int get hashCode =>
+      Object.hashAll([security, pricing, J.hash(fundingSources), paymentMethodFunding, lastDeletionAt, schemaVersion]);
 
   @override
   String toString() =>
-      'TechSettings(security: $security, pricing: $pricing, lastDeletionAt: $lastDeletionAt, schemaVersion: $schemaVersion)';
+      'TechSettings(security: $security, pricing: $pricing, fundingSources: $fundingSources, paymentMethodFunding: $paymentMethodFunding, lastDeletionAt: $lastDeletionAt, schemaVersion: $schemaVersion)';
 
   Map<String, Object?> toJson() => {
     if (security case final x0?) 'security': x0.toJson(),
     if (pricing case final x0?) 'pricing': x0.toJson(),
+    if (fundingSources case final x0?) 'fundingSources': [for (final x1 in x0) x1.toJson()],
+    if (paymentMethodFunding case final x0?) 'paymentMethodFunding': x0.toJson(),
     if (lastDeletionAt case final x0?) 'lastDeletionAt': J.instantToJson(x0),
     'schemaVersion': schemaVersion,
   };

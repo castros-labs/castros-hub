@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.0
+
+- Payments of castro's tech: `TechPayment` and `TechWorkOrder.payments`. Clients before this version cannot read a work order that has one.
+- `TechSettings.fundingSources` and `paymentMethodFunding`.
+
 ## 0.16.0
 
 - Quotes of castro's tech: `TechQuote` (what the client sees), `TechQuoteInternal`, `TechQuoteInput` (also the draft), `TechPreviousQuote` and `TechPart`. Clients before this version cannot read a work order that has a quote.

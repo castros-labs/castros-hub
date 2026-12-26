@@ -8,8 +8,9 @@ import 'common.g.dart';
 import 'defs.g.dart';
 import 'tech_price_book.g.dart';
 
-final _re0 = RegExp(r'^[A-Za-z0-9_-]{2,32}$', unicode: true);
-final _re1 = RegExp(r'^WO-[0-9]{4,}$', unicode: true);
+final _re0 = RegExp(r'^wo-[A-Za-z0-9]+-pay-[0-9]+$', unicode: true);
+final _re1 = RegExp(r'^[A-Za-z0-9_-]{2,32}$', unicode: true);
+final _re2 = RegExp(r'^WO-[0-9]{4,}$', unicode: true);
 
 /// The first eight are the main states, in order. closed is "Concluída": finished without repair, always cancelled with a reason. inWarranty is reopened within the repair warranty (castros-tech docs/04-domain/wo-lifecycle.md).
 enum TechWorkOrderStatus {
@@ -348,7 +349,7 @@ enum TechPaymentStatus {
   }
 }
 
-/// Summary of the payments (RF-TECH-26).
+/// Summary of payments when the work order was last written (RF-TECH-26). Two devices without a connection can leave it behind: readers calculate it from payments.
 final class TechPaymentState {
   const TechPaymentState({required this.status, required this.paidCents, required this.depositCents});
 
@@ -398,6 +399,140 @@ final class TechPaymentState {
     'status': status.wire,
     'paidCents': paidCents.cents,
     'depositCents': depositCents.cents,
+  };
+}
+
+/// deposit (Sinal) and payment are received from the client, refund is given back.
+enum TechPaymentKind {
+  deposit('deposit'),
+  payment('payment'),
+  refund('refund');
+
+  const TechPaymentKind(this.wire);
+
+  /// Value in JSON.
+  final String wire;
+
+  static TechPaymentKind fromJson(Object? json, [String path = r'$']) {
+    for (final v in values) {
+      if (v.wire == json) return v;
+    }
+    J.fail(path, 'must be one of "deposit", "payment", "refund"');
+  }
+}
+
+/// Numerário, MB Way, Transferência.
+enum TechPaymentMethod {
+  cash('cash'),
+  mbway('mbway'),
+  transfer('transfer');
+
+  const TechPaymentMethod(this.wire);
+
+  /// Value in JSON.
+  final String wire;
+
+  static TechPaymentMethod fromJson(Object? json, [String path = r'$']) {
+    for (final v in values) {
+      if (v.wire == json) return v;
+    }
+    J.fail(path, 'must be one of "cash", "mbway", "transfer"');
+  }
+}
+
+/// Money received from the client or given back (RF-TECH-25). Never deleted: annulled.
+final class TechPayment {
+  const TechPayment({
+    required this.kind,
+    required this.amountCents,
+    required this.method,
+    required this.receivedOn,
+    required this.fundingKey,
+    required this.eventId,
+    this.annulledAt,
+  });
+
+  factory TechPayment.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {'kind', 'amountCents', 'method', 'receivedOn', 'fundingKey', 'eventId', 'annulledAt'},
+      required: const ['kind', 'amountCents', 'method', 'receivedOn', 'fundingKey', 'eventId'],
+    );
+    return TechPayment(
+      kind: TechPaymentKind.fromJson(m['kind'], '$path/kind'),
+      amountCents: Defs.positiveCents(m['amountCents'], '$path/amountCents'),
+      method: TechPaymentMethod.fromJson(m['method'], '$path/method'),
+      receivedOn: Defs.isoDate(m['receivedOn'], '$path/receivedOn'),
+      fundingKey: Defs.fundingKey(m['fundingKey'], '$path/fundingKey'),
+      eventId: J.string(m['eventId'], '$path/eventId', pattern: _re0),
+      annulledAt: m.containsKey('annulledAt') ? Defs.instant(m['annulledAt'], '$path/annulledAt') : null,
+    );
+  }
+
+  final TechPaymentKind kind;
+
+  final Money amountCents;
+
+  final TechPaymentMethod method;
+
+  /// Day it was received, or given back.
+  final LisbonDate receivedOn;
+
+  /// Where the money went to or came from, given by the method in the settings of that day.
+  final String fundingKey;
+
+  /// Its bridge event, wo-{woId}-pay-{n}. A correction after Finance confirmed it moves to a new event (rules in test-vectors/tech-payments.json).
+  final String eventId;
+
+  /// Since then it does not count.
+  final DateTime? annulledAt;
+
+  TechPayment copyWith({
+    TechPaymentKind? kind,
+    Money? amountCents,
+    TechPaymentMethod? method,
+    LisbonDate? receivedOn,
+    String? fundingKey,
+    String? eventId,
+    Object? annulledAt = J.unset,
+  }) => TechPayment(
+    kind: kind ?? this.kind,
+    amountCents: amountCents ?? this.amountCents,
+    method: method ?? this.method,
+    receivedOn: receivedOn ?? this.receivedOn,
+    fundingKey: fundingKey ?? this.fundingKey,
+    eventId: eventId ?? this.eventId,
+    annulledAt: identical(annulledAt, J.unset) ? this.annulledAt : annulledAt as DateTime?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TechPayment &&
+          kind == other.kind &&
+          amountCents == other.amountCents &&
+          method == other.method &&
+          receivedOn == other.receivedOn &&
+          fundingKey == other.fundingKey &&
+          eventId == other.eventId &&
+          annulledAt == other.annulledAt;
+
+  @override
+  int get hashCode => Object.hashAll([kind, amountCents, method, receivedOn, fundingKey, eventId, annulledAt]);
+
+  @override
+  String toString() =>
+      'TechPayment(kind: $kind, amountCents: $amountCents, method: $method, receivedOn: $receivedOn, fundingKey: $fundingKey, eventId: $eventId, annulledAt: $annulledAt)';
+
+  Map<String, Object?> toJson() => {
+    'kind': kind.wire,
+    'amountCents': amountCents.cents,
+    'method': method.wire,
+    'receivedOn': receivedOn.toJson(),
+    'fundingKey': fundingKey,
+    'eventId': eventId,
+    if (annulledAt case final x0?) 'annulledAt': J.instantToJson(x0),
   };
 }
 
@@ -959,7 +1094,7 @@ final class TechQuoteComparison {
     return TechQuoteComparison(
       status: TechComparisonStatus.fromJson(m['status'], '$path/status'),
       cheapestShopId: m.containsKey('cheapestShopId')
-          ? J.string(m['cheapestShopId'], '$path/cheapestShopId', pattern: _re0)
+          ? J.string(m['cheapestShopId'], '$path/cheapestShopId', pattern: _re1)
           : null,
       competitorTotalCents: m.containsKey('competitorTotalCents')
           ? Defs.cents(m['competitorTotalCents'], '$path/competitorTotalCents')
@@ -1554,6 +1689,7 @@ final class TechWorkOrder {
     required this.partsClientCents,
     required this.shippingCostCents,
     required this.payment,
+    this.payments,
     required this.photoCount,
     required this.schemaVersion,
   });
@@ -1594,6 +1730,7 @@ final class TechWorkOrder {
         'partsClientCents',
         'shippingCostCents',
         'payment',
+        'payments',
         'photoCount',
         'schemaVersion',
       },
@@ -1621,7 +1758,7 @@ final class TechWorkOrder {
       ],
     );
     return TechWorkOrder(
-      woNumber: J.nullable(m['woNumber'], '$path/woNumber', (e1, p1) => J.string(e1, p1, pattern: _re1)),
+      woNumber: J.nullable(m['woNumber'], '$path/woNumber', (e1, p1) => J.string(e1, p1, pattern: _re2)),
       provisionalNumber: Defs.provisionalWoNumber(m['provisionalNumber'], '$path/provisionalNumber'),
       numberStatus: TechNumberStatus.fromJson(m['numberStatus'], '$path/numberStatus'),
       clientId: J.string(m['clientId'], '$path/clientId', minLength: 1, maxLength: 128),
@@ -1672,6 +1809,9 @@ final class TechWorkOrder {
       partsClientCents: Defs.cents(m['partsClientCents'], '$path/partsClientCents'),
       shippingCostCents: Defs.cents(m['shippingCostCents'], '$path/shippingCostCents'),
       payment: TechPaymentState.fromJson(m['payment'], '$path/payment'),
+      payments: m.containsKey('payments')
+          ? J.map(m['payments'], '$path/payments', (e1, p1) => TechPayment.fromJson(e1, p1))
+          : null,
       photoCount: J.integer(m['photoCount'], '$path/photoCount', minimum: 0, maximum: 20),
       schemaVersion: J.integer(m['schemaVersion'], '$path/schemaVersion', minimum: 1),
     );
@@ -1758,6 +1898,9 @@ final class TechWorkOrder {
 
   final TechPaymentState payment;
 
+  /// Id → payment. The id is the number of its first event: milliseconds and three random digits, so it is never repeated and sorts by creation. Written one by one, so that two devices never erase each other's.
+  final Map<String, TechPayment>? payments;
+
   /// At most 20 photos.
   final int photoCount;
 
@@ -1796,6 +1939,7 @@ final class TechWorkOrder {
     Money? partsClientCents,
     Money? shippingCostCents,
     TechPaymentState? payment,
+    Object? payments = J.unset,
     int? photoCount,
     int? schemaVersion,
   }) => TechWorkOrder(
@@ -1832,6 +1976,7 @@ final class TechWorkOrder {
     partsClientCents: partsClientCents ?? this.partsClientCents,
     shippingCostCents: shippingCostCents ?? this.shippingCostCents,
     payment: payment ?? this.payment,
+    payments: identical(payments, J.unset) ? this.payments : payments as Map<String, TechPayment>?,
     photoCount: photoCount ?? this.photoCount,
     schemaVersion: schemaVersion ?? this.schemaVersion,
   );
@@ -1871,6 +2016,7 @@ final class TechWorkOrder {
           partsClientCents == other.partsClientCents &&
           shippingCostCents == other.shippingCostCents &&
           payment == other.payment &&
+          J.eq(payments, other.payments) &&
           photoCount == other.photoCount &&
           schemaVersion == other.schemaVersion;
 
@@ -1907,13 +2053,14 @@ final class TechWorkOrder {
     partsClientCents,
     shippingCostCents,
     payment,
+    J.hash(payments),
     photoCount,
     schemaVersion,
   ]);
 
   @override
   String toString() =>
-      'TechWorkOrder(woNumber: $woNumber, provisionalNumber: $provisionalNumber, numberStatus: $numberStatus, clientId: $clientId, deviceId: $deviceId, clientSnapshot: $clientSnapshot, deviceSnapshot: $deviceSnapshot, status: $status, statusHistory: $statusHistory, lastStatusChangeAt: $lastStatusChangeAt, receivedOn: $receivedOn, reportedProblem: $reportedProblem, visibleDamage: $visibleDamage, diagnosis: $diagnosis, resolution: $resolution, quote: $quote, quoteInternal: $quoteInternal, quoteDraft: $quoteDraft, previousQuote: $previousQuote, finalPriceCents: $finalPriceCents, laborCents: $laborCents, shippingClientCents: $shippingClientCents, deliveredOn: $deliveredOn, redeliveredOn: $redeliveredOn, repairWarranty: $repairWarranty, warrantyReopenCount: $warrantyReopenCount, closure: $closure, partsCostCents: $partsCostCents, partsClientCents: $partsClientCents, shippingCostCents: $shippingCostCents, payment: $payment, photoCount: $photoCount, schemaVersion: $schemaVersion)';
+      'TechWorkOrder(woNumber: $woNumber, provisionalNumber: $provisionalNumber, numberStatus: $numberStatus, clientId: $clientId, deviceId: $deviceId, clientSnapshot: $clientSnapshot, deviceSnapshot: $deviceSnapshot, status: $status, statusHistory: $statusHistory, lastStatusChangeAt: $lastStatusChangeAt, receivedOn: $receivedOn, reportedProblem: $reportedProblem, visibleDamage: $visibleDamage, diagnosis: $diagnosis, resolution: $resolution, quote: $quote, quoteInternal: $quoteInternal, quoteDraft: $quoteDraft, previousQuote: $previousQuote, finalPriceCents: $finalPriceCents, laborCents: $laborCents, shippingClientCents: $shippingClientCents, deliveredOn: $deliveredOn, redeliveredOn: $redeliveredOn, repairWarranty: $repairWarranty, warrantyReopenCount: $warrantyReopenCount, closure: $closure, partsCostCents: $partsCostCents, partsClientCents: $partsClientCents, shippingCostCents: $shippingCostCents, payment: $payment, payments: $payments, photoCount: $photoCount, schemaVersion: $schemaVersion)';
 
   Map<String, Object?> toJson() => {
     'woNumber': woNumber,
@@ -1947,6 +2094,7 @@ final class TechWorkOrder {
     'partsClientCents': partsClientCents.cents,
     'shippingCostCents': shippingCostCents.cents,
     'payment': payment.toJson(),
+    if (payments case final x0?) 'payments': {for (final MapEntry(:key, value: x1) in x0.entries) key: x1.toJson()},
     'photoCount': photoCount,
     'schemaVersion': schemaVersion,
   };
