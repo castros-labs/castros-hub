@@ -73,6 +73,19 @@
     },
     "schemaVersion": 1
   },
+  "suppliers": {
+    "s1": {
+      "name": "Fornecedor A",
+      "website": "https://fornecedor-a.example",
+      "contact": "apoio@fornecedor-a.example",
+      "warranty": { "unit": "months", "value": 12 },
+      "returnShippingRefundCapCents": 500,
+      "defaultCarrier": "Correio registado",
+      "active": true,
+      "schemaVersion": 1
+    },
+    "s2": { "name": "Fornecedor D", "notes": "Loja física, sem garantia.", "active": false, "schemaVersion": 1 }
+  },
   "clients": {
     "clientA": {
       "name": "Cliente A",

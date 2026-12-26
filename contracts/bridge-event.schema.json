@@ -19,7 +19,7 @@
   ],
   "properties": {
     "eventId": {
-      "description": "Deterministic id: wo-{woId}-pay-{n} | wo-{woId}-ret-{n} (return shipping of a cancelled WO) | wo-{woId}-rfd-{n} (supplier refund of a cancelled WO) | part-{partId} | part-{partId}-ret (RMA return shipping) | part-{partId}-rfd (RMA part refund) | part-{partId}-retrfd (RMA return-shipping refund) | ovh-{expenseId} | stk-{movementId}, optionally suffixed -rev-{k}.",
+      "description": "Deterministic id: wo-{woId}-pay-{n} | wo-{woId}-ret-{n} (return shipping of a cancelled WO) | wo-{woId}-rfd-{n} (supplier refund of a cancelled WO) | part-{partId} (purchase; after a reversal or a cancelled order it goes on in part-{partId}n2, n3…) | part-{partId}-ret (RMA return shipping) | part-{partId}-rfd (RMA part refund) | part-{partId}-retrfd (RMA return-shipping refund) | ovh-{expenseId} | stk-{movementId}, optionally suffixed -rev-{k}.",
       "type": "string",
       "pattern": "^(wo-[A-Za-z0-9]+-(pay|ret|rfd)-[0-9]+|part-[A-Za-z0-9]+(-(ret|rfd|retrfd))?|ovh-[A-Za-z0-9]+|stk-[A-Za-z0-9]+)(-rev-[0-9]+)?$"
     },

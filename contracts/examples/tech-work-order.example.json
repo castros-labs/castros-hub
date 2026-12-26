@@ -281,29 +281,49 @@
           "eventId": "wo-woC-pay-1796986800000083"
         }
       },
-      "partsCostCents": 4100,
+      "partsCostCents": 4250,
       "partsClientCents": 4600,
-      "shippingCostCents": 0,
+      "shippingCostCents": 350,
       "photoCount": 0,
-      "schemaVersion": 1
+      "schemaVersion": 1,
+      "openOrders": {
+        "p1": {
+          "description": "Ecrã",
+          "orderedOn": "2026-12-12",
+          "expectedOn": "2026-12-18"
+        }
+      }
     }
   },
   "parts": {
     "p1": {
       "source": "purchase",
-      "state": "planned",
+      "state": "ordered",
       "priceBookId": "phone|marca a modelo x1|display",
       "partType": "display",
       "description": "Ecrã",
       "model": "Marca A Modelo X1",
       "quantity": 1,
-      "unitCostCents": 3850,
+      "unitCostCents": 4000,
       "margin": {
         "mode": "auto"
       },
       "isGift": false,
       "schemaVersion": 1,
-      "clientUnitCents": 4600
+      "clientUnitCents": 4600,
+      "supplierId": "s1",
+      "supplierName": "Fornecedor A",
+      "orderedOn": "2026-12-12",
+      "orderRef": "EX-1001",
+      "trackingNumber": "RR123456789PT",
+      "expectedOn": "2026-12-18",
+      "warranty": {
+        "unit": "months",
+        "value": 12
+      },
+      "shippingCents": 350,
+      "fundingKey": "checking",
+      "bridgeEventId": "part-p1"
     },
     "p2": {
       "source": "purchase",

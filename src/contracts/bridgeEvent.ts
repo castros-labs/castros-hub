@@ -26,7 +26,7 @@ export type BridgeEventStatus = z.infer<typeof BridgeEventStatusSchema>;
 
 /** Stored at bridge/main/events/{eventId}. Produced by Castro's Tech when personal money is used for or received from the hobby; confirmed (or dismissed) in castros-finance. Never deleted; changes after confirmation are expressed as reversal events. direction is relative to the OWNER'S PERSONAL accounts: in = money enters a personal account (WO payment, supplier refund), out = money leaves (part purchase, return shipping). */
 export const BridgeEventSchema = z.strictObject({
-  /** Deterministic id: wo-{woId}-pay-{n} | wo-{woId}-ret-{n} (return shipping of a cancelled WO) | wo-{woId}-rfd-{n} (supplier refund of a cancelled WO) | part-{partId} | part-{partId}-ret (RMA return shipping) | part-{partId}-rfd (RMA part refund) | part-{partId}-retrfd (RMA return-shipping refund) | ovh-{expenseId} | stk-{movementId}, optionally suffixed -rev-{k}. */
+  /** Deterministic id: wo-{woId}-pay-{n} | wo-{woId}-ret-{n} (return shipping of a cancelled WO) | wo-{woId}-rfd-{n} (supplier refund of a cancelled WO) | part-{partId} (purchase; after a reversal or a cancelled order it goes on in part-{partId}n2, n3…) | part-{partId}-ret (RMA return shipping) | part-{partId}-rfd (RMA part refund) | part-{partId}-retrfd (RMA return-shipping refund) | ovh-{expenseId} | stk-{movementId}, optionally suffixed -rev-{k}. */
   eventId: z.string().regex(new RegExp("^(wo-[A-Za-z0-9]+-(pay|ret|rfd)-[0-9]+|part-[A-Za-z0-9]+(-(ret|rfd|retrfd))?|ovh-[A-Za-z0-9]+|stk-[A-Za-z0-9]+)(-rev-[0-9]+)?$", "u")),
   kind: BridgeEventKindSchema,
   direction: BridgeEventDirectionSchema,

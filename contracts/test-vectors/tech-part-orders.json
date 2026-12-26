@@ -1,0 +1,684 @@
+{
+  "description": "Parts of a work order from the order to the installation (RF-TECH-16, 18, 28, 31, 33, 82; castros-tech docs/04-domain/parts-and-stock.md). bought = orderedOn exists. costs: partsCostCents = quantity × unit cost of every part that did not leave. shippingCostCents: the parts of the quote count the higher of the estimate of the approved quote and what was paid; once none is planned and at least one was bought, only what was paid. Dropped and extra parts always add theirs. events: what buying, correcting (after) or cancelling (no after) writes in bridge/main/events. A purchase exists for castros-finance with orderedOn, a fundingKey and an amount above zero: quantity × unit cost + shipping. eventStatus is the one of its last event. same, new and reversal as in tech-payments.json; before without orderedOn is a cancelled order. eventIds: the event that follows last. warranty: last day of the supplier warranty. quotes: what the approval of a new quote does to a part; without line the new quote does not have it. left = deletedAt, dropped = isDropped. What the parts do to the state of the work order is woStatusFromParts of tech-warranty.json; the alert of a late one is partAlerts of tech-dates-alerts.json.",
+  "costs": [
+    {
+      "note": "Nada comprado: valem os números do orçamento",
+      "estimateCents": 600,
+      "parts": [
+        {
+          "state": "planned",
+          "quantity": 1,
+          "unitCostCents": 3850
+        },
+        {
+          "state": "planned",
+          "quantity": 2,
+          "unitCostCents": 250
+        }
+      ],
+      "expected": {
+        "partsCostCents": 4350,
+        "shippingCostCents": 600
+      }
+    },
+    {
+      "note": "Uma por comprar: contam os portes do orçamento, que são mais altos",
+      "estimateCents": 600,
+      "parts": [
+        {
+          "state": "ordered",
+          "bought": true,
+          "quantity": 1,
+          "unitCostCents": 4000,
+          "shippingCents": 350
+        },
+        {
+          "state": "planned",
+          "quantity": 1,
+          "unitCostCents": 250
+        }
+      ],
+      "expected": {
+        "partsCostCents": 4250,
+        "shippingCostCents": 600
+      }
+    },
+    {
+      "note": "Uma por comprar: os portes pagos já passaram os do orçamento",
+      "estimateCents": 300,
+      "parts": [
+        {
+          "state": "ordered",
+          "bought": true,
+          "quantity": 1,
+          "unitCostCents": 4000,
+          "shippingCents": 350
+        },
+        {
+          "state": "planned",
+          "quantity": 1,
+          "unitCostCents": 250
+        }
+      ],
+      "expected": {
+        "partsCostCents": 4250,
+        "shippingCostCents": 350
+      }
+    },
+    {
+      "note": "Tudo comprado: só contam os portes pagos",
+      "estimateCents": 600,
+      "parts": [
+        {
+          "state": "received",
+          "bought": true,
+          "quantity": 1,
+          "unitCostCents": 4000,
+          "shippingCents": 350
+        },
+        {
+          "state": "ordered",
+          "bought": true,
+          "quantity": 1,
+          "unitCostCents": 250
+        }
+      ],
+      "expected": {
+        "partsCostCents": 4250,
+        "shippingCostCents": 350
+      }
+    },
+    {
+      "note": "Tudo comprado sem portes",
+      "estimateCents": 600,
+      "parts": [
+        {
+          "state": "installed",
+          "bought": true,
+          "quantity": 1,
+          "unitCostCents": 4000
+        }
+      ],
+      "expected": {
+        "partsCostCents": 4000,
+        "shippingCostCents": 0
+      }
+    },
+    {
+      "note": "Todas cá, sem compra registada: ficam os portes do orçamento",
+      "estimateCents": 600,
+      "parts": [
+        {
+          "state": "received",
+          "quantity": 1,
+          "unitCostCents": 3850
+        }
+      ],
+      "expected": {
+        "partsCostCents": 3850,
+        "shippingCostCents": 600
+      }
+    },
+    {
+      "note": "Peça que saiu do orçamento: soma sempre",
+      "estimateCents": 600,
+      "parts": [
+        {
+          "state": "planned",
+          "quantity": 1,
+          "unitCostCents": 3000
+        },
+        {
+          "state": "ordered",
+          "bought": true,
+          "isDropped": true,
+          "quantity": 1,
+          "unitCostCents": 4000,
+          "shippingCents": 350
+        }
+      ],
+      "expected": {
+        "partsCostCents": 7000,
+        "shippingCostCents": 950
+      }
+    },
+    {
+      "note": "Peça fora do orçamento: soma sempre",
+      "estimateCents": 0,
+      "parts": [
+        {
+          "state": "installed",
+          "bought": true,
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "shippingCents": 200
+        },
+        {
+          "state": "ordered",
+          "bought": true,
+          "isExtra": true,
+          "quantity": 1,
+          "unitCostCents": 500,
+          "shippingCents": 350
+        }
+      ],
+      "expected": {
+        "partsCostCents": 4350,
+        "shippingCostCents": 550
+      }
+    },
+    {
+      "note": "Sem orçamento, só uma peça acrescentada por comprar",
+      "parts": [
+        {
+          "state": "planned",
+          "isExtra": true,
+          "quantity": 2,
+          "unitCostCents": 500
+        }
+      ],
+      "expected": {
+        "partsCostCents": 1000,
+        "shippingCostCents": 0
+      }
+    },
+    {
+      "note": "As que saíram da WO não contam",
+      "estimateCents": 0,
+      "parts": [
+        {
+          "state": "planned",
+          "isDeleted": true,
+          "quantity": 1,
+          "unitCostCents": 3850
+        },
+        {
+          "state": "planned",
+          "quantity": 1,
+          "unitCostCents": 250
+        }
+      ],
+      "expected": {
+        "partsCostCents": 250,
+        "shippingCostCents": 0
+      }
+    }
+  ],
+  "events": [
+    {
+      "note": "Comprada, com portes",
+      "after": {
+        "quantity": 1,
+        "unitCostCents": 4000,
+        "shippingCents": 350,
+        "orderedOn": "2026-11-25",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "new",
+          "direction": "out",
+          "amountCents": 4350,
+          "occurredOn": "2026-11-25",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Duas unidades, sem portes",
+      "after": {
+        "quantity": 2,
+        "unitCostCents": 250,
+        "orderedOn": "2026-11-25",
+        "fundingKey": "cash"
+      },
+      "expected": [
+        {
+          "event": "new",
+          "direction": "out",
+          "amountCents": 500,
+          "occurredOn": "2026-11-25",
+          "fundingKey": "cash",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Já estava paga: a Finance não sabe",
+      "after": {
+        "quantity": 1,
+        "unitCostCents": 4000,
+        "shippingCents": 350,
+        "orderedOn": "2026-11-25"
+      },
+      "expected": []
+    },
+    {
+      "note": "Sem custo",
+      "after": {
+        "quantity": 1,
+        "unitCostCents": 0,
+        "orderedOn": "2026-11-25",
+        "fundingKey": "cash"
+      },
+      "expected": []
+    },
+    {
+      "note": "Corrigido o custo antes de confirmar",
+      "before": {
+        "quantity": 1,
+        "unitCostCents": 4000,
+        "shippingCents": 350,
+        "orderedOn": "2026-11-25",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "pending",
+      "after": {
+        "quantity": 1,
+        "unitCostCents": 4200,
+        "shippingCents": 350,
+        "orderedOn": "2026-11-25",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "same",
+          "direction": "out",
+          "amountCents": 4550,
+          "occurredOn": "2026-11-25",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Corrigida a data e a origem antes de confirmar",
+      "before": {
+        "quantity": 1,
+        "unitCostCents": 4000,
+        "shippingCents": 350,
+        "orderedOn": "2026-11-25",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "pending",
+      "after": {
+        "quantity": 1,
+        "unitCostCents": 4000,
+        "shippingCents": 350,
+        "orderedOn": "2026-11-26",
+        "fundingKey": "cash"
+      },
+      "expected": [
+        {
+          "event": "same",
+          "direction": "out",
+          "amountCents": 4350,
+          "occurredOn": "2026-11-26",
+          "fundingKey": "cash",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Custo e portes trocados, com a mesma soma: nada a dizer",
+      "before": {
+        "quantity": 1,
+        "unitCostCents": 4000,
+        "shippingCents": 350,
+        "orderedOn": "2026-11-25",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "confirmed",
+      "after": {
+        "quantity": 1,
+        "unitCostCents": 4350,
+        "shippingCents": 0,
+        "orderedOn": "2026-11-25",
+        "fundingKey": "checking"
+      },
+      "expected": []
+    },
+    {
+      "note": "Anulada antes de confirmar",
+      "before": {
+        "quantity": 1,
+        "unitCostCents": 4000,
+        "shippingCents": 350,
+        "orderedOn": "2026-11-25",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "pending",
+      "expected": [
+        {
+          "event": "same",
+          "direction": "out",
+          "amountCents": 4350,
+          "occurredOn": "2026-11-25",
+          "fundingKey": "checking",
+          "status": "dismissed"
+        }
+      ]
+    },
+    {
+      "note": "Afinal já estava paga, antes de confirmar",
+      "before": {
+        "quantity": 1,
+        "unitCostCents": 4000,
+        "shippingCents": 350,
+        "orderedOn": "2026-11-25",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "pending",
+      "after": {
+        "quantity": 1,
+        "unitCostCents": 4000,
+        "shippingCents": 350,
+        "orderedOn": "2026-11-25"
+      },
+      "expected": [
+        {
+          "event": "same",
+          "direction": "out",
+          "amountCents": 4350,
+          "occurredOn": "2026-11-25",
+          "fundingKey": "checking",
+          "status": "dismissed"
+        }
+      ]
+    },
+    {
+      "note": "Corrigida depois de confirmada",
+      "before": {
+        "quantity": 1,
+        "unitCostCents": 4000,
+        "shippingCents": 350,
+        "orderedOn": "2026-11-25",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "confirmed",
+      "after": {
+        "quantity": 1,
+        "unitCostCents": 4200,
+        "shippingCents": 350,
+        "orderedOn": "2026-11-25",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "reversal",
+          "direction": "in",
+          "amountCents": 4350,
+          "occurredOn": "2026-11-25",
+          "fundingKey": "checking",
+          "status": "pending"
+        },
+        {
+          "event": "new",
+          "direction": "out",
+          "amountCents": 4550,
+          "occurredOn": "2026-11-25",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Corrigida depois de ignorada",
+      "before": {
+        "quantity": 1,
+        "unitCostCents": 4000,
+        "shippingCents": 350,
+        "orderedOn": "2026-11-25",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "dismissed",
+      "after": {
+        "quantity": 1,
+        "unitCostCents": 4200,
+        "shippingCents": 350,
+        "orderedOn": "2026-11-25",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "reversal",
+          "direction": "in",
+          "amountCents": 4350,
+          "occurredOn": "2026-11-25",
+          "fundingKey": "checking",
+          "status": "pending"
+        },
+        {
+          "event": "new",
+          "direction": "out",
+          "amountCents": 4550,
+          "occurredOn": "2026-11-25",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Anulada depois de confirmada",
+      "before": {
+        "quantity": 1,
+        "unitCostCents": 4000,
+        "shippingCents": 350,
+        "orderedOn": "2026-11-25",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "confirmed",
+      "expected": [
+        {
+          "event": "reversal",
+          "direction": "in",
+          "amountCents": 4350,
+          "occurredOn": "2026-11-25",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Encomendada outra vez depois de anulada",
+      "before": {
+        "quantity": 1,
+        "unitCostCents": 4000,
+        "shippingCents": 350,
+        "fundingKey": "checking"
+      },
+      "eventStatus": "dismissed",
+      "after": {
+        "quantity": 1,
+        "unitCostCents": 4000,
+        "shippingCents": 350,
+        "orderedOn": "2026-12-02",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "new",
+          "direction": "out",
+          "amountCents": 4350,
+          "occurredOn": "2026-12-02",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    }
+  ],
+  "eventIds": [
+    {
+      "partId": "p1",
+      "expected": "part-p1"
+    },
+    {
+      "partId": "p1",
+      "last": "part-p1",
+      "expected": "part-p1n2"
+    },
+    {
+      "partId": "p1",
+      "last": "part-p1n2",
+      "expected": "part-p1n3"
+    },
+    {
+      "note": "O id da peça já acaba em n2",
+      "partId": "abn2",
+      "last": "part-abn2",
+      "expected": "part-abn2n2"
+    },
+    {
+      "partId": "abn2",
+      "last": "part-abn2n9",
+      "expected": "part-abn2n10"
+    }
+  ],
+  "warranty": [
+    {
+      "receivedOn": "2026-11-28",
+      "warranty": {
+        "unit": "months",
+        "value": 12
+      },
+      "expectedUntil": "2027-11-28"
+    },
+    {
+      "receivedOn": "2025-10-31",
+      "warranty": {
+        "unit": "days",
+        "value": 90
+      },
+      "expectedUntil": "2026-01-29"
+    },
+    {
+      "note": "Fim do mês",
+      "receivedOn": "2024-02-29",
+      "warranty": {
+        "unit": "months",
+        "value": 24
+      },
+      "expectedUntil": "2026-02-28"
+    },
+    {
+      "note": "Fim do mês mais curto",
+      "receivedOn": "2026-08-31",
+      "warranty": {
+        "unit": "months",
+        "value": 6
+      },
+      "expectedUntil": "2027-02-28"
+    },
+    {
+      "note": "Passa o ano",
+      "receivedOn": "2026-12-31",
+      "warranty": {
+        "unit": "months",
+        "value": 2
+      },
+      "expectedUntil": "2027-02-28"
+    },
+    {
+      "note": "Sem garantia",
+      "receivedOn": "2026-11-28",
+      "expectedUntil": null
+    }
+  ],
+  "quotes": [
+    {
+      "note": "Por comprar e continua: vale o orçamento novo",
+      "part": {
+        "state": "planned",
+        "unitCostCents": 3850
+      },
+      "line": {
+        "unitCostCents": 3900
+      },
+      "expected": {
+        "result": "kept",
+        "state": "planned",
+        "unitCostCents": 3900
+      }
+    },
+    {
+      "note": "Por comprar e saiu",
+      "part": {
+        "state": "planned",
+        "unitCostCents": 3850
+      },
+      "expected": {
+        "result": "left"
+      }
+    },
+    {
+      "note": "Encomendada e continua: mantém o custo real",
+      "part": {
+        "state": "ordered",
+        "bought": true,
+        "unitCostCents": 4000
+      },
+      "line": {
+        "unitCostCents": 3850
+      },
+      "expected": {
+        "result": "kept",
+        "state": "ordered",
+        "unitCostCents": 4000
+      }
+    },
+    {
+      "note": "Encomendada e saiu: continua como custo",
+      "part": {
+        "state": "ordered",
+        "bought": true,
+        "unitCostCents": 4000
+      },
+      "expected": {
+        "result": "dropped",
+        "state": "ordered",
+        "unitCostCents": 4000
+      }
+    },
+    {
+      "note": "Cá sem compra registada e continua: vale o orçamento novo",
+      "part": {
+        "state": "received",
+        "unitCostCents": 3850
+      },
+      "line": {
+        "unitCostCents": 3900
+      },
+      "expected": {
+        "result": "kept",
+        "state": "received",
+        "unitCostCents": 3900
+      }
+    },
+    {
+      "note": "Cá e saiu: continua como custo",
+      "part": {
+        "state": "received",
+        "unitCostCents": 3850
+      },
+      "expected": {
+        "result": "dropped",
+        "state": "received",
+        "unitCostCents": 3850
+      }
+    },
+    {
+      "note": "Fora do orçamento: não muda",
+      "part": {
+        "state": "planned",
+        "isExtra": true,
+        "unitCostCents": 500
+      },
+      "expected": {
+        "result": "kept",
+        "state": "planned",
+        "unitCostCents": 500
+      }
+    }
+  ]
+}
