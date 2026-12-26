@@ -14,8 +14,8 @@
 | Months | `string` `YYYY-MM` (`accountingMonth`, summary IDs) |
 | Instants | `timestamp` (`*At`), written with `serverTimestamp()` when possible |
 | Common fields | Every mutable document has `createdAt`, `updatedAt` (`timestamp`) and `schemaVersion` (`int`, starts at `1`) |
-| Soft delete | `deletedAt: timestamp \| null` on transactions, trades, warranties, work orders, parts, payments and overhead expenses. Physical deletes are rare and always audited |
-| Changes only | Clients keep a local copy of the finance reference collections (`accounts`, `paymentMethods`, `categories`, `portfolios`, `entities`, `categoryRules`, `cardStatements`, `thirdParties`, `recurring`) and of the tech ones (`clients`, `devices`) and ask the server only for `updatedAt >` their last sync. **Every write there sets `updatedAt: serverTimestamp()`, and every physical delete also sets `lastDeletionAt` of the domain (`finance/main` or `tech/main`)**, in the same batch: a deleted document never shows up in a query of changes. A script or a client that skips this leaves the others with old data for up to 30 days |
+| Soft delete | `deletedAt: timestamp \| null` on transactions, trades, warranties, parts, payments and overhead expenses. Physical deletes are rare and always audited |
+| Changes only | Clients keep a local copy of the finance reference collections (`accounts`, `paymentMethods`, `categories`, `portfolios`, `entities`, `categoryRules`, `cardStatements`, `thirdParties`, `recurring`) and of the tech ones (`clients`, `devices`, `workOrders`) and ask the server only for `updatedAt >` their last sync. **Every write there sets `updatedAt: serverTimestamp()`, and every physical delete also sets `lastDeletionAt` of the domain (`finance/main` or `tech/main`)**, in the same batch: a deleted document never shows up in a query of changes. A script or a client that skips this leaves the others with old data for up to 30 days |
 | Optional fields | Written as absent (not `null`) unless `null` carries meaning (`woNumber`, `deletedAt`) |
 | Text limits | `description` ≤ 120 chars, `notes` ≤ 1000 chars, `summary` ≤ 200 chars (validated in rules for critical paths) |
 
@@ -254,7 +254,7 @@ Written by the app at the first open of a new month: `liquidityCents`, `emergenc
 
 ### `tech/main` (document): Tech settings
 
-> `security` and `lastDeletionAt`, `clients` and `devices` are contracts: [`tech-setup.schema.json`](../../contracts/tech-setup.schema.json) is the source and the clients use the generated models. The other settings join the contract with their slices of R2.
+> `security` and `lastDeletionAt`, `clients` and `devices` are contracts: [`tech-setup.schema.json`](../../contracts/tech-setup.schema.json) is the source and the clients use the generated models. So are `workOrders` and `counters`, in [`tech-work-order.schema.json`](../../contracts/tech-work-order.schema.json), with the fields that exist today. The other settings join the contract with their slices of R2.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -265,14 +265,14 @@ Written by the app at the first open of a new month: `liquidityCents`, `emergenc
 | `pricing` | map | `{ brackets: [{upToCents: 5000, rateBp: 1000}, {upToCents: 15000, rateBp: 600}, {upToCents: null, rateBp: 300}], minMarginCents: 100, maxMarginCents: null, lineRoundingStepCents: 100, totalStepCents: 500, defaultLaborCents: 2000, competitorBrackets: [{upToCents: 5000, rateBp: 8500}, {upToCents: 15000, rateBp: 8000}, {upToCents: 30000, rateBp: 7500}, {upToCents: null, rateBp: 7000}], competitorCeilingGapBp: 1000, competitorStepCents: 500, minProfitCents: 2000, referenceShops: [{id, name, includesLabor, active}], referenceStaleAfterDays: 60, marginProfiles: [{id, name, mode, value}] }`. Shop names live only here (real data). Internal only |
 | `defaultRepairWarrantyDays` | int | 90 |
 | `security` | map | `{ biometricLock: false, flagSecure: false }`. The phone keeps a copy, to lock before there is a session |
-| `lastDeletionAt` | timestamp | Last physical delete of a client or a device (see "Changes only" above) |
+| `lastDeletionAt` | timestamp | Last physical delete of a client, a device or a work order (see "Changes only" above) |
 | `uploads` | map | `{ videosWifiOnly: true }` |
 | `intakeConditions` | array<string> | Printed on the intake receipt |
 | `branding` | map | `{ name: "castro's tech", logoAsset: "logo-v1" }` |
 
 ### `tech/main/clients/{clientId}`
 
-`name`, `nameNormalized` (lower-case, no accents: search and dedupe), `phoneE164`, `email`, `notes`, `woCount` (`increment`), `lastWorkOrderAt`, `anonymizedAt`, `referral {answer: {source: client|person|socialMedia|search|walkIn|site|businessCard|returning|other|unknown, referredByClientId, referredByName, note}, recordedAt, history: [{at, from, to}]}` (`from` and `to` are answers; the last 50), `referralRewards [{on, note}]`. How many clients this one recommended is counted from their answers, never stored. `woCount`, `lastWorkOrderAt` and `anonymizedAt` arrive with their slices. A client is physically deleted only when it never had a WO and recommended nobody, with its devices. Anonymisation replaces `name` with "Cliente anonimizado", deletes `phoneE164`, `email`, `notes`, `referral.answer.referredByName`, `referral.answer.note`, the same fields in `referral.history` and `referralRewards`, keeps referral links between clients for statistics, and propagates to `clientSnapshot` in the WOs.
+`name`, `nameNormalized` (lower-case, no accents: search and dedupe), `phoneE164`, `email`, `notes`, `anonymizedAt`, `referral {answer: {source: client|person|socialMedia|search|walkIn|site|businessCard|returning|other|unknown, referredByClientId, referredByName, note}, recordedAt, history: [{at, from, to}]}` (`from` and `to` are answers; the last 50), `referralRewards [{on, note}]`. How many clients this one recommended is counted from their answers, never stored; its number of WOs and the last one come from `workOrders`. `anonymizedAt` arrives with its slice. A client is physically deleted only when it never had a WO and recommended nobody, with its devices. Anonymisation replaces `name` with "Cliente anonimizado", deletes `phoneE164`, `email`, `notes`, `referral.answer.referredByName`, `referral.answer.note`, the same fields in `referral.history` and `referralRewards`, keeps referral links between clients for statistics, and propagates to `clientSnapshot` in the WOs.
 
 ### `tech/main/devices/{deviceId}`
 
@@ -287,13 +287,13 @@ Written by the app at the first open of a new month: `liquidityCents`, `emergenc
 | Field | Type | Req. | Notes |
 |---|---|---|---|
 | `woNumber` | string \| null | ✔ | `WO-0001`… `null` while provisional |
-| `provisionalNumber` | string | ✔ | `WO-TMP-XXXX` (4 random base-32 chars) |
+| `provisionalNumber` | string | ✔ | `WO-TMP-XXXX` (4 random chars of `0-9A-Z`). Every WO starts with one, also online |
 | `numberStatus` | enum | ✔ | `provisional`, `final` |
 | `clientId`, `deviceId` | string | ✔ | |
 | `clientSnapshot` | map | ✔ | `{ name, phoneE164 }` for PDFs (cleared on anonymisation) |
-| `deviceSnapshot` | map | ✔ | `{ category, brand, model, serialOrImei }` |
+| `deviceSnapshot` | map | ✔ | `{ category, brand, model, serialOrImei }`. Both as they were at intake: the client and the device of a WO never change |
 | `status` | enum | ✔ | `received`, `diagnosing`, `awaitingApproval`, `awaitingParts`, `awaitingRepair`, `repairing`, `ready`, `delivered`, `closed` (Concluída: cancelled, with reason), `inWarranty` |
-| `statusHistory` | array `[{status, at}]` | ✔ | ≤ 50 entries; not indexed |
+| `statusHistory` | array `[{status, at, note}]` | ✔ | ≤ 50 entries; not indexed. Grows with `arrayUnion`, so two devices never erase each other's entries: sort by `at` when reading. `note` is the reason of a step back or a cancellation, or the answer about the unlock code |
 | `lastStatusChangeAt` | timestamp | ✔ | Stalled/ready alerts |
 | `receivedOn` | date | ✔ | |
 | `reportedProblem`, `visibleDamage`, `diagnosis`, `resolution` | string | | |
@@ -301,11 +301,12 @@ Written by the app at the first open of a new month: `liquidityCents`, `emergenc
 | `quoteInternal` | map | | Owner-only result of the pricing engine at send time: `{ mode: auto\|manual, roundedTotalCents, adjustments: [{step: plus5\|minus5\|keep\|stop, totalCents, reason}], comparison: {cheapestShopId, competitorTotalCents, targetCents, ceilingCents, ratioBp, status: competitive\|close\|aboveCompetitor\|incomplete}, profitCents, warnings[] }` |
 | `finalPriceCents`, `laborCents`, `shippingClientCents` | int | | Total (multiple of 5 €) = Σ client part prices + shipping charged (cost rounded up to the euro) + labour. Labour starts at 20,00 € and absorbs rounding and the competitor adjustment. `laborEdited` = true when the total was typed and labour recalculated |
 | `partsCostCents`, `partsClientCents`, `shippingCostCents` | int | ✔ | Maintained with `increment()` by parts (cost includes gifts; client excludes them) |
-| `payment` | map | ✔ | `{ status: unpaid\|partial\|paid, paidCents, depositCents }` |
-| `deliveredOn` | date | | Profit date |
-| `repairWarranty` | map | | `{ enabled, days, until }` |
-| `closure` | map | | Status `closed`: `{ outcome: "cancelled", reason, closedOn, partsDisposition: [{partId, origin: stock\|purchased, action: backToStock\|keepInInventory\|returnToSupplier, costCents}], returnShipments: [{id, supplier, partIds, shippingCents, refundCents, refundedOn, bridgeEventIds}], lossCents }`. `lossCents` = purchased parts + shipping + return shipping − refunds (WO profit = −lossCents) |
-| `warrantyReopenCount` | int | | Number of `inWarranty` cycles |
+| `payment` | map | ✔ | `{ status: unpaid\|partial\|paid\|settled\|depositToRefund, paidCents, depositCents }`. The last two are of a cancelled WO |
+| `deliveredOn` | date | | First delivery: profit date |
+| `redeliveredOn` | date | | Last delivery after a return in warranty |
+| `repairWarranty` | map | ✔ | `{ enabled, days, until }`. `until` exists after the delivery. A later delivery only moves it when a part was replaced |
+| `closure` | map | | Status `closed`: `{ outcome: "cancelled", reason: quoteDeclined\|noRepairPossible\|partUnavailable\|clientGaveUp\|other, note (of `other`), closedOn, partsDisposition: [{partId, origin: stock\|purchased, action: backToStock\|keepInInventory\|returnToSupplier, costCents}], returnShipments: [{id, supplier, partIds, shippingCents, refundCents, refundedOn, bridgeEventIds}], lossCents }`. `lossCents` = purchased parts + shipping + return shipping − refunds (WO profit = −lossCents) |
+| `warrantyReopenCount` | int | ✔ | Number of `inWarranty` cycles |
 | `driveFolderId` | string | | Created only after the final number |
 | `photoCount` | int | ✔ | ≤ 20 |
 | `activeDiagnostics` | map | | `{ pre: diagnosticId, post: diagnosticId }` (latest **completed** by default; cancelled reports never become active) |
@@ -313,7 +314,8 @@ Written by the app at the first open of a new month: `liquidityCents`, `emergenc
 | `publicTrackingIds` | array<string> | | Hashes written for this WO, to delete them when a contact changes or on anonymisation |
 | `reviewInvite` | map | | `{ token, createdAt, sharedAt }`. The token exists only here and in the link sent to the client |
 | `testSessionCount` | int | | Next test session number (`increment()`); sessions are `#1`, `#2`… |
-| `deletedAt` | timestamp \| null | | |
+
+A WO is physically deleted only in `received` (created by mistake), with a connection, and audited. Its number is not used again. Later it is cancelled instead (`closed`).
 
 ### Work order subcollections
 
@@ -334,7 +336,7 @@ Written by the app at the first open of a new month: `liquidityCents`, `emergenc
 | `priceBook/{entryId}` | Price book fed by every quote line: `partKey` (normalised `category\|model\|partType` or description), `deviceCategory`, `model`, `partType`, `description`, `comparable` (bool), `competitors` (map `shopId → {priceCents, observedOn, note}`: service prices, labour included), `lastCostCents`, `lastClientUnitCents`, `lastMarginProfileId`, `lastQuotedOn`, `quoteCount` (`increment`), `updatedAt`. Internal only |
 | `priceBook/{entryId}/observations/{id}` | Append-only history: `kind` (`competitor`, `cost`), `shopId`, `priceCents`, `observedOn`, `woId` |
 | `overheadExpenses/{id}` | "Consumíveis & Ferramentas" tab (never linked to a WO): `kind` (`consumable`, `tool`), `spentOn`, `store`, `description`, `quantity`, `totalCents`, `fundingKey`, `bridgeEventId`, `invoice`, `notes`, `deletedAt` |
-| `counters/workOrders` | `next` (int), `prefix` (`WO-`), `padding` (4) |
+| `counters/workOrders` | `next` (int). The prefix `WO-` and the 4 digits are fixed |
 | `testSessions/{token}` | ID = token (12 chars `[A-Za-z0-9_-]`, single use). Every Castro's Test / `/check` session and every checklist run of a WO: `woId`, `seq`, `phase` (`pre`, `post`), `status` (`open`, `imported`, `cancelledInTest`, `cancelledInTech`), `createdAt`, `closedAt`, `diagnosticId`, `cancellation {source: test\|tech, reasonCode 1–6, reasonText ≤ 60, cancelledAt}`, `linkedManually`. Never deleted; open ≥ 24 h → alert `testSessionOpen` |
 | `monthlyStats/{YYYY-MM}` | By `deliveredOn` (cancelled-WO losses by `closedOn`, warranty rework by re-delivery, consumables & tools by `spentOn`): `deliveredCount`, `closedCount`, `revenueCents`, `partsCents` (cost, expensed units at 0), `shippingCents`, `warrantyCostCents`, `closedLossCents`, `overheadCents` (consumables & tools), `byCategory {phone: n, …}` (via `increment`). Profit = revenue − parts − shipping − warranty − closedLoss − overhead, derived on read. Quotes are free: no fees |
 
