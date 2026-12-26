@@ -91,6 +91,8 @@ export const TechUnlockCodeSchema = z.strictObject({
   value: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 64, "Must have at most 64 characters"),
   /** Device time of the last change or confirmation. */
   updatedAt: InstantSchema,
+  /** Work order in which it was last changed or confirmed. Absent when set on the device page. */
+  updatedInWo: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
 });
 export type TechUnlockCode = z.infer<typeof TechUnlockCodeSchema>;
 

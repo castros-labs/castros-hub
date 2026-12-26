@@ -2,6 +2,8 @@
 
 > Sequential numbers (`WO-0001`, `WO-0002`…) must never repeat, even when a WO is created offline on the phone and another one in the Hub. Final numbers are therefore assigned **only by a Firestore transaction**, which needs the network.
 
+**Every WO starts with a provisional number, also with a connection.** There is one path instead of two: the app watches the provisional WOs that the server already has and numbers them one by one, oldest first. Online this takes a second or two.
+
 ## Sequence
 
 ```mermaid
@@ -24,7 +26,7 @@ sequenceDiagram
   TA->>FS: Pending writes sync (WO exists on the server)
   TA->>FS: runTransaction:<br/>read counters/workOrders {next: 42}<br/>update counter next = 43<br/>update WO {woNumber: "WO-0042", numberStatus: final}
   alt Transaction contention (Hub assigned a number at the same time)
-    FS-->>TA: Aborted → SDK retries with the fresh counter
+    FS-->>TA: Aborted, or permission-denied → tried again with the fresh counter
   end
   FS-->>TA: Committed
   TA->>D: Create folder castro's labs/Tech/WO/WO-0042/
@@ -38,7 +40,6 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
   [*] --> provisional: create (online or offline)
-  [*] --> final: create online in one transaction (with counter)
   provisional --> final: transaction (counter.next = n + 1)
   final --> [*]
   note right of provisional
@@ -53,7 +54,9 @@ stateDiagram-v2
 | Guarantee | Mechanism |
 |---|---|
 | No duplicate numbers | Firestore transaction + rule: `counter.next == number` before the commit (`get`, skipped when the counter does not exist yet) and `counter.next == number + 1` after it (`getAfter`). Known limit: the rules do not detect two WOs with the same number inside one single commit, so a transaction must assign one number to one WO |
+| Several devices at once | The rules read the counter too, and may refuse a transaction (`permission-denied`) before Firestore reports the contention. The SDK does not retry a refusal, so **the client must**: a few times, with a short random wait, reading everything again |
+| Lost answer | The next attempt finds the WO already numbered and does nothing |
 | No gaps caused by retries | The counter only moves inside the same transaction that writes the number |
 | Number never changes once final | Rule: `woNumber` can only change when the previous value is `null` |
 | Provisional numbers do not collide visibly | 4 random characters from `[0-9A-Z]` (1.68 M combinations), shown only until sync |
-| Configurable start (e.g. continue the old series) | `counters/workOrders.next` is created in onboarding with any value ≥ 1 |
+| Configurable start (e.g. continue the old series) | `counters/workOrders.next` is created in Definições with any value ≥ 1, only while no WO has a number |
