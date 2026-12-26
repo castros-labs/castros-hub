@@ -14,6 +14,7 @@ import { TYPE_LABELS, UNCATEGORIZED_LABEL } from '../texts.tsx';
 import { isVariable, noticeUndo, otherMonth, useAttempt } from './ledger.ts';
 import type { LedgerNames } from './names.ts';
 import { signedAmount } from './amount.ts';
+import { ReceiptSection } from './ReceiptSection.tsx';
 
 /** One transaction, over the list. `known` is the one of the list; an address of another one is read apart. */
 export function TransactionDetail({
@@ -145,18 +146,8 @@ function Body({ id, tx, names, onClose, onEdit }: BodyProps & { tx: FinanceTrans
             <span className="whitespace-pre-wrap">{tx.notes}</span>
           </Row>
         )}
-        {tx.receiptPending && <Row label="Fatura">Por enviar no telemóvel</Row>}
       </dl>
-      {tx.receipt && (
-        <a
-          href={tx.receipt.webViewLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="bg-background hover:bg-accent focus-visible:ring-ring/50 inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium outline-none focus-visible:ring-[3px]"
-        >
-          Ver fatura
-        </a>
-      )}
+      <ReceiptSection key={id} id={id} tx={tx} />
       {/* Starts again when another device changes it. */}
       <Actions key={`${id}/${versionOf(tx)}/${tx.status}`} id={id} tx={tx} onClose={onClose} onEdit={onEdit} />
     </>

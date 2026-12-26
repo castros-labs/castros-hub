@@ -116,6 +116,8 @@ const ISSUES: Record<LedgerIssue, string> = {
   categoryGone: 'Esta categoria já não existe.',
   systemCategory: 'As categorias do sistema não podem ser arquivadas.',
   orderChanged: 'A lista mudou noutro aparelho. Tente outra vez.',
+  receiptExists: 'Este movimento já recebeu uma fatura noutro aparelho. A sua não foi guardada.',
+  receiptChanged: 'A fatura mudou noutro aparelho e não foi removida. Veja a que está agora.',
   readOnly: 'Este movimento não se altera aqui.',
   changedMeanwhile: 'Este movimento foi alterado noutro aparelho. A sua alteração não foi guardada.',
   gone: 'Este movimento já não existe: foi eliminado noutro aparelho.',

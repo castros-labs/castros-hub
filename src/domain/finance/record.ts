@@ -57,6 +57,9 @@ export type LedgerIssue =
   | 'systemCategory'
   | 'orderChanged'
   | 'readOnly'
+  /** The transaction has one already, or waits for the one of a phone. */
+  | 'receiptExists'
+  | 'receiptChanged'
   /** Another device changed it after it was shown here. */
   | 'changedMeanwhile'
   /** Another device deleted it. */
