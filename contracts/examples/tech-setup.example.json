@@ -1,0 +1,39 @@
+{
+  "settings": { "security": { "biometricLock": false, "flagSecure": false }, "schemaVersion": 1 },
+  "clients": {
+    "clientA": {
+      "name": "Cliente A",
+      "nameNormalized": "cliente a",
+      "phoneE164": "+351910000001",
+      "referral": { "answer": { "source": "socialMedia" }, "recordedAt": "2026-11-02T10:00:00Z" },
+      "referralRewards": [{ "on": "2026-12-20", "note": "Desconto de 10 € na próxima reparação" }],
+      "schemaVersion": 1
+    },
+    "clientF": {
+      "name": "Cliente F",
+      "nameNormalized": "cliente f",
+      "email": "cliente.f@example.com",
+      "notes": "Prefere ser contactado ao fim do dia.",
+      "referral": {
+        "answer": { "source": "client", "referredByClientId": "clientA" },
+        "recordedAt": "2026-12-15T18:30:00Z",
+        "history": [
+          { "at": "2026-12-15T18:30:00Z", "from": { "source": "unknown" }, "to": { "source": "client", "referredByClientId": "clientA" } }
+        ]
+      },
+      "schemaVersion": 1
+    }
+  },
+  "devices": {
+    "deviceA": {
+      "clientId": "clientA",
+      "category": "phone",
+      "brand": "Marca A",
+      "model": "Modelo X",
+      "serialOrImei": "000000000000001",
+      "unlockCode": { "type": "pattern", "value": "1-5-9-6", "updatedAt": "2026-12-01T09:00:00Z" },
+      "schemaVersion": 1
+    },
+    "deviceB": { "clientId": "clientF", "category": "console", "model": "Consola B", "schemaVersion": 1 }
+  }
+}

@@ -1,0 +1,301 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/tech-setup.schema.json",
+  "title": "Castro's Tech setup documents",
+  "description": "Documents under tech/main written by both the Android app and the Hub: settings, clients and devices. createdAt and updatedAt are Firestore timestamps handled by the repositories and are not part of these shapes.",
+  "$defs": {
+    "techSecurity": {
+      "x-type-name": "TechSecurity",
+      "description": "Optional protection of the app (RF-TECH-59, 60). Both are off by default.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "biometricLock",
+        "flagSecure"
+      ],
+      "properties": {
+        "biometricLock": {
+          "description": "Ask for the fingerprint or the device PIN on opening.",
+          "type": "boolean"
+        },
+        "flagSecure": {
+          "description": "No screenshots, and nothing shown among the recent apps.",
+          "type": "boolean"
+        }
+      }
+    },
+    "techSettings": {
+      "x-type-name": "TechSettings",
+      "description": "tech/main",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion"
+      ],
+      "properties": {
+        "security": {
+          "$ref": "#/$defs/techSecurity"
+        },
+        "lastDeletionAt": {
+          "description": "Server time of the last physical delete in a collection that clients keep in sync by updatedAt. A new value makes them read those collections again.",
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "techReferralSource": {
+      "description": "Answer to \"Quem recomendou os seus serviços?\" (RF-TECH-87).",
+      "enum": [
+        "client",
+        "person",
+        "socialMedia",
+        "search",
+        "businessCard",
+        "site",
+        "walkIn",
+        "returning",
+        "other",
+        "unknown"
+      ]
+    },
+    "techReferralAnswer": {
+      "x-type-name": "TechReferralAnswer",
+      "description": "One answer, without its date.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/techReferralSource"
+        },
+        "referredByClientId": {
+          "description": "Only with source client. Never the client itself.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "referredByName": {
+          "description": "Only with source person: somebody who is not a client.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "note": {
+          "description": "Only with source other.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      }
+    },
+    "techReferralChange": {
+      "x-type-name": "TechReferralChange",
+      "description": "The client remembered later (RF-TECH-88).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "at": {
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "from": {
+          "$ref": "#/$defs/techReferralAnswer"
+        },
+        "to": {
+          "$ref": "#/$defs/techReferralAnswer"
+        }
+      }
+    },
+    "techReferral": {
+      "x-type-name": "TechReferral",
+      "description": "Who recommended the client. How many clients somebody recommended is counted from these answers, never stored.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "answer",
+        "recordedAt"
+      ],
+      "properties": {
+        "answer": {
+          "$ref": "#/$defs/techReferralAnswer"
+        },
+        "recordedAt": {
+          "description": "Device time of the current answer.",
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "history": {
+          "description": "Earlier answers, oldest first.",
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/techReferralChange"
+          }
+        }
+      }
+    },
+    "techReferralReward": {
+      "x-type-name": "TechReferralReward",
+      "description": "A thank-you given for recommendations (RF-TECH-89).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "note"
+      ],
+      "properties": {
+        "on": {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "note": {
+          "description": "What was given.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      }
+    },
+    "techClient": {
+      "x-type-name": "TechClient",
+      "description": "tech/main/clients/{clientId}. No tax number (RF-TECH-01).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "nameNormalized",
+        "referral",
+        "schemaVersion"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "nameNormalized": {
+          "description": "Name without accents, in lower case and with single spaces: search and duplicate warning (RF-TECH-02).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "phoneE164": {
+          "$ref": "common.schema.json#/$defs/phoneE164"
+        },
+        "email": {
+          "$ref": "common.schema.json#/$defs/email"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "referral": {
+          "$ref": "#/$defs/techReferral"
+        },
+        "referralRewards": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/techReferralReward"
+          }
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "techUnlockCodeType": {
+      "enum": [
+        "pin",
+        "password",
+        "pattern"
+      ]
+    },
+    "techUnlockCode": {
+      "x-type-name": "TechUnlockCode",
+      "description": "Unlock code of the device (ADR-0010). Owner only: hidden until \"Mostrar\", never copied, never in documents, exports, search or logs.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "value",
+        "updatedAt"
+      ],
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/techUnlockCodeType"
+        },
+        "value": {
+          "description": "A PIN is digits only. A pattern is its 4 to 9 dots, numbered from 1 by rows, in order: 1-5-9-6.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "description": "Device time of the last change or confirmation.",
+          "$ref": "common.schema.json#/$defs/instant"
+        }
+      }
+    },
+    "techDevice": {
+      "x-type-name": "TechDevice",
+      "description": "tech/main/devices/{deviceId}. Always of the same client; it has a brand, a model or both.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "clientId",
+        "category",
+        "schemaVersion"
+      ],
+      "properties": {
+        "clientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "category": {
+          "$ref": "common.schema.json#/$defs/deviceCategory"
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "serialOrImei": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "unlockCode": {
+          "$ref": "#/$defs/techUnlockCode"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

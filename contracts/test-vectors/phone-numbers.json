@@ -1,0 +1,24 @@
+{
+  "description": "Phone numbers as people write them → E.164. Spaces, dots, hyphens and brackets are dropped; a leading 00 becomes +; 9 digits starting with 2, 3 or 9 are Portuguese and get +351; any other number needs its country code. The same rule as the contact of public-tracking.json and of the forms of the site.",
+  "cases": [
+    { "input": "912 345 678", "phoneE164": "+351912345678" },
+    { "input": "912345678", "phoneE164": "+351912345678" },
+    { "input": " 210-000-001 ", "phoneE164": "+351210000001" },
+    { "input": "300.000.001", "phoneE164": "+351300000001" },
+    { "input": "+351 910 000 001", "phoneE164": "+351910000001" },
+    { "input": "00351910000001", "phoneE164": "+351910000001" },
+    { "input": "(+351) 910 000 001", "phoneE164": "+351910000001" },
+    { "input": "+34 600 000 001", "phoneE164": "+34600000001" },
+    { "input": "0044 20 7946 0000", "phoneE164": "+442079460000" }
+  ],
+  "rejected": [
+    { "input": "", "reason": "empty" },
+    { "input": "12345", "reason": "too short" },
+    { "input": "91 234 567", "reason": "8 digits" },
+    { "input": "510000001", "reason": "not a Portuguese number and no country code" },
+    { "input": "351910000001", "reason": "country code without + or 00" },
+    { "input": "+0 910 000 001", "reason": "no country code starts with 0" },
+    { "input": "912 345 67a", "reason": "a letter" },
+    { "input": "+351 910 000 001 910 000 001", "reason": "two numbers" }
+  ]
+}
