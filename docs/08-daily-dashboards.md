@@ -54,7 +54,7 @@ flowchart TB
 
 | Card | Content | Source |
 |---|---|---|
-| Atenção hoje | In R1: card statements to pay (one line per card), pendings (one line), recurring transactions to review (one line), the next 7 days, the messages without an answer and the lack of a backup for more than 7 days. Merged list from all modules, sorted by urgency (overdue → today → this week), with the module colour (Finance emerald, Tech blue, Test amber) | `notifications/main/items` due ≤ 7 days, Tech alert queries, bridge `pending`, upload queue, `system/settings.lastBackupAt` |
+| Atenção hoje | In R1: the setup wizard until it is finished (one line), card statements to pay (one line per card), pendings (one line), recurring transactions to review (one line), the next 7 days, the messages without an answer and the lack of a backup for more than 7 days. Merged list from all modules, sorted by urgency (overdue → today → this week), with the module colour (Finance emerald, Tech blue, Test amber) | `notifications/main/items` due ≤ 7 days, Tech alert queries, bridge `pending`, upload queue, `system/settings.lastBackupAt` |
 | Finance | Available balance, spending this month vs. the same day last month, savings rate | `summaries` of this month and the previous one, accounts |
 | Tech | Delivered this month, revenue, profit, amount due, WOs by status (mini bar) | `monthlyStats/{month}`, status counters |
 | Test | Test sessions imported and cancelled this month, open sessions, published catalog version | `testSessions` (indexed by status), `testCatalog/published` |
