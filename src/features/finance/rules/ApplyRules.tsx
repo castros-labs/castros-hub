@@ -5,17 +5,16 @@ import type { FinanceTransaction } from '../../../contracts/index.ts';
 import { formatDate } from '../../../core/i18n/format.ts';
 import { useLive } from '../../../core/live.ts';
 import { useOnline } from '../../../core/online.ts';
-import { LedgerError } from '../../../domain/finance/record.ts';
 import { applyRules, type Applied } from '../../../domain/finance/rules.ts';
+import { useBatch, type Batch } from '../batch.ts';
+import { BatchProgress, moves, skippedText } from '../BatchProgress.tsx';
 import type { Doc } from '../data/documents.ts';
 import { categories, categoryRules, entities, uncategorizedTransactions } from '../data/finance.ts';
 import { categorize, changeOf } from '../data/ledgerWrites.ts';
 import { auditApply } from '../data/ruleWrites.ts';
-import { counted, InvalidNotice } from '../texts.tsx';
+import { InvalidNotice } from '../texts.tsx';
 import { signedAmount } from '../transactions/amount.ts';
 import { kindOf, ruleTitle } from './rules.ts';
-
-const moves = (count: number) => counted(count, 'movimento', 'movimentos');
 
 /** "Aplicar aos por categorizar" (RF-FIN-26): shows what changes, and only then changes it. Reads nothing until it is opened. */
 export function ApplyRules() {
@@ -31,42 +30,36 @@ export function ApplyRules() {
   return <Preview onClose={() => setOpen(false)} />;
 }
 
-type Progress = { done: number; total: number };
-
 function Preview({ onClose }: { onClose: () => void }) {
   const online = useOnline();
   const { data: waiting, failed } = useLive(uncategorizedTransactions);
   const { data: rules } = useLive(categoryRules);
   const { data: allCategories } = useLive(categories);
   const { data: merchants } = useLive(entities);
-  const [progress, setProgress] = useState<Progress>();
+  const { progress, run, stop } = useBatch();
   const [result, setResult] = useState('');
   const [error, setError] = useState('');
   // Changed here already: the list takes a moment to hear about it.
   const [settled, setSettled] = useState<ReadonlySet<string>>(new Set());
   const title = useRef<HTMLSpanElement>(null);
-  const isStopped = useRef(false);
 
   useEffect(() => {
     title.current?.focus();
-    isStopped.current = false;
-    // Leaving the page stops it after the one that is being written. The rest can be applied later.
-    return () => {
-      isStopped.current = true;
-    };
   }, []);
 
   const plan =
     waiting && rules && allCategories && applyRules(rules.list, waiting.list.filter(({ id }) => !settled.has(id)), kindOf(allCategories));
 
   const apply = async (changes: readonly Applied[]) => {
-    const total = changes.length;
-    isStopped.current = false;
     setError('');
     setResult('');
-    setProgress({ done: 0, total });
+    let batch: Batch<Applied>;
     try {
-      await auditApply(total);
+      batch = await run(
+        changes,
+        ({ id, value, result: given }) => categorize(changeOf({ id, value }), given),
+        () => auditApply(changes.length),
+      );
     } catch (failure) {
       const isRefused = failure instanceof Error && 'code' in failure && failure.code === 'permission-denied';
       setError(
@@ -74,40 +67,20 @@ function Preview({ onClose }: { onClose: () => void }) {
           ? 'O servidor recusou e nada mudou. Falta publicar as regras novas do Firestore.'
           : 'Nada mudou. Verifique a ligação e tente de novo.',
       );
-      setProgress(undefined);
       return;
     }
-    const changed: string[] = [];
-    let done = 0;
-    let isBroken = false;
-    // One at a time: they write to the same summary of the month.
-    for (const { id, value, result: given } of changes) {
-      if (isStopped.current) break;
-      try {
-        if (await categorize(changeOf({ id, value }), given)) changed.push(id);
-      } catch (failure) {
-        // Another device changed it or deleted it: it is not the one that was shown any more.
-        if (!(failure instanceof LedgerError)) {
-          isBroken = true;
-          break;
-        }
-      }
-      done += 1;
-      setProgress({ done, total });
-    }
-    setSettled((before) => new Set([...before, ...changed]));
-    setProgress(undefined);
-    const skipped = done - changed.length;
+    const { changed, skipped, left, failure } = batch;
+    setSettled((before) => new Set([...before, ...changed.map(({ id }) => id)]));
     setResult(
       [
         `${moves(changed.length)} com categoria.`,
-        skipped > 0 && `${moves(skipped)} ${skipped === 1 ? 'mudou' : 'mudaram'} entretanto noutro aparelho e ${skipped === 1 ? 'ficou' : 'ficaram'} como ${skipped === 1 ? 'estava' : 'estavam'}.`,
-        done < total && 'Os restantes ficaram por categorizar: pode aplicar outra vez.',
+        skippedText(skipped),
+        left.length > 0 && 'Os restantes ficaram por categorizar: pode aplicar outra vez.',
       ]
         .filter(Boolean)
         .join(' '),
     );
-    if (isBroken) setError('Parou a meio. Verifique a ligação e aplique outra vez.');
+    if (failure !== undefined) setError('Parou a meio. Verifique a ligação e aplique outra vez.');
     title.current?.focus();
   };
 
@@ -126,15 +99,7 @@ function Preview({ onClose }: { onClose: () => void }) {
         {result}
       </p>
       {progress ? (
-        <>
-          <progress aria-label="A aplicar as regras" value={progress.done} max={progress.total} className="accent-module h-2 w-full" />
-          <p className="text-muted-foreground text-sm tabular-nums">
-            {progress.done} de {moves(progress.total)}. Não feche esta página.
-          </p>
-          <Button variant="outline" onClick={() => (isStopped.current = true)}>
-            Parar
-          </Button>
-        </>
+        <BatchProgress label="A aplicar as regras" progress={progress} onStop={stop} />
       ) : !plan ? (
         !failed && <p className="text-muted-foreground text-sm">A carregar…</p>
       ) : (
