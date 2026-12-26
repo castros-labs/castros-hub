@@ -69,7 +69,7 @@ Decided on 2026-12-21.
 - **Entidades** page in the Hub with the editable **ficha do comerciante** (name, NIFs, rename, merge): one name per company, the NIF as identity
 - Monthly summaries + Hub dashboard v1, audit log and its view, manual backup (Drive or download) + verify, local restore script
 - **"Hoje" screens**: Hub landing page and Finance home with the common rules ([08-daily-dashboards](08-daily-dashboards.md)); they grow with each module
-- Hub: bulk changes of category and "Por conta de", CSV export, keyboard shortcuts (RF-FIN-88, 89) and "Anexar fatura" (RF-FIN-82)
+- Hub: bulk changes of category and "Por conta de", CSV export, keyboard shortcuts (RF-FIN-88, 89) and "Anexar fatura" (RF-FIN-77, 82, 83)
 
 ### R2 — Tech MVP
 
@@ -80,7 +80,8 @@ Decided on 2026-12-21.
 - **Price book** fed by every quote, with reference-shop prices and history
 - Cancelled WOs: keep parts in inventory or return them to the supplier, with the loss and return bridge events
 - Parts, payments, bridge producer + Finance inbox, consumables & tools tab
-- Drive folders for WOs, photos, intake and service-summary PDFs (client prices only); Drive and the upload queue already exist from R1
+- Drive folders for WOs, photos, intake and service-summary PDFs (client prices only); Drive and the upload queue of the apps already exist from R1
+- Upload queue of the Hub, for photos taken without a connection, with "Enviar pendentes (n)" (RF-HUB-16, 17): in R1 the Hub sends a receipt at once
 - Tech dashboard v1 and alerts
 
 ### R3 — Test MVP

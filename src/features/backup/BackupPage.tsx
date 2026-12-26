@@ -5,12 +5,12 @@ import { Section } from '../../components/Section.tsx';
 import { ConfirmDialog } from '../../components/ui/alert-dialog.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { isDriveConfigured, prepareDrive } from '../../core/drive/access.ts';
-import { formatInstant } from '../../core/i18n/format.ts';
+import { formatInstant, formatSize } from '../../core/i18n/format.ts';
 import { useLive } from '../../core/live.ts';
 import { useOnline } from '../../core/online.ts';
 import { backupDates } from './dates.ts';
 import { isRunning, startBackup, useBackupJob, type BackupJob } from './job.ts';
-import { documentsText, sizeText } from './texts.ts';
+import { documentsText } from './texts.ts';
 import { VerifySection } from './VerifySection.tsx';
 
 export const Route = createLazyRoute('/definicoes/copia')({ component: BackupPage });
@@ -102,7 +102,7 @@ function jobText(job: Exclude<BackupJob, { step: 'failed' }>): string {
     case 'done': {
       const where = job.to === 'drive' ? 'Cópia guardada no Google Drive' : 'Cópia descarregada';
       const date = job.isDateSaved ? '' : ' A data não ficou registada no Hub.';
-      return `${where}: ${job.name} · ${documentsText(job.documents)} · ${sizeText(job.sizeBytes)}.${date}`;
+      return `${where}: ${job.name} · ${documentsText(job.documents)} · ${formatSize(job.sizeBytes)}.${date}`;
     }
   }
 }

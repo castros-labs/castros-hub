@@ -7,11 +7,6 @@ export const count = (value: number): string => String(value).replace(/\B(?=(\d{
 
 export const documentsText = (value: number): string => `${count(value)} ${value === 1 ? 'documento' : 'documentos'}`;
 
-export function sizeText(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))}${NBSP}KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')}${NBSP}MB`;
-}
-
 export const PROBLEMS: Record<BackupProblem, string> = {
   damaged: 'O ficheiro está estragado. Não serve para repor os dados.',
   notBackup: 'Este ficheiro não é uma cópia de segurança do Hub.',
