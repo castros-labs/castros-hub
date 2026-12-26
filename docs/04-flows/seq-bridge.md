@@ -13,7 +13,7 @@ sequenceDiagram
   participant FA as castros-finance (or Hub Finance)
 
   O->>TA: Register payment WO-0042: 70,00 € · MB Way → fundingKey "mbPersonal"
-  TA->>FS: batch (works offline):<br/>• workOrders/{wo}/payments/{p} {amountCents: 7000, …}<br/>• workOrders/{wo}.payment.{paidCents,status}<br/>• bridge/main/events/wo-{wo}-pay-1 {direction: in, status: pending}
+  TA->>FS: batch (works offline):<br/>• workOrders/{wo}.payments.{n} {amountCents: 7000, …}<br/>• workOrders/{wo}.payment (summary)<br/>• bridge/main/events/wo-{wo}-pay-{n} {direction: in, status: pending}
   Note over TA,FS: Deterministic ID: re-sending the same write cannot create duplicates
 
   FS-->>FA: Snapshot listener on events where status == pending
@@ -28,8 +28,8 @@ sequenceDiagram
 
   Note over O,TA: Days later the payment is corrected (it was 65,00 €)
   O->>TA: Edit payment → 65,00 €
-  TA->>FS: get events/wo-{wo}-pay-1 → status confirmed
-  TA->>FS: batch:<br/>• events/wo-{wo}-pay-1-rev-1 {kind: reversal, direction: out, 7000, reversesEventId}<br/>• events/wo-{wo}-pay-2 {direction: in, 6500, pending}<br/>• payments/{p} updated + audit entry
+  TA->>FS: read events/wo-{wo}-pay-{n} → status confirmed
+  TA->>FS: transaction (needs a connection):<br/>• events/wo-{wo}-pay-{n}-rev-1 {kind: reversal, direction: out, 7000, reversesEventId}<br/>• events/wo-{wo}-pay-{n+1} {direction: in, 6500, pending}<br/>• payments.{n} updated + audit entry
   FA-->>O: 2 pending items (reversal + new payment) → confirm both
 ```
 
@@ -67,6 +67,12 @@ stateDiagram-v2
 | Change or cancellation after confirmation | `{originalId}-rev-{k}` | `reversal` | inverse of the original |
 
 `description` is generic (`"WO-0042 · pagamento"`). It never contains client names.
+
+- The `n` of a payment is unique (milliseconds and three random digits), so two phones without a connection never choose the same one. After a correction of a confirmed event, the payment goes on in `n + 1`: the same correction made twice stays one.
+- **Annulled** while `pending`: the same event becomes `dismissed`. After that: only the reversal.
+- A change that does not move money (deposit ↔ payment) writes no event.
+- An event confirmed while the phone had no connection: the rules refuse the rewritten event and everything written with it. The app tells the owner, who corrects it again.
+- A work order that gets its final number updates the number shown by its `pending` events.
 
 ## Consumer rules (castros-finance)
 

@@ -14,7 +14,7 @@
 | Months | `string` `YYYY-MM` (`accountingMonth`, summary IDs) |
 | Instants | `timestamp` (`*At`), written with `serverTimestamp()` when possible |
 | Common fields | Every mutable document has `createdAt`, `updatedAt` (`timestamp`) and `schemaVersion` (`int`, starts at `1`) |
-| Soft delete | `deletedAt: timestamp \| null` on transactions, trades, warranties, parts, payments and overhead expenses. Physical deletes are rare and always audited |
+| Soft delete | `deletedAt: timestamp \| null` on transactions, trades, warranties, parts and overhead expenses. Physical deletes are rare and always audited |
 | Changes only | Clients keep a local copy of the finance reference collections (`accounts`, `paymentMethods`, `categories`, `portfolios`, `entities`, `categoryRules`, `cardStatements`, `thirdParties`, `recurring`) and of the tech ones (`clients`, `devices`, `workOrders`) and ask the server only for `updatedAt >` their last sync. **Every write there sets `updatedAt: serverTimestamp()`, and every physical delete also sets `lastDeletionAt` of the domain (`finance/main` or `tech/main`)**, in the same batch: a deleted document never shows up in a query of changes. A script or a client that skips this leaves the others with old data for up to 30 days |
 | Optional fields | Written as absent (not `null`) unless `null` carries meaning (`woNumber`, `deletedAt`) |
 | Text limits | `description` ≤ 120 chars, `notes` ≤ 1000 chars, `summary` ≤ 200 chars (validated in rules for critical paths) |
@@ -41,7 +41,7 @@ flowchart LR
 
   T --> Tm["main 📄"]
   Tm --> T1["clients"] & T2["devices"] & T3["workOrders"] & T4["stockItems"] & T5["stockMovements"] & T6["overheadExpenses"] & T7["counters"] & T8["testSessions"] & T9["monthlyStats"] & T10["priceBook"] & T11["suppliers"]
-  T3 --> T3a["parts"] & T3b["payments"] & T3c["photos"] & T3d["diagnostics"] & T3e["documents"]
+  T3 --> T3a["parts"] & T3c["photos"] & T3d["diagnostics"] & T3e["documents"]
   T10 --> T10a["observations"]
 
   C --> Cd["draft 📄"] --> Cd1["tests"] & Cd2["profiles"]
@@ -258,7 +258,7 @@ Written by the app at the first open of a new month: `liquidityCents`, `emergenc
 
 | Field | Type | Notes |
 |---|---|---|
-| `fundingSources` | array `[{key, label}]` | e.g. `cash` "Numerário", `checking` "Conta à ordem", `cardB` "Cartão B". Keys travel in bridge events |
+| `fundingSources` | array `[{key, label}]` | Absent until the owner changes them, with the defaults `cash` and `checking`. A key never changes. e.g. `cash` "Numerário", `checking` "Conta à ordem", `cardB` "Cartão B". Keys travel in bridge events |
 | `paymentMethodFunding` | map | WO payment method → funding key, e.g. `{cash: "cash", mbway: "checking", transfer: "checking"}` |
 | `alerts` | map | `{ stalledDays: 14, readyDays: 7, testSessionOpenHours: 24, partLateDays: 14, claimStalledDays: 14, claimExceptionWindowDays: 30 }` |
 | `carriers` | array | `[{name: "Correio registado", trackingUrlTemplate: "…{tracking}…"}]` |
@@ -303,7 +303,8 @@ Written by the app at the first open of a new month: `liquidityCents`, `emergenc
 | `previousQuote` | map | | `{ quote, internal, status }`: the approved quote and the state it had, while a newer one waits for the client. Put back if the client declines |
 | `finalPriceCents`, `laborCents`, `shippingClientCents` | int | | Total (multiple of 5 €) = Σ client part prices + shipping charged (cost rounded up to the euro) + labour. Labour starts at 20,00 € and absorbs rounding and the competitor adjustment. Written when the quote is approved, or typed at the delivery |
 | `partsCostCents`, `partsClientCents`, `shippingCostCents` | int | ✔ | Written with the parts when a quote is approved or taken back; maintained with `increment()` once parts are added one by one (cost includes gifts; client excludes them) |
-| `payment` | map | ✔ | `{ status: unpaid\|partial\|paid\|settled\|depositToRefund, paidCents, depositCents }`. The last two are of a cancelled WO |
+| `payment` | map | ✔ | `{ status: unpaid\|partial\|paid\|settled\|depositToRefund, paidCents, depositCents }`. The last two states are of a cancelled WO. Summary when the WO was last written: readers add it up from `payments` |
+| `payments` | map `<paymentId, payment>` | | `{ kind: deposit\|payment\|refund, amountCents, method: cash\|mbway\|transfer, receivedOn, fundingKey, eventId, annulledAt }`. `paymentId`: digits only, unique without a connection. Clients write **only the key of the payment they change**, so two devices keep both. Never deleted: `annulledAt` stops it from counting. `eventId` is its current bridge event |
 | `deliveredOn` | date | | First delivery: profit date |
 | `redeliveredOn` | date | | Last delivery after a return in warranty |
 | `repairWarranty` | map | ✔ | `{ enabled, days, until }`. `until` exists after the delivery. A later delivery only moves it when a part was replaced |
@@ -324,7 +325,6 @@ A WO is physically deleted only in `received` (created by mistake), with a conne
 | Path | Key fields |
 |---|---|
 | `…/parts/{partId}` | Created when the quote is approved, with the id of the quote line. `source` (`purchase`, `stock`), `stockItemId`, `supplierId`, `supplierName`, `description`, `partType`, `priceBookId`, `quantity`, `unitCostCents` (base cost, may be 0), `shippingCents`, `margin` (`{mode: auto\|percent\|amount\|price, value, profileId}`, internal), `clientUnitCents` (frozen at approval, whole euros), `isGift`, `giftHostPartId`, `isDropped` (arrived, but it is not in the approved quote: a cost that is not charged), `state` (`planned` pendente de compra, `ordered`, `received`, `installed`, `keptInInventory`, `returnedToSupplier`, `backToStock`), `orderedOn`, `orderRef`, `trackingNumber`, `expectedOn`, `receivedOn` (starts the supplier warranty), `installedOn`, `warranty` (`{unit: days\|months, value}` from the supplier, editable), `warrantyUntil`, `warrantyClaim` (`{status: exceptionRequested\|exceptionRefused\|rmaOpen\|shipped\|confirmedReplacement\|confirmedRefund\|rejected, openedOn, description, videoId (required), exception {requestedOn, decidedOn}, rmaNumber, rmaOpenedOn, shipment {shippedOn, carrier, trackingNumber, costCents, proofId}, resolvedOn, partRefundCents, shippingRefund {asked, cents, receivedOn}, lastStepAt}`), `replacesPartId`, `expensedUnits` (stock units whose cost was already booked by a cancelled WO: count 0 in this WO's cost), `invoice` (`DriveFileRef`), `fundingKey`, `bridgeEventId`, `deletedAt` |
-| `…/payments/{paymentId}` | `kind` (`deposit`, `payment`, `refund`), `amountCents`, `method` (`cash`, `mbway`, `transfer`), `receivedOn`, `fundingKey`, `bridgeEventId`, `reversedAt`, `reversalEventId` |
 | `…/photos/{photoId}` | `kind` (`intake`, `during`, `output`, `supplierInvoice`, `warrantyVideo`), `file` (`DriveFileRef` or absent while queued; `mimeType` `image/jpeg` or `video/mp4`), `takenAt`, `durationSec` (videos). Max 20 photos and 5 videos (≤ 200 MB each) per WO |
 | `…/diagnostics/{diagId}` | `source` (`qr`, `checklist`), `outcome` (`completed`, `cancelled`), `testSessionId`, `cancellation {reasonCode, reasonText}` (from the QR `x` block), `phase` (`pre`, `post`), `importedAt`, `importedVia` (`tech`, `hub`), `sha256` (of `rawQr`, duplicate detection), `catalogVersion`, `platform`, `profileCode`, `mode`, `device {manufacturer, model, os}`, `startedAt`, `durationSec`, `results [{index, code, status, value, note}]`, `battery {…}`, `summary {passed, failed, skipped, notApplicable}`, `rawQr` (≤ 5000 chars, not indexed), `supersedesId` |
 | `…/documents/{docId}` | `kind` (`intakeReceipt`, `serviceSummary`), `version`, `generatedAt`, `numberAtGeneration`, `includesDiagnostics`, `inputHash` (detects "desatualizado"), `file` (`DriveFileRef`), `regenerateOnFinalNumber`, `deletedForGdprAt` |
