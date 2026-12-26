@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.0
+
+- Work orders of castro's tech: `TechWorkOrder` with its history, warranty, closure and payment state, and `TechCounter`.
+- `TechUnlockCode.updatedInWo`. Clients before this version cannot read a device that has it.
+
 ## 0.14.0
 
 - castro's tech setup: `TechSettings`, `TechClient` with its `TechReferral`, `TechDevice` with its `TechUnlockCode`.

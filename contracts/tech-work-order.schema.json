@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/tech-work-order.schema.json",
+  "title": "castro's tech work orders",
+  "description": "Work orders under tech/main, written by the Android app and the Hub. createdAt and updatedAt are Firestore timestamps handled by the repositories and are not part of these shapes. Quote, parts, payments, photos and tests join with their slices.",
+  "$defs": {
+    "techWorkOrderStatus": {
+      "description": "The first eight are the main states, in order. closed is \"Concluída\": finished without repair, always cancelled with a reason. inWarranty is reopened within the repair warranty (castros-tech docs/04-domain/wo-lifecycle.md).",
+      "enum": [
+        "received",
+        "diagnosing",
+        "awaitingApproval",
+        "awaitingParts",
+        "awaitingRepair",
+        "repairing",
+        "ready",
+        "delivered",
+        "closed",
+        "inWarranty"
+      ]
+    },
+    "techStatusChange": {
+      "x-type-name": "TechStatusChange",
+      "description": "One change of state (RF-TECH-10).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "at"
+      ],
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/techWorkOrderStatus"
+        },
+        "at": {
+          "description": "Device time of the change.",
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "note": {
+          "description": "Why it went back, or what was answered on the way. Never a name or a code.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "techClientSnapshot": {
+      "x-type-name": "TechClientSnapshot",
+      "description": "The client as it was at intake, for the documents. Cleared on anonymisation.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "description": "Name of the client.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "phoneE164": {
+          "$ref": "common.schema.json#/$defs/phoneE164"
+        }
+      }
+    },
+    "techDeviceSnapshot": {
+      "x-type-name": "TechDeviceSnapshot",
+      "description": "The device as it was at intake, for the documents. Never its unlock code.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "category"
+      ],
+      "properties": {
+        "category": {
+          "$ref": "common.schema.json#/$defs/deviceCategory"
+        },
+        "brand": {
+          "description": "Brand.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "model": {
+          "description": "Model.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "serialOrImei": {
+          "description": "Serial number or IMEI.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      }
+    },
+    "techRepairWarranty": {
+      "x-type-name": "TechRepairWarranty",
+      "description": "Warranty of the repair (RF-TECH-14, 15).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "days"
+      ],
+      "properties": {
+        "enabled": {
+          "description": "On by default.",
+          "type": "boolean"
+        },
+        "days": {
+          "description": "90 by default.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "until": {
+          "description": "Last day covered: first delivery + days. A later delivery only moves it when a part was replaced: that delivery + days. Absent before the first delivery and when the warranty is off.",
+          "$ref": "common.schema.json#/$defs/date"
+        }
+      }
+    },
+    "techClosureReason": {
+      "description": "Why a work order finished without repair (RF-TECH-13).",
+      "enum": [
+        "quoteDeclined",
+        "noRepairPossible",
+        "partUnavailable",
+        "clientGaveUp",
+        "other"
+      ]
+    },
+    "techClosure": {
+      "x-type-name": "TechClosure",
+      "description": "Only with status closed. Removed when the work order is reopened.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "outcome",
+        "reason",
+        "closedOn"
+      ],
+      "properties": {
+        "outcome": {
+          "enum": [
+            "cancelled"
+          ]
+        },
+        "reason": {
+          "$ref": "#/$defs/techClosureReason"
+        },
+        "note": {
+          "description": "Required with reason other. Never personal data.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "closedOn": {
+          "description": "Day of the cancellation.",
+          "$ref": "common.schema.json#/$defs/date"
+        }
+      }
+    },
+    "techPaymentStatus": {
+      "description": "Rules in test-vectors/tech-pricing.json, paymentStatus. The last two only with status closed.",
+      "enum": [
+        "unpaid",
+        "partial",
+        "paid",
+        "settled",
+        "depositToRefund"
+      ]
+    },
+    "techPaymentState": {
+      "x-type-name": "TechPaymentState",
+      "description": "Summary of the payments (RF-TECH-26).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "paidCents",
+        "depositCents"
+      ],
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/techPaymentStatus"
+        },
+        "paidCents": {
+          "description": "Received minus refunded.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "depositCents": {
+          "description": "Part of it received as a deposit.",
+          "$ref": "common.schema.json#/$defs/cents"
+        }
+      }
+    },
+    "techWorkOrder": {
+      "x-type-name": "TechWorkOrder",
+      "description": "tech/main/workOrders/{woId}",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "woNumber",
+        "provisionalNumber",
+        "numberStatus",
+        "clientId",
+        "deviceId",
+        "clientSnapshot",
+        "deviceSnapshot",
+        "status",
+        "statusHistory",
+        "lastStatusChangeAt",
+        "receivedOn",
+        "reportedProblem",
+        "repairWarranty",
+        "warrantyReopenCount",
+        "partsCostCents",
+        "partsClientCents",
+        "shippingCostCents",
+        "payment",
+        "photoCount",
+        "schemaVersion"
+      ],
+      "properties": {
+        "woNumber": {
+          "description": "Final number, given once by a transaction. null while provisional.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^WO-[0-9]{4,}$"
+        },
+        "provisionalNumber": {
+          "$ref": "common.schema.json#/$defs/provisionalWoNumber"
+        },
+        "numberStatus": {
+          "x-type-name": "TechNumberStatus",
+          "enum": [
+            "provisional",
+            "final"
+          ],
+          "x-enum-names": [
+            "provisional",
+            "definitive"
+          ]
+        },
+        "clientId": {
+          "description": "Client. Never changes.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "deviceId": {
+          "description": "Device of that client. Never changes.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "clientSnapshot": {
+          "$ref": "#/$defs/techClientSnapshot"
+        },
+        "deviceSnapshot": {
+          "$ref": "#/$defs/techDeviceSnapshot"
+        },
+        "status": {
+          "$ref": "#/$defs/techWorkOrderStatus"
+        },
+        "statusHistory": {
+          "description": "Grows with every change; the last 50 stay. Two devices can add to it: read it sorted by at.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 60,
+          "items": {
+            "$ref": "#/$defs/techStatusChange"
+          }
+        },
+        "lastStatusChangeAt": {
+          "description": "Of the last change of state.",
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "receivedOn": {
+          "description": "Day of the intake.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "reportedProblem": {
+          "description": "What the client says. Never personal data.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "visibleDamage": {
+          "description": "Damage seen at intake.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "diagnosis": {
+          "description": "What was found.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "resolution": {
+          "description": "What was done. Required from ready on.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "finalPriceCents": {
+          "description": "Total for the client, a multiple of 5 €. Required from delivered on.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "laborCents": {
+          "description": "Final price − parts − shipping charged. Without parts, the whole price.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "deliveredOn": {
+          "description": "First delivery: the profit date. A later one, after a return in warranty, never moves it.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "redeliveredOn": {
+          "description": "Last delivery after a return in warranty.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "repairWarranty": {
+          "$ref": "#/$defs/techRepairWarranty"
+        },
+        "warrantyReopenCount": {
+          "description": "Returns in warranty.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "closure": {
+          "$ref": "#/$defs/techClosure"
+        },
+        "partsCostCents": {
+          "description": "Cost of the parts, gifts included. Kept by the parts.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "partsClientCents": {
+          "description": "Price of the parts for the client. Kept by the parts.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "shippingCostCents": {
+          "description": "Cost of the shipping. Kept by the parts.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "payment": {
+          "$ref": "#/$defs/techPaymentState"
+        },
+        "photoCount": {
+          "description": "At most 20 photos.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "techCounter": {
+      "x-type-name": "TechCounter",
+      "description": "tech/main/counters/workOrders. Moves only in the transaction that gives the number (hub docs/04-flows/seq-wo-numbering.md).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "next",
+        "schemaVersion"
+      ],
+      "properties": {
+        "next": {
+          "description": "Number of the next work order.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

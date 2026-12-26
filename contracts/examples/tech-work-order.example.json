@@ -1,0 +1,121 @@
+{
+  "counter": {
+    "next": 43,
+    "schemaVersion": 1
+  },
+  "workOrders": {
+    "woA": {
+      "woNumber": "WO-0042",
+      "provisionalNumber": "WO-TMP-7QK2",
+      "numberStatus": "final",
+      "clientId": "clientA",
+      "deviceId": "deviceA",
+      "clientSnapshot": {
+        "name": "Cliente A",
+        "phoneE164": "+351910000001"
+      },
+      "deviceSnapshot": {
+        "category": "phone",
+        "brand": "Marca A",
+        "model": "Modelo X",
+        "serialOrImei": "000000000000001"
+      },
+      "status": "delivered",
+      "statusHistory": [
+        {
+          "status": "received",
+          "at": "2026-11-16T10:00:00Z"
+        },
+        {
+          "status": "repairing",
+          "at": "2026-11-18T09:30:00Z"
+        },
+        {
+          "status": "ready",
+          "at": "2026-11-19T17:00:00Z"
+        },
+        {
+          "status": "delivered",
+          "at": "2026-11-20T18:00:00Z"
+        }
+      ],
+      "lastStatusChangeAt": "2026-11-20T18:00:00Z",
+      "receivedOn": "2026-11-16",
+      "reportedProblem": "Não carrega.",
+      "visibleDamage": "Risco no canto superior.",
+      "diagnosis": "Conector de carga sujo.",
+      "resolution": "Limpeza do conector de carga.",
+      "finalPriceCents": 2000,
+      "laborCents": 2000,
+      "deliveredOn": "2026-11-20",
+      "repairWarranty": {
+        "enabled": true,
+        "days": 90,
+        "until": "2027-02-18"
+      },
+      "warrantyReopenCount": 0,
+      "payment": {
+        "status": "unpaid",
+        "paidCents": 0,
+        "depositCents": 0
+      },
+      "partsCostCents": 0,
+      "partsClientCents": 0,
+      "shippingCostCents": 0,
+      "photoCount": 0,
+      "schemaVersion": 1
+    },
+    "woB": {
+      "woNumber": null,
+      "provisionalNumber": "WO-TMP-M3X9",
+      "numberStatus": "provisional",
+      "clientId": "clientF",
+      "deviceId": "deviceB",
+      "clientSnapshot": {
+        "name": "Cliente F"
+      },
+      "deviceSnapshot": {
+        "category": "console",
+        "model": "Consola B"
+      },
+      "status": "closed",
+      "statusHistory": [
+        {
+          "status": "received",
+          "at": "2026-12-16T11:00:00Z"
+        },
+        {
+          "status": "diagnosing",
+          "at": "2026-12-17T09:00:00Z"
+        },
+        {
+          "status": "closed",
+          "at": "2026-12-18T12:00:00Z"
+        }
+      ],
+      "lastStatusChangeAt": "2026-12-18T12:00:00Z",
+      "receivedOn": "2026-12-16",
+      "reportedProblem": "Não dá imagem.",
+      "repairWarranty": {
+        "enabled": true,
+        "days": 90
+      },
+      "warrantyReopenCount": 0,
+      "closure": {
+        "outcome": "cancelled",
+        "reason": "quoteDeclined",
+        "closedOn": "2026-12-18"
+      },
+      "payment": {
+        "status": "settled",
+        "paidCents": 0,
+        "depositCents": 0
+      },
+      "partsCostCents": 0,
+      "partsClientCents": 0,
+      "shippingCostCents": 0,
+      "photoCount": 0,
+      "schemaVersion": 1
+    }
+  }
+}

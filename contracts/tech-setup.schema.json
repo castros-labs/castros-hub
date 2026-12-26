@@ -245,6 +245,12 @@
         "updatedAt": {
           "description": "Device time of the last change or confirmation.",
           "$ref": "common.schema.json#/$defs/instant"
+        },
+        "updatedInWo": {
+          "description": "Work order in which it was last changed or confirmed. Absent when set on the device page.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
         }
       }
     },

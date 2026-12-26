@@ -25,6 +25,7 @@ Checks beyond JSON Schema:
   * Recurring: the months to create, the next date and what is left follow the rules.
   * Month comparison: the same day of the previous month, the savings rate and the top
     categories follow the rules.
+  * Work orders: changes of state and the last day of warranty follow the rules.
   * Site content: checksum matches; public tracking ids are the SHA-256 of their input.
   * WO document: subtotal/total/labour arithmetic is consistent.
 """
@@ -36,7 +37,7 @@ import re
 import sys
 import unicodedata
 import zlib
-from datetime import date
+from datetime import date, timedelta
 from fractions import Fraction
 from pathlib import Path
 
@@ -199,6 +200,77 @@ for device_id, device in workshop["devices"].items():
     check_def("tech-setup.schema.json#/$defs/techDevice", device, f"tech device {device_id}")
     if device["clientId"] not in workshop["clients"] or not (device.get("brand") or device.get("model")):
         errors.append(f"tech device {device_id}: needs its client, and a brand or a model")
+
+
+MAIN_STATES = ["received", "diagnosing", "awaitingApproval", "awaitingParts", "awaitingRepair", "repairing", "ready", "delivered"]
+
+
+def change_status(c: dict) -> str:
+    """Reference for the changes of state of a work order."""
+    old, new, rework = c["from"], c["to"], c.get("delivered", False)
+    path = ["delivered", "inWarranty", "ready", "delivered"] if rework else MAIN_STATES
+    if old == "closed":
+        return "allowed" if new == c["before"] else "notAllowed"
+    if new == "closed":
+        if rework or old == "delivered":
+            return "notAllowed"
+        return "allowed" if c.get("reason") else "needsReason"
+    if old == "delivered" and new == "inWarranty":
+        covered = c.get("until", "") >= c["today"]
+        return "allowed" if covered or c.get("confirmed") else "needsConfirmation"
+    if old == "delivered":
+        path = MAIN_STATES if c.get("reopenCount", 0) == 0 else []
+    if old not in path or new not in path or old == new:
+        return "notAllowed"
+    at = path.index(old)
+    is_back = at > 0 and path[at - 1] == new
+    if is_back:
+        return "allowed" if c.get("reason") else "needsReason"
+    if new not in path[at + 1:]:
+        return "notAllowed"
+    if MAIN_STATES.index(new) >= MAIN_STATES.index("ready") and not c.get("resolution"):
+        return "needsResolution"
+    if new == "delivered":
+        if "finalPriceCents" not in c:
+            return "needsFinalPrice"
+        if c["finalPriceCents"] % 500:
+            return "priceNotMultipleOf5"
+    return "allowed"
+
+
+def warranty_until(c: dict) -> str | None:
+    """Reference for the last day of the repair warranty."""
+    if not c["enabled"]:
+        return None
+    if "redeliveredOn" in c and not c["partReplaced"]:
+        return c.get("until")
+    start = c.get("redeliveredOn", c.get("deliveredOn"))
+    return (date.fromisoformat(start) + timedelta(days=c["days"])).isoformat()
+
+
+rules = load("test-vectors/tech-work-orders.json")
+for c in rules["transitions"]:
+    if change_status(c) != c["expected"]:
+        errors.append(f"work order transition: {c['note']}")
+for c in rules["warranty"]:
+    if warranty_until(c) != c["expectedUntil"]:
+        errors.append(f"work order warranty: {c['note']}")
+
+repairs = load("examples/tech-work-order.example.json")
+check_def("tech-work-order.schema.json#/$defs/techCounter", repairs["counter"], "tech counter")
+for wo_id, w in repairs["workOrders"].items():
+    check_def("tech-work-order.schema.json#/$defs/techWorkOrder", w, f"tech work order {wo_id}")
+    if workshop["devices"].get(w["deviceId"], {}).get("clientId") != w["clientId"]:
+        errors.append(f"tech work order {wo_id}: the device is of another client")
+    if (w["woNumber"] is None) != (w["numberStatus"] == "provisional"):
+        errors.append(f"tech work order {wo_id}: number")
+    last = w["statusHistory"][-1]
+    if (last["status"], last["at"]) != (w["status"], w["lastStatusChangeAt"]):
+        errors.append(f"tech work order {wo_id}: history")
+    if ("closure" in w) != (w["status"] == "closed") or (w.get("finalPriceCents") or 0) % 500:
+        errors.append(f"tech work order {wo_id}: closure or price")
+    if "deliveredOn" in w and w["repairWarranty"].get("until") != warranty_until({**w["repairWarranty"], "deliveredOn": w["deliveredOn"]}):
+        errors.append(f"tech work order {wo_id}: warranty")
 
 
 def normalize_phone(text: str) -> str | None:

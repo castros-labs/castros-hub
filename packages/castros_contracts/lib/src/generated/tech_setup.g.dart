@@ -465,19 +465,22 @@ enum TechUnlockCodeType {
 
 /// Unlock code of the device (ADR-0010). Owner only: hidden until "Mostrar", never copied, never in documents, exports, search or logs.
 final class TechUnlockCode {
-  const TechUnlockCode({required this.type, required this.value, required this.updatedAt});
+  const TechUnlockCode({required this.type, required this.value, required this.updatedAt, this.updatedInWo});
 
   factory TechUnlockCode.fromJson(Object? json, [String path = r'$']) {
     final m = J.object(
       json,
       path,
-      allowed: const {'type', 'value', 'updatedAt'},
+      allowed: const {'type', 'value', 'updatedAt', 'updatedInWo'},
       required: const ['type', 'value', 'updatedAt'],
     );
     return TechUnlockCode(
       type: TechUnlockCodeType.fromJson(m['type'], '$path/type'),
       value: J.string(m['value'], '$path/value', minLength: 1, maxLength: 64),
       updatedAt: Defs.instant(m['updatedAt'], '$path/updatedAt'),
+      updatedInWo: m.containsKey('updatedInWo')
+          ? J.string(m['updatedInWo'], '$path/updatedInWo', minLength: 1, maxLength: 128)
+          : null,
     );
   }
 
@@ -489,21 +492,42 @@ final class TechUnlockCode {
   /// Device time of the last change or confirmation.
   final DateTime updatedAt;
 
-  TechUnlockCode copyWith({TechUnlockCodeType? type, String? value, DateTime? updatedAt}) =>
-      TechUnlockCode(type: type ?? this.type, value: value ?? this.value, updatedAt: updatedAt ?? this.updatedAt);
+  /// Work order in which it was last changed or confirmed. Absent when set on the device page.
+  final String? updatedInWo;
+
+  TechUnlockCode copyWith({
+    TechUnlockCodeType? type,
+    String? value,
+    DateTime? updatedAt,
+    Object? updatedInWo = J.unset,
+  }) => TechUnlockCode(
+    type: type ?? this.type,
+    value: value ?? this.value,
+    updatedAt: updatedAt ?? this.updatedAt,
+    updatedInWo: identical(updatedInWo, J.unset) ? this.updatedInWo : updatedInWo as String?,
+  );
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is TechUnlockCode && type == other.type && value == other.value && updatedAt == other.updatedAt;
+      other is TechUnlockCode &&
+          type == other.type &&
+          value == other.value &&
+          updatedAt == other.updatedAt &&
+          updatedInWo == other.updatedInWo;
 
   @override
-  int get hashCode => Object.hashAll([type, value, updatedAt]);
+  int get hashCode => Object.hashAll([type, value, updatedAt, updatedInWo]);
 
   @override
-  String toString() => 'TechUnlockCode(type: $type, value: $value, updatedAt: $updatedAt)';
+  String toString() => 'TechUnlockCode(type: $type, value: $value, updatedAt: $updatedAt, updatedInWo: $updatedInWo)';
 
-  Map<String, Object?> toJson() => {'type': type.wire, 'value': value, 'updatedAt': J.instantToJson(updatedAt)};
+  Map<String, Object?> toJson() => {
+    'type': type.wire,
+    'value': value,
+    'updatedAt': J.instantToJson(updatedAt),
+    'updatedInWo': ?updatedInWo,
+  };
 }
 
 /// tech/main/devices/{deviceId}. Always of the same client; it has a brand, a model or both.
