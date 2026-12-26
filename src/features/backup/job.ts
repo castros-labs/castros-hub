@@ -2,9 +2,10 @@
 import { FirebaseError } from 'firebase/app';
 import { useSyncExternalStore } from 'react';
 import { download } from '../../core/download.ts';
-import { DriveAccessError, forgetToken, openDrive } from '../../core/drive/access.ts';
-import { DriveError, MAX_UPLOAD_BYTES } from '../../core/drive/client.ts';
+import { forgetToken, openDrive } from '../../core/drive/access.ts';
+import { isWhole, MAX_UPLOAD_BYTES } from '../../core/drive/client.ts';
 import { resolveFolder } from '../../core/drive/folders.ts';
+import { driveText, TRY_AGAIN } from '../../core/drive/texts.ts';
 import { firebaseApp } from '../../core/firebase/app.ts';
 import { formatTime, lisbonDate } from '../../core/i18n/format.ts';
 import { backupName } from '../../domain/backup/file.ts';
@@ -51,39 +52,6 @@ export const useBackupJob = (): BackupJob | null =>
 
 export const isRunning = (state: BackupJob | null): boolean => state !== null && state.step !== 'done' && state.step !== 'failed';
 
-const TRY_AGAIN = 'Verifique a ligação e tente de novo.';
-
-/** What to tell the owner about something that failed with Google Drive. */
-export function driveText(error: unknown): string | undefined {
-  if (error instanceof DriveAccessError) {
-    switch (error.problem) {
-      case 'denied':
-        return 'Sem autorização para usar o Google Drive.';
-      case 'blocked':
-        return 'O browser bloqueou a janela da Google. Permita janelas pop-up para o Hub e tente de novo.';
-      case 'unavailable':
-        return `Não foi possível falar com a Google. ${TRY_AGAIN}`;
-      case 'otherAccount':
-        return 'Escolheu outra conta Google. Use a mesma com que entrou no Hub.';
-    }
-  }
-  if (error instanceof DriveError) {
-    switch (error.failure) {
-      case 'transient':
-        return `O Google Drive não respondeu. ${TRY_AGAIN}`;
-      case 'unauthorized':
-        return 'A autorização do Google Drive terminou. Tente de novo.';
-      case 'quota':
-        return 'O Google Drive está cheio.';
-      case 'disabled':
-        return 'A Google Drive API não está ativa neste projeto.';
-      case 'rejected':
-        return 'O Google Drive recusou o pedido.';
-    }
-  }
-  return undefined;
-}
-
 function reasonOf(error: unknown): string {
   if (error instanceof ChangedWhileReading) {
     return 'Os dados mudaram durante a leitura. Espere que os telemóveis acabem de sincronizar e tente de novo.';
@@ -119,9 +87,7 @@ async function run(to: Destination): Promise<BackupJob> {
     set({ step: 'uploading' });
     const folder = await resolveFolder(drive, BACKUPS_FOLDER);
     const file = await drive.upload({ folder, name, mimeType: MIME_TYPE, sha256, bytes });
-    // Google can take a moment to have the checksum; it always has the size.
-    const isWhole = file.sha256Checksum ? file.sha256Checksum === sha256 : Number(file.size) === sizeBytes;
-    if (!isWhole) throw new UploadError('different');
+    if (!isWhole(file, sha256, sizeBytes)) throw new UploadError('different');
     saveDate = () => saveUpload(file, MIME_TYPE, sha256, sizeBytes);
   } else {
     download(name, MIME_TYPE, bytes);

@@ -4,10 +4,11 @@ import { Button } from '../../components/ui/button.tsx';
 import { forgetToken, isDriveConfigured, openDrive } from '../../core/drive/access.ts';
 import type { DriveFile } from '../../core/drive/client.ts';
 import { findFolder } from '../../core/drive/folders.ts';
-import { formatInstant } from '../../core/i18n/format.ts';
+import { driveText } from '../../core/drive/texts.ts';
+import { formatInstant, formatSize } from '../../core/i18n/format.ts';
 import { useOnline } from '../../core/online.ts';
-import { BACKUPS_FOLDER, driveText } from './job.ts';
-import { collectionName, count, documentsText, PROBLEMS, sizeText } from './texts.ts';
+import { BACKUPS_FOLDER } from './job.ts';
+import { collectionName, count, documentsText, PROBLEMS } from './texts.ts';
 import { check, type Checked } from './worker.ts';
 
 type State =
@@ -92,7 +93,7 @@ function DriveFiles({ files, onChoose }: { files: readonly DriveFile[]; onChoose
           <span className="min-w-0 flex-1 text-sm">
             <span className="block break-words">{file.name}</span>
             <span className="text-muted-foreground block text-xs">
-              {formatInstant(new Date(file.createdTime))} · {sizeText(Number(file.size))}
+              {formatInstant(new Date(file.createdTime))} · {formatSize(Number(file.size))}
             </span>
           </span>
           <Button variant="outline" size="sm" aria-label={`Verificar ${file.name}`} onClick={() => onChoose(file)}>

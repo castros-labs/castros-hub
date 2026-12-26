@@ -35,6 +35,10 @@ export type DriveFile = {
   createdTime: string;
 };
 
+/** Google can take a moment to have the checksum; it always has the size. */
+export const isWhole = (file: DriveFile, sha256: string, sizeBytes: number): boolean =>
+  file.sha256Checksum ? file.sha256Checksum === sha256 : Number(file.size) === sizeBytes;
+
 export type DriveItemState = 'usable' | 'trashed' | 'missing';
 
 /** A pretend Drive on the PC, only for builds that use the emulators. */
@@ -72,7 +76,7 @@ function failureOf(status: number, body: unknown): DriveFailure {
   }
 }
 
-type Call = { method?: 'GET' | 'POST'; query?: Record<string, string>; body?: BodyInit; type?: string };
+type Call = { method?: 'GET' | 'POST' | 'PATCH'; query?: Record<string, string>; body?: BodyInit; type?: string };
 
 export class DriveClient {
   readonly #token: string;
@@ -176,6 +180,32 @@ export class DriveClient {
         return this.#json<DriveFile>(`/drive/v3/files/${id}`, { query: { fields: FIELDS } });
       }
       throw error;
+    }
+  }
+
+  /** The same content, already in the folder (RF-HUB-14). */
+  async findCopy(folder: string, sha256: string): Promise<DriveFile | undefined> {
+    const { files } = await this.#json<{ files?: DriveFile[] }>('/drive/v3/files', {
+      query: {
+        q: `'${folder}' in parents and trashed = false and appProperties has { key='sha256' and value='${sha256}' }`,
+        fields: `files(${FIELDS})`,
+        pageSize: '1',
+      },
+    });
+    return files?.[0];
+  }
+
+  /** To the trash, where Google deletes it after 30 days. One that is gone already is fine. */
+  async trash(id: string): Promise<void> {
+    try {
+      await this.#send(`/drive/v3/files/${id}`, {
+        method: 'PATCH',
+        query: { fields: 'id' },
+        type: 'application/json; charset=UTF-8',
+        body: '{"trashed":true}',
+      });
+    } catch (error) {
+      if (!(error instanceof DriveError) || error.status !== 404) throw error;
     }
   }
 

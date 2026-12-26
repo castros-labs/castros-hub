@@ -85,3 +85,9 @@ export function formatDay(isoDate: string): string {
 export function formatTime(instant: Date): string {
   return timeFormat.format(instant);
 }
+
+/** Size of a file: "340 KB", "2,4 MB". */
+export function formatSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))}${NBSP}KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')}${NBSP}MB`;
+}

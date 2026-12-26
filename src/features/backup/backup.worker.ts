@@ -1,16 +1,12 @@
 // The slow part of a backup, away from the page: JSON, gzip and SHA-256 (RF-HUB-33).
+import { sha256Of } from '../../core/hash.ts';
 import { BackupError, buildBackup, packBackup, unknownCollections, unpackBackup } from '../../domain/backup/file.ts';
 import type { Answer, Question } from './worker.ts';
-
-async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
 
 async function answer(question: Question): Promise<Answer> {
   if (question.kind === 'pack') {
     const bytes = await packBackup(buildBackup(question.documents, question.project, question.createdAt));
-    return { kind: 'packed', bytes, sha256: await sha256(bytes) };
+    return { kind: 'packed', bytes, sha256: await sha256Of(bytes) };
   }
   try {
     const backup = await unpackBackup(question.bytes);
