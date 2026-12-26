@@ -21,6 +21,13 @@ export function parseEuros(text: string): number | undefined {
   return match ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : undefined;
 }
 
+/** The same, for an amount that can be negative. */
+export function parseSignedEuros(text: string): number | undefined {
+  const [, sign, rest = ''] = /^\s*([-−])?(.*)$/s.exec(text) ?? [];
+  const cents = parseEuros(rest);
+  return sign && cents ? -cents : cents;
+}
+
 /** value × numerator / denominator, rounded half to even. The denominator is positive. */
 export function ratio(value: number, numerator: number, denominator: number): number {
   const divisor = BigInt(denominator);

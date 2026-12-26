@@ -246,16 +246,7 @@ function move(t: Transaction, moved: Effects, opened: OpenStatement | undefined)
         break;
       case 'statement': {
         const isNew = opened?.id === first.id;
-        const start = isNew && {
-          accountId: opened.accountId,
-          accountingMonth: opened.period.accountingMonth,
-          periodStart: opened.period.start,
-          periodEnd: opened.period.end,
-          ...zeros(['totalCents', 'paidCents']),
-          status: 'open',
-          schemaVersion: 1,
-        };
-        t.set(ref, { ...start, ...fields, ...stamp() }, { merge: true });
+        t.set(ref, { ...(isNew && openedStatement(opened)), ...fields, ...stamp() }, { merge: true });
         break;
       }
       default:
@@ -266,6 +257,17 @@ function move(t: Transaction, moved: Effects, opened: OpenStatement | undefined)
 }
 
 const zeros = (fields: readonly string[]) => Object.fromEntries(fields.map((field) => [field, increment(0)]));
+
+/** A statement that is created with the first thing that goes into it. */
+export const openedStatement = ({ accountId, period }: OpenStatement) => ({
+  accountId,
+  accountingMonth: period.accountingMonth,
+  periodStart: period.start,
+  periodEnd: period.end,
+  ...zeros(['totalCents', 'paidCents']),
+  status: 'open',
+  schemaVersion: 1,
+});
 
 /** Statistics of the entities (RF-FIN-25). `usedId` is the one this write starts to use. */
 function countEntities(t: Transaction, moved: Effects, usedId: string | undefined, newEntity: FinanceEntity | undefined): void {
@@ -323,7 +325,7 @@ export async function save(change: Change, draft: Draft): Promise<Written> {
   return { tx, undo };
 }
 
-async function ifMissing(t: Transaction, statement: Recorded['statement']): Promise<OpenStatement | undefined> {
+export async function ifMissing(t: Transaction, statement: Recorded['statement']): Promise<OpenStatement | undefined> {
   if (!statement) return undefined;
   return (await t.get(doc(inFinance('cardStatements'), statement.id))).exists() ? undefined : statement;
 }
