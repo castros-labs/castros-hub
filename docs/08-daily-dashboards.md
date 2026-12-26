@@ -19,7 +19,7 @@ Full analysis (12-month charts, drill-downs) stays in the Hub dashboards of each
 | Data | Only aggregates (`summaries`, `monthlyStats`, counters) and small indexed queries; **≤ 30 document reads** per normal open; no full scans. Reference data comes from the local copy, and only its changes are read ([Changes only](03-data/firestore-schema.md)). The first open on a device, after signing out or after something was deleted reads everything once |
 | Offline | Rendered from the local cache in < 1 s; a "atualizado às hh:mm" label shows freshness |
 | Privacy | No client names in notifications. In castros-finance, an eye button on Início replaces the amounts of that screen with "•••"; the choice stays on the device |
-| Customisation | Cards can be hidden and reordered per app (`system/settings.dashboards.{app}`); the "Atenção" card is always first and cannot be hidden |
+| Customisation | Cards can be hidden and reordered per app (`system/settings.dashboards.{app}`); the "Atenção" card is always first and cannot be hidden. The Finance app has it; the Hub gets it with the Tech cards, in R2 |
 | Same day last month | The current month so far is compared with the previous month **up to the same day**. On the last day of the month, or on a day that the previous month does not have, with the whole previous month (`finance-month-comparison.json`) |
 | Available balance | Cash and current accounts that are not archived. Emergency fund, broker and credit card debt are left out |
 | Same numbers everywhere | Each figure comes from the same rule as its vector (`finance-*.json`, `tech-*.json`), so the app, the Hub and the PDFs never disagree |

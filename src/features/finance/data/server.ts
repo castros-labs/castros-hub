@@ -13,6 +13,7 @@ import {
 import type { z } from 'zod';
 import { getServerDb } from '../../../core/firebase/firestoreLite.ts';
 import { trackWrite } from '../../../core/firebase/pendingWrites.ts';
+import { stable } from '../../../domain/shared/stable.ts';
 import { parse } from './documents.ts';
 
 export const main = () => doc(getServerDb(), 'finance', 'main');
@@ -44,15 +45,6 @@ export async function read<T>(t: Transaction, name: string, schema: z.ZodType<T>
   if (id === undefined) return undefined;
   const data = (await t.get(doc(inFinance(name), id))).data();
   return data && parse(schema, data, name);
-}
-
-/** The same text for the same value, whatever the order of the keys. */
-export function stable(value: unknown): string | undefined {
-  return JSON.stringify(value, (_, item: unknown): unknown =>
-    item !== null && typeof item === 'object' && !Array.isArray(item)
-      ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1)))
-      : item,
-  );
 }
 
 /** Only what is different; a field that is gone is deleted. */

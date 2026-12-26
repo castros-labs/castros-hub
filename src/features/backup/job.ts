@@ -1,6 +1,7 @@
 // "Guardar no Drive" and "Descarregar" (RF-HUB-34). It goes on when the owner opens another page of the Hub.
 import { FirebaseError } from 'firebase/app';
 import { useSyncExternalStore } from 'react';
+import { download } from '../../core/download.ts';
 import { DriveAccessError, forgetToken, openDrive } from '../../core/drive/access.ts';
 import { DriveError, MAX_UPLOAD_BYTES } from '../../core/drive/client.ts';
 import { resolveFolder } from '../../core/drive/folders.ts';
@@ -99,16 +100,6 @@ function reasonOf(error: unknown): string {
   return driveText(error) ?? `Não foi possível ler todos os dados. ${TRY_AGAIN}`;
 }
 
-function download(name: string, bytes: Uint8Array<ArrayBuffer>): void {
-  const url = URL.createObjectURL(new Blob([bytes], { type: MIME_TYPE }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  // The browser may still be reading it.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
 async function run(to: Destination): Promise<BackupJob> {
   // First of all: the window of Google only opens right after the click.
   if (to === 'drive') set({ step: 'authorizing' });
@@ -133,7 +124,7 @@ async function run(to: Destination): Promise<BackupJob> {
     if (!isWhole) throw new UploadError('different');
     saveDate = () => saveUpload(file, MIME_TYPE, sha256, sizeBytes);
   } else {
-    download(name, bytes);
+    download(name, MIME_TYPE, bytes);
   }
   const isDateSaved = await saveDate().then(
     () => true,

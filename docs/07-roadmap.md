@@ -69,10 +69,12 @@ Decided on 2026-12-21.
 - **Entidades** page in the Hub with the editable **ficha do comerciante** (name, NIFs, rename, merge): one name per company, the NIF as identity
 - Monthly summaries + Hub dashboard v1, audit log and its view, manual backup (Drive or download) + verify, local restore script
 - **"Hoje" screens**: Hub landing page and Finance home with the common rules ([08-daily-dashboards](08-daily-dashboards.md)); they grow with each module
+- Hub: bulk changes of category and "Por conta de", CSV export, keyboard shortcuts (RF-FIN-88, 89) and "Anexar fatura" (RF-FIN-82)
 
 ### R2 — Tech MVP
 
 - Clients and devices (with "quem recomendou" and the referrer ranking, device unlock code), WO lifecycle (8 states incl. Aguarda Reparação + Concluída/cancelled + Em Garantia), provisional → final numbering
+- Hiding and reordering the cards of the Hub's "Hoje" (RF-HUB-43): in R1 it only has two besides "Atenção". The Finance app already has it
 - Tech **"Hoje"** screen; part order tracking; suppliers with warranty terms; supplier claims (RMA) with video, tracking and shipping refunds
 - **Quote window**: client prices from part costs with the degressive internal margin (whole euros), manual margins and profiles, gift lines, labour 20 € by default, totals in multiples of 5 € adjusted towards a bracketed target below the cheapest reference shop
 - **Price book** fed by every quote, with reference-shop prices and history
