@@ -226,7 +226,7 @@ const Map<String, FinanceCategory> financeCategoriesSeed = {
     schemaVersion: 1,
   ),
   'castrosTech': FinanceCategory(
-    name: 'Castro\'s Tech',
+    name: 'castro\'s tech',
     group: FinanceCategoryGroup.neutral,
     kind: FinanceCategoryKind.neutral,
     system: true,

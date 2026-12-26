@@ -25,6 +25,8 @@ Checks beyond JSON Schema:
   * Recurring: the months to create, the next date and what is left follow the rules.
   * Month comparison: the same day of the previous month, the savings rate and the top
     categories follow the rules.
+  * Bridge: the account proposed for an event, the transaction it becomes and the
+    refusals follow the rules.
   * Work orders: changes of state and the last day of warranty follow the rules.
   * Site content: checksum matches; public tracking ids are the SHA-256 of their input.
   * WO document: subtotal/total/labour arithmetic is consistent.
@@ -593,6 +595,50 @@ for case in recurring["first"]:
         index = max(index, month_index(case["after"]) + 1)
     if case["expected"] != month_date(index, case["dayOfMonth"]).isoformat():
         errors.append(f"finance-recurring: {case['note']}: expected {month_date(index, case['dayOfMonth'])}")
+
+# ---------------------------------------------------------------- bridge, on the side of castros-finance
+def bridge_account(event: dict, original: dict | None, v: dict) -> str | None:
+    if event["kind"] == "reversal" and original and "accountId" in original:
+        return original["accountId"]
+    account = v["fundingKeyMap"].get(event["fundingKey"])
+    return account if account in v["accounts"] and not v["accounts"][account]["archived"] else None
+
+
+def bridge_outcome(event: dict, account_id: str | None, v: dict) -> dict | str:
+    if account_id is None:
+        return "accountMissing"
+    day, account = event["occurredOn"], v["accounts"][account_id]
+    if day > v["today"]:
+        return "dateInFuture"
+    if day < account["openingDate"]:
+        return "dateBeforeOpening"
+    tx = {
+        "type": "income" if event["direction"] == "in" else "expense",
+        "status": "confirmed", "transactionDate": day, "accountingMonth": day[:7],
+        "description": event["description"], "categoryId": "castrosTech", "categorySource": "manual",
+        "amountCents": event["amountCents"], "accountId": account_id,
+        "bridgeEventId": event["eventId"], "schemaVersion": 1,
+    }
+    if card := account.get("creditCard"):
+        closing = month_index(day[:7]) + (int(day[8:]) > card["closingDay"])
+        month = lambda i: month_date(i, 1).isoformat()[:7]
+        tx["statementId"] = f"{account_id}_{month(closing)}"
+        tx["accountingMonth"] = month(closing + (card["paymentDay"] <= card["closingDay"]))
+    return tx
+
+
+bridge = load("test-vectors/finance-bridge.json")
+for case in bridge["cases"]:
+    label = f"finance-bridge: {case['note']}"
+    check("bridge-event.schema.json", case["event"], label)
+    proposed = bridge_account(case["event"], case.get("original"), bridge)
+    if case["expectedAccountId"] != proposed:
+        errors.append(f"{label}: expected account {proposed}")
+    outcome = bridge_outcome(case["event"], case.get("chosenAccountId") or proposed, bridge)
+    if (case.get("expected") or case.get("expectedIssue")) != outcome:
+        errors.append(f"{label}: expected {outcome}")
+    if isinstance(outcome, dict):
+        errors += [f"{label}: {e.message}" for e in tx_schema.iter_errors(outcome)]
 
 # ---------------------------------------------------------------- month comparison
 def month_kpis(figures: dict) -> dict:
