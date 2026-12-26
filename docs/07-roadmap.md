@@ -78,6 +78,7 @@ Decided on 2026-12-21.
 - Tech **"Hoje"** screen; part order tracking; suppliers with warranty terms; supplier claims (RMA) with video, tracking and shipping refunds
 - **Quote window**: client prices from part costs with the degressive internal margin (whole euros), manual margins and profiles, gift lines, labour 20 € by default, totals in multiples of 5 € adjusted towards a bracketed target below the cheapest reference shop
 - **Price book** fed by every quote, with reference-shop prices and history
+- Part orders: buying, arrival and late orders are in the Tech app, with the suppliers. The destination of the parts of a cancelled WO, and its loss, come with the stock
 - Cancelled WOs: keep parts in inventory or return them to the supplier, with the loss and return bridge events
 - Parts, payments, bridge producer + inbox in the Finance app, consumables & tools tab. The "Ponte" page of the Hub, which confirms several at once, comes with the Tech on the Hub
 - Drive folders for WOs, photos, intake and service-summary PDFs (client prices only); Drive and the upload queue of the apps already exist from R1

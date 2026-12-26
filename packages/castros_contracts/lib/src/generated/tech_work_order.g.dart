@@ -7,10 +7,12 @@ import '../time/lisbon_date.dart';
 import 'common.g.dart';
 import 'defs.g.dart';
 import 'tech_price_book.g.dart';
+import 'tech_setup.g.dart';
 
 final _re0 = RegExp(r'^wo-[A-Za-z0-9]+-pay-[0-9]+$', unicode: true);
 final _re1 = RegExp(r'^[A-Za-z0-9_-]{2,32}$', unicode: true);
-final _re2 = RegExp(r'^WO-[0-9]{4,}$', unicode: true);
+final _re2 = RegExp(r'^part-[A-Za-z0-9]+$', unicode: true);
+final _re3 = RegExp(r'^WO-[0-9]{4,}$', unicode: true);
 
 /// The first eight are the main states, in order. closed is "Concluída": finished without repair, always cancelled with a reason. inWarranty is reopened within the repair warranty (castros-tech docs/04-domain/wo-lifecycle.md).
 enum TechWorkOrderStatus {
@@ -1394,10 +1396,12 @@ enum TechPartSource {
   }
 }
 
-/// planned: to buy.
+/// planned: to buy. ordered: bought, on its way. received: here. installed: used in the repair.
 enum TechPartState {
   planned('planned'),
-  received('received');
+  ordered('ordered'),
+  received('received'),
+  installed('installed');
 
   const TechPartState(this.wire);
 
@@ -1408,27 +1412,41 @@ enum TechPartState {
     for (final v in values) {
       if (v.wire == json) return v;
     }
-    J.fail(path, 'must be one of "planned", "received"');
+    J.fail(path, 'must be one of "planned", "ordered", "received", "installed"');
   }
 }
 
-/// tech/main/workOrders/{woId}/parts/{partId}. Born from the approved quote. Order, supplier and warranty join with their slice.
+/// tech/main/workOrders/{woId}/parts/{partId}. Born from the approved quote, or added by the owner. orderedOn exists once it was bought. Rules in test-vectors/tech-part-orders.json.
 final class TechPart {
   const TechPart({
     required this.source,
     required this.state,
     this.receivedOn,
+    this.supplierId,
+    this.supplierName,
+    this.orderedOn,
+    this.orderRef,
+    this.trackingNumber,
+    this.expectedOn,
+    this.installedOn,
+    this.warranty,
+    this.warrantyUntil,
     required this.priceBookId,
     required this.partType,
     required this.description,
     required this.model,
     required this.quantity,
     required this.unitCostCents,
+    this.shippingCents,
+    this.fundingKey,
+    this.bridgeEventId,
     required this.margin,
     required this.clientUnitCents,
     required this.isGift,
     this.giftHostPartId,
     this.isDropped,
+    this.isExtra,
+    this.isWarrantyWork,
     this.deletedAt,
     required this.schemaVersion,
   });
@@ -1441,17 +1459,31 @@ final class TechPart {
         'source',
         'state',
         'receivedOn',
+        'supplierId',
+        'supplierName',
+        'orderedOn',
+        'orderRef',
+        'trackingNumber',
+        'expectedOn',
+        'installedOn',
+        'warranty',
+        'warrantyUntil',
         'priceBookId',
         'partType',
         'description',
         'model',
         'quantity',
         'unitCostCents',
+        'shippingCents',
+        'fundingKey',
+        'bridgeEventId',
         'margin',
         'clientUnitCents',
         'isGift',
         'giftHostPartId',
         'isDropped',
+        'isExtra',
+        'isWarrantyWork',
         'deletedAt',
         'schemaVersion',
       },
@@ -1474,12 +1506,34 @@ final class TechPart {
       source: TechPartSource.fromJson(m['source'], '$path/source'),
       state: TechPartState.fromJson(m['state'], '$path/state'),
       receivedOn: m.containsKey('receivedOn') ? Defs.isoDate(m['receivedOn'], '$path/receivedOn') : null,
+      supplierId: m.containsKey('supplierId')
+          ? J.string(m['supplierId'], '$path/supplierId', minLength: 1, maxLength: 128)
+          : null,
+      supplierName: m.containsKey('supplierName')
+          ? J.string(m['supplierName'], '$path/supplierName', minLength: 1, maxLength: 80)
+          : null,
+      orderedOn: m.containsKey('orderedOn') ? Defs.isoDate(m['orderedOn'], '$path/orderedOn') : null,
+      orderRef: m.containsKey('orderRef')
+          ? J.string(m['orderRef'], '$path/orderRef', minLength: 1, maxLength: 80)
+          : null,
+      trackingNumber: m.containsKey('trackingNumber')
+          ? J.string(m['trackingNumber'], '$path/trackingNumber', minLength: 1, maxLength: 300)
+          : null,
+      expectedOn: m.containsKey('expectedOn') ? Defs.isoDate(m['expectedOn'], '$path/expectedOn') : null,
+      installedOn: m.containsKey('installedOn') ? Defs.isoDate(m['installedOn'], '$path/installedOn') : null,
+      warranty: m.containsKey('warranty') ? TechSupplierWarranty.fromJson(m['warranty'], '$path/warranty') : null,
+      warrantyUntil: m.containsKey('warrantyUntil') ? Defs.isoDate(m['warrantyUntil'], '$path/warrantyUntil') : null,
       priceBookId: J.string(m['priceBookId'], '$path/priceBookId', minLength: 1, maxLength: 400),
       partType: TechPartType.fromJson(m['partType'], '$path/partType'),
       description: J.string(m['description'], '$path/description', minLength: 1, maxLength: 80),
       model: J.string(m['model'], '$path/model', minLength: 1, maxLength: 120),
       quantity: J.integer(m['quantity'], '$path/quantity', minimum: 1, maximum: 99),
       unitCostCents: Defs.cents(m['unitCostCents'], '$path/unitCostCents'),
+      shippingCents: m.containsKey('shippingCents') ? Defs.cents(m['shippingCents'], '$path/shippingCents') : null,
+      fundingKey: m.containsKey('fundingKey') ? Defs.fundingKey(m['fundingKey'], '$path/fundingKey') : null,
+      bridgeEventId: m.containsKey('bridgeEventId')
+          ? J.string(m['bridgeEventId'], '$path/bridgeEventId', pattern: _re2)
+          : null,
       margin: TechMargin.fromJson(m['margin'], '$path/margin'),
       clientUnitCents: Defs.cents(m['clientUnitCents'], '$path/clientUnitCents'),
       isGift: J.boolean(m['isGift'], '$path/isGift'),
@@ -1487,6 +1541,8 @@ final class TechPart {
           ? J.string(m['giftHostPartId'], '$path/giftHostPartId', minLength: 1, maxLength: 128)
           : null,
       isDropped: m.containsKey('isDropped') ? J.boolean(m['isDropped'], '$path/isDropped') : null,
+      isExtra: m.containsKey('isExtra') ? J.boolean(m['isExtra'], '$path/isExtra') : null,
+      isWarrantyWork: m.containsKey('isWarrantyWork') ? J.boolean(m['isWarrantyWork'], '$path/isWarrantyWork') : null,
       deletedAt: m.containsKey('deletedAt') ? Defs.instant(m['deletedAt'], '$path/deletedAt') : null,
       schemaVersion: J.integer(m['schemaVersion'], '$path/schemaVersion', minimum: 1),
     );
@@ -1494,11 +1550,38 @@ final class TechPart {
 
   final TechPartSource source;
 
-  /// planned: to buy.
+  /// planned: to buy. ordered: bought, on its way. received: here. installed: used in the repair.
   final TechPartState state;
 
-  /// Day it arrived, or of the approval when it was already here.
+  /// Day it arrived, or of the approval when it was already here. The supplier warranty starts on it.
   final LisbonDate? receivedOn;
+
+  /// Supplier.
+  final String? supplierId;
+
+  /// Name of the supplier when it was bought.
+  final String? supplierName;
+
+  /// Day it was bought. Absent: not bought yet, or here without a recorded purchase.
+  final LisbonDate? orderedOn;
+
+  /// Number of the order at the supplier.
+  final String? orderRef;
+
+  /// Tracking number, or a link.
+  final String? trackingNumber;
+
+  /// Day it should arrive.
+  final LisbonDate? expectedOn;
+
+  /// Day the repair was ready with it.
+  final LisbonDate? installedOn;
+
+  /// Of this part. Absent: none.
+  final TechSupplierWarranty? warranty;
+
+  /// Last day covered. Only after it arrived.
+  final LisbonDate? warrantyUntil;
 
   /// Entry of the price book.
   final String priceBookId;
@@ -1514,8 +1597,17 @@ final class TechPart {
   /// Units.
   final int quantity;
 
-  /// Cost of one.
+  /// Cost of one: the one of the quote until it is bought, then what it really cost.
   final Money unitCostCents;
+
+  /// Shipping paid with it. An order of several parts keeps it all in the first.
+  final Money? shippingCents;
+
+  /// Where the money came from. Absent: already paid, castros-finance is not told.
+  final String? fundingKey;
+
+  /// Its last bridge event: part-{partId}, then part-{partId}n2, n3… It stays after a cancelled order, so that the next one never repeats it.
+  final String? bridgeEventId;
 
   final TechMargin margin;
 
@@ -1528,8 +1620,14 @@ final class TechPart {
   /// Part that carries the cost of the gift.
   final String? giftHostPartId;
 
-  /// It had arrived when a new quote left it out: still a cost, no longer charged.
+  /// It had been bought or had arrived when a new quote left it out: still a cost, no longer charged, and nothing waits for it.
   final bool? isDropped;
+
+  /// Added outside the quote: a cost, never charged.
+  final bool? isExtra;
+
+  /// Added while the device was back in warranty.
+  final bool? isWarrantyWork;
 
   /// Left out of a new quote, or the approval was taken back.
   final DateTime? deletedAt;
@@ -1541,34 +1639,62 @@ final class TechPart {
     TechPartSource? source,
     TechPartState? state,
     Object? receivedOn = J.unset,
+    Object? supplierId = J.unset,
+    Object? supplierName = J.unset,
+    Object? orderedOn = J.unset,
+    Object? orderRef = J.unset,
+    Object? trackingNumber = J.unset,
+    Object? expectedOn = J.unset,
+    Object? installedOn = J.unset,
+    Object? warranty = J.unset,
+    Object? warrantyUntil = J.unset,
     String? priceBookId,
     TechPartType? partType,
     String? description,
     String? model,
     int? quantity,
     Money? unitCostCents,
+    Object? shippingCents = J.unset,
+    Object? fundingKey = J.unset,
+    Object? bridgeEventId = J.unset,
     TechMargin? margin,
     Money? clientUnitCents,
     bool? isGift,
     Object? giftHostPartId = J.unset,
     Object? isDropped = J.unset,
+    Object? isExtra = J.unset,
+    Object? isWarrantyWork = J.unset,
     Object? deletedAt = J.unset,
     int? schemaVersion,
   }) => TechPart(
     source: source ?? this.source,
     state: state ?? this.state,
     receivedOn: identical(receivedOn, J.unset) ? this.receivedOn : receivedOn as LisbonDate?,
+    supplierId: identical(supplierId, J.unset) ? this.supplierId : supplierId as String?,
+    supplierName: identical(supplierName, J.unset) ? this.supplierName : supplierName as String?,
+    orderedOn: identical(orderedOn, J.unset) ? this.orderedOn : orderedOn as LisbonDate?,
+    orderRef: identical(orderRef, J.unset) ? this.orderRef : orderRef as String?,
+    trackingNumber: identical(trackingNumber, J.unset) ? this.trackingNumber : trackingNumber as String?,
+    expectedOn: identical(expectedOn, J.unset) ? this.expectedOn : expectedOn as LisbonDate?,
+    installedOn: identical(installedOn, J.unset) ? this.installedOn : installedOn as LisbonDate?,
+    warranty: identical(warranty, J.unset) ? this.warranty : warranty as TechSupplierWarranty?,
+    warrantyUntil: identical(warrantyUntil, J.unset) ? this.warrantyUntil : warrantyUntil as LisbonDate?,
     priceBookId: priceBookId ?? this.priceBookId,
     partType: partType ?? this.partType,
     description: description ?? this.description,
     model: model ?? this.model,
     quantity: quantity ?? this.quantity,
     unitCostCents: unitCostCents ?? this.unitCostCents,
+    shippingCents: identical(shippingCents, J.unset) ? this.shippingCents : shippingCents as Money?,
+    fundingKey: identical(fundingKey, J.unset) ? this.fundingKey : fundingKey as String?,
+    bridgeEventId: identical(bridgeEventId, J.unset) ? this.bridgeEventId : bridgeEventId as String?,
     margin: margin ?? this.margin,
     clientUnitCents: clientUnitCents ?? this.clientUnitCents,
     isGift: isGift ?? this.isGift,
     giftHostPartId: identical(giftHostPartId, J.unset) ? this.giftHostPartId : giftHostPartId as String?,
     isDropped: identical(isDropped, J.unset) ? this.isDropped : isDropped as bool?,
+    isExtra: identical(isExtra, J.unset) ? this.isExtra : isExtra as bool?,
+    isWarrantyWork: identical(isWarrantyWork, J.unset) ? this.isWarrantyWork : isWarrantyWork as bool?,
     deletedAt: identical(deletedAt, J.unset) ? this.deletedAt : deletedAt as DateTime?,
     schemaVersion: schemaVersion ?? this.schemaVersion,
   );
@@ -1580,17 +1706,31 @@ final class TechPart {
           source == other.source &&
           state == other.state &&
           receivedOn == other.receivedOn &&
+          supplierId == other.supplierId &&
+          supplierName == other.supplierName &&
+          orderedOn == other.orderedOn &&
+          orderRef == other.orderRef &&
+          trackingNumber == other.trackingNumber &&
+          expectedOn == other.expectedOn &&
+          installedOn == other.installedOn &&
+          warranty == other.warranty &&
+          warrantyUntil == other.warrantyUntil &&
           priceBookId == other.priceBookId &&
           partType == other.partType &&
           description == other.description &&
           model == other.model &&
           quantity == other.quantity &&
           unitCostCents == other.unitCostCents &&
+          shippingCents == other.shippingCents &&
+          fundingKey == other.fundingKey &&
+          bridgeEventId == other.bridgeEventId &&
           margin == other.margin &&
           clientUnitCents == other.clientUnitCents &&
           isGift == other.isGift &&
           giftHostPartId == other.giftHostPartId &&
           isDropped == other.isDropped &&
+          isExtra == other.isExtra &&
+          isWarrantyWork == other.isWarrantyWork &&
           deletedAt == other.deletedAt &&
           schemaVersion == other.schemaVersion;
 
@@ -1599,40 +1739,68 @@ final class TechPart {
     source,
     state,
     receivedOn,
+    supplierId,
+    supplierName,
+    orderedOn,
+    orderRef,
+    trackingNumber,
+    expectedOn,
+    installedOn,
+    warranty,
+    warrantyUntil,
     priceBookId,
     partType,
     description,
     model,
     quantity,
     unitCostCents,
+    shippingCents,
+    fundingKey,
+    bridgeEventId,
     margin,
     clientUnitCents,
     isGift,
     giftHostPartId,
     isDropped,
+    isExtra,
+    isWarrantyWork,
     deletedAt,
     schemaVersion,
   ]);
 
   @override
   String toString() =>
-      'TechPart(source: $source, state: $state, receivedOn: $receivedOn, priceBookId: $priceBookId, partType: $partType, description: $description, model: $model, quantity: $quantity, unitCostCents: $unitCostCents, margin: $margin, clientUnitCents: $clientUnitCents, isGift: $isGift, giftHostPartId: $giftHostPartId, isDropped: $isDropped, deletedAt: $deletedAt, schemaVersion: $schemaVersion)';
+      'TechPart(source: $source, state: $state, receivedOn: $receivedOn, supplierId: $supplierId, supplierName: $supplierName, orderedOn: $orderedOn, orderRef: $orderRef, trackingNumber: $trackingNumber, expectedOn: $expectedOn, installedOn: $installedOn, warranty: $warranty, warrantyUntil: $warrantyUntil, priceBookId: $priceBookId, partType: $partType, description: $description, model: $model, quantity: $quantity, unitCostCents: $unitCostCents, shippingCents: $shippingCents, fundingKey: $fundingKey, bridgeEventId: $bridgeEventId, margin: $margin, clientUnitCents: $clientUnitCents, isGift: $isGift, giftHostPartId: $giftHostPartId, isDropped: $isDropped, isExtra: $isExtra, isWarrantyWork: $isWarrantyWork, deletedAt: $deletedAt, schemaVersion: $schemaVersion)';
 
   Map<String, Object?> toJson() => {
     'source': source.wire,
     'state': state.wire,
     if (receivedOn case final x0?) 'receivedOn': x0.toJson(),
+    'supplierId': ?supplierId,
+    'supplierName': ?supplierName,
+    if (orderedOn case final x0?) 'orderedOn': x0.toJson(),
+    'orderRef': ?orderRef,
+    'trackingNumber': ?trackingNumber,
+    if (expectedOn case final x0?) 'expectedOn': x0.toJson(),
+    if (installedOn case final x0?) 'installedOn': x0.toJson(),
+    if (warranty case final x0?) 'warranty': x0.toJson(),
+    if (warrantyUntil case final x0?) 'warrantyUntil': x0.toJson(),
     'priceBookId': priceBookId,
     'partType': partType.wire,
     'description': description,
     'model': model,
     'quantity': quantity,
     'unitCostCents': unitCostCents.cents,
+    if (shippingCents case final x0?) 'shippingCents': x0.cents,
+    'fundingKey': ?fundingKey,
+    'bridgeEventId': ?bridgeEventId,
     'margin': margin.toJson(),
     'clientUnitCents': clientUnitCents.cents,
     'isGift': isGift,
     'giftHostPartId': ?giftHostPartId,
     'isDropped': ?isDropped,
+    'isExtra': ?isExtra,
+    'isWarrantyWork': ?isWarrantyWork,
     if (deletedAt case final x0?) 'deletedAt': J.instantToJson(x0),
     'schemaVersion': schemaVersion,
   };
@@ -1653,6 +1821,58 @@ enum TechNumberStatus {
     }
     J.fail(path, 'must be one of "provisional", "final"');
   }
+}
+
+/// A part on its way, so that a late one shows without reading the parts (RF-TECH-85).
+final class TechOpenOrder {
+  const TechOpenOrder({required this.description, required this.orderedOn, this.expectedOn});
+
+  factory TechOpenOrder.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {'description', 'orderedOn', 'expectedOn'},
+      required: const ['description', 'orderedOn'],
+    );
+    return TechOpenOrder(
+      description: J.string(m['description'], '$path/description', minLength: 1, maxLength: 80),
+      orderedOn: Defs.isoDate(m['orderedOn'], '$path/orderedOn'),
+      expectedOn: m.containsKey('expectedOn') ? Defs.isoDate(m['expectedOn'], '$path/expectedOn') : null,
+    );
+  }
+
+  /// Description of the part.
+  final String description;
+
+  final LisbonDate orderedOn;
+
+  final LisbonDate? expectedOn;
+
+  TechOpenOrder copyWith({String? description, LisbonDate? orderedOn, Object? expectedOn = J.unset}) => TechOpenOrder(
+    description: description ?? this.description,
+    orderedOn: orderedOn ?? this.orderedOn,
+    expectedOn: identical(expectedOn, J.unset) ? this.expectedOn : expectedOn as LisbonDate?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TechOpenOrder &&
+          description == other.description &&
+          orderedOn == other.orderedOn &&
+          expectedOn == other.expectedOn;
+
+  @override
+  int get hashCode => Object.hashAll([description, orderedOn, expectedOn]);
+
+  @override
+  String toString() => 'TechOpenOrder(description: $description, orderedOn: $orderedOn, expectedOn: $expectedOn)';
+
+  Map<String, Object?> toJson() => {
+    'description': description,
+    'orderedOn': orderedOn.toJson(),
+    if (expectedOn case final x0?) 'expectedOn': x0.toJson(),
+  };
 }
 
 /// tech/main/workOrders/{woId}
@@ -1688,6 +1908,7 @@ final class TechWorkOrder {
     required this.partsCostCents,
     required this.partsClientCents,
     required this.shippingCostCents,
+    this.openOrders,
     required this.payment,
     this.payments,
     required this.photoCount,
@@ -1729,6 +1950,7 @@ final class TechWorkOrder {
         'partsCostCents',
         'partsClientCents',
         'shippingCostCents',
+        'openOrders',
         'payment',
         'payments',
         'photoCount',
@@ -1758,7 +1980,7 @@ final class TechWorkOrder {
       ],
     );
     return TechWorkOrder(
-      woNumber: J.nullable(m['woNumber'], '$path/woNumber', (e1, p1) => J.string(e1, p1, pattern: _re2)),
+      woNumber: J.nullable(m['woNumber'], '$path/woNumber', (e1, p1) => J.string(e1, p1, pattern: _re3)),
       provisionalNumber: Defs.provisionalWoNumber(m['provisionalNumber'], '$path/provisionalNumber'),
       numberStatus: TechNumberStatus.fromJson(m['numberStatus'], '$path/numberStatus'),
       clientId: J.string(m['clientId'], '$path/clientId', minLength: 1, maxLength: 128),
@@ -1808,6 +2030,9 @@ final class TechWorkOrder {
       partsCostCents: Defs.cents(m['partsCostCents'], '$path/partsCostCents'),
       partsClientCents: Defs.cents(m['partsClientCents'], '$path/partsClientCents'),
       shippingCostCents: Defs.cents(m['shippingCostCents'], '$path/shippingCostCents'),
+      openOrders: m.containsKey('openOrders')
+          ? J.map(m['openOrders'], '$path/openOrders', (e1, p1) => TechOpenOrder.fromJson(e1, p1))
+          : null,
       payment: TechPaymentState.fromJson(m['payment'], '$path/payment'),
       payments: m.containsKey('payments')
           ? J.map(m['payments'], '$path/payments', (e1, p1) => TechPayment.fromJson(e1, p1))
@@ -1887,14 +2112,17 @@ final class TechWorkOrder {
 
   final TechClosure? closure;
 
-  /// Cost of the parts, gifts included. Kept by the parts.
+  /// Cost of the parts, gifts included. Summary when it was last written: add it up from the parts.
   final Money partsCostCents;
 
   /// Price of the parts for the client. Kept by the parts.
   final Money partsClientCents;
 
-  /// Cost of the shipping. Kept by the parts.
+  /// Cost of the shipping. Same as partsCostCents.
   final Money shippingCostCents;
+
+  /// Id of the part → what is on its way. Written one by one, as payments.
+  final Map<String, TechOpenOrder>? openOrders;
 
   final TechPaymentState payment;
 
@@ -1938,6 +2166,7 @@ final class TechWorkOrder {
     Money? partsCostCents,
     Money? partsClientCents,
     Money? shippingCostCents,
+    Object? openOrders = J.unset,
     TechPaymentState? payment,
     Object? payments = J.unset,
     int? photoCount,
@@ -1975,6 +2204,7 @@ final class TechWorkOrder {
     partsCostCents: partsCostCents ?? this.partsCostCents,
     partsClientCents: partsClientCents ?? this.partsClientCents,
     shippingCostCents: shippingCostCents ?? this.shippingCostCents,
+    openOrders: identical(openOrders, J.unset) ? this.openOrders : openOrders as Map<String, TechOpenOrder>?,
     payment: payment ?? this.payment,
     payments: identical(payments, J.unset) ? this.payments : payments as Map<String, TechPayment>?,
     photoCount: photoCount ?? this.photoCount,
@@ -2015,6 +2245,7 @@ final class TechWorkOrder {
           partsCostCents == other.partsCostCents &&
           partsClientCents == other.partsClientCents &&
           shippingCostCents == other.shippingCostCents &&
+          J.eq(openOrders, other.openOrders) &&
           payment == other.payment &&
           J.eq(payments, other.payments) &&
           photoCount == other.photoCount &&
@@ -2052,6 +2283,7 @@ final class TechWorkOrder {
     partsCostCents,
     partsClientCents,
     shippingCostCents,
+    J.hash(openOrders),
     payment,
     J.hash(payments),
     photoCount,
@@ -2060,7 +2292,7 @@ final class TechWorkOrder {
 
   @override
   String toString() =>
-      'TechWorkOrder(woNumber: $woNumber, provisionalNumber: $provisionalNumber, numberStatus: $numberStatus, clientId: $clientId, deviceId: $deviceId, clientSnapshot: $clientSnapshot, deviceSnapshot: $deviceSnapshot, status: $status, statusHistory: $statusHistory, lastStatusChangeAt: $lastStatusChangeAt, receivedOn: $receivedOn, reportedProblem: $reportedProblem, visibleDamage: $visibleDamage, diagnosis: $diagnosis, resolution: $resolution, quote: $quote, quoteInternal: $quoteInternal, quoteDraft: $quoteDraft, previousQuote: $previousQuote, finalPriceCents: $finalPriceCents, laborCents: $laborCents, shippingClientCents: $shippingClientCents, deliveredOn: $deliveredOn, redeliveredOn: $redeliveredOn, repairWarranty: $repairWarranty, warrantyReopenCount: $warrantyReopenCount, closure: $closure, partsCostCents: $partsCostCents, partsClientCents: $partsClientCents, shippingCostCents: $shippingCostCents, payment: $payment, payments: $payments, photoCount: $photoCount, schemaVersion: $schemaVersion)';
+      'TechWorkOrder(woNumber: $woNumber, provisionalNumber: $provisionalNumber, numberStatus: $numberStatus, clientId: $clientId, deviceId: $deviceId, clientSnapshot: $clientSnapshot, deviceSnapshot: $deviceSnapshot, status: $status, statusHistory: $statusHistory, lastStatusChangeAt: $lastStatusChangeAt, receivedOn: $receivedOn, reportedProblem: $reportedProblem, visibleDamage: $visibleDamage, diagnosis: $diagnosis, resolution: $resolution, quote: $quote, quoteInternal: $quoteInternal, quoteDraft: $quoteDraft, previousQuote: $previousQuote, finalPriceCents: $finalPriceCents, laborCents: $laborCents, shippingClientCents: $shippingClientCents, deliveredOn: $deliveredOn, redeliveredOn: $redeliveredOn, repairWarranty: $repairWarranty, warrantyReopenCount: $warrantyReopenCount, closure: $closure, partsCostCents: $partsCostCents, partsClientCents: $partsClientCents, shippingCostCents: $shippingCostCents, openOrders: $openOrders, payment: $payment, payments: $payments, photoCount: $photoCount, schemaVersion: $schemaVersion)';
 
   Map<String, Object?> toJson() => {
     'woNumber': woNumber,
@@ -2093,6 +2325,7 @@ final class TechWorkOrder {
     'partsCostCents': partsCostCents.cents,
     'partsClientCents': partsClientCents.cents,
     'shippingCostCents': shippingCostCents.cents,
+    if (openOrders case final x0?) 'openOrders': {for (final MapEntry(:key, value: x1) in x0.entries) key: x1.toJson()},
     'payment': payment.toJson(),
     if (payments case final x0?) 'payments': {for (final MapEntry(:key, value: x1) in x0.entries) key: x1.toJson()},
     'photoCount': photoCount,

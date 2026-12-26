@@ -1155,3 +1155,197 @@ final class TechDevice {
     'schemaVersion': schemaVersion,
   };
 }
+
+/// Months are calendar months, clamped to the end of the month.
+enum TechWarrantyUnit {
+  days('days'),
+  months('months');
+
+  const TechWarrantyUnit(this.wire);
+
+  /// Value in JSON.
+  final String wire;
+
+  static TechWarrantyUnit fromJson(Object? json, [String path = r'$']) {
+    for (final v in values) {
+      if (v.wire == json) return v;
+    }
+    J.fail(path, 'must be one of "days", "months"');
+  }
+}
+
+/// Warranty a supplier gives, counted from the day the part arrives (RF-TECH-18).
+final class TechSupplierWarranty {
+  const TechSupplierWarranty({required this.unit, required this.value});
+
+  factory TechSupplierWarranty.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(json, path, allowed: const {'unit', 'value'}, required: const ['unit', 'value']);
+    return TechSupplierWarranty(
+      unit: TechWarrantyUnit.fromJson(m['unit'], '$path/unit'),
+      value: J.integer(m['value'], '$path/value', minimum: 1, maximum: 3650),
+    );
+  }
+
+  /// Months are calendar months, clamped to the end of the month.
+  final TechWarrantyUnit unit;
+
+  final int value;
+
+  TechSupplierWarranty copyWith({TechWarrantyUnit? unit, int? value}) =>
+      TechSupplierWarranty(unit: unit ?? this.unit, value: value ?? this.value);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is TechSupplierWarranty && unit == other.unit && value == other.value;
+
+  @override
+  int get hashCode => Object.hashAll([unit, value]);
+
+  @override
+  String toString() => 'TechSupplierWarranty(unit: $unit, value: $value)';
+
+  Map<String, Object?> toJson() => {'unit': unit.wire, 'value': value};
+}
+
+/// tech/main/suppliers/{supplierId} (RF-TECH-81). Never deleted: archived.
+final class TechSupplier {
+  const TechSupplier({
+    required this.name,
+    this.website,
+    this.contact,
+    this.notes,
+    this.warranty,
+    this.returnShippingRefundCapCents,
+    this.defaultCarrier,
+    required this.active,
+    required this.schemaVersion,
+  });
+
+  factory TechSupplier.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {
+        'name',
+        'website',
+        'contact',
+        'notes',
+        'warranty',
+        'returnShippingRefundCapCents',
+        'defaultCarrier',
+        'active',
+        'schemaVersion',
+      },
+      required: const ['name', 'active', 'schemaVersion'],
+    );
+    return TechSupplier(
+      name: J.string(m['name'], '$path/name', minLength: 1, maxLength: 80),
+      website: m.containsKey('website') ? J.string(m['website'], '$path/website', minLength: 1, maxLength: 300) : null,
+      contact: m.containsKey('contact') ? J.string(m['contact'], '$path/contact', minLength: 1, maxLength: 200) : null,
+      notes: m.containsKey('notes') ? J.string(m['notes'], '$path/notes', minLength: 1, maxLength: 1000) : null,
+      warranty: m.containsKey('warranty') ? TechSupplierWarranty.fromJson(m['warranty'], '$path/warranty') : null,
+      returnShippingRefundCapCents: m.containsKey('returnShippingRefundCapCents')
+          ? Defs.cents(m['returnShippingRefundCapCents'], '$path/returnShippingRefundCapCents')
+          : null,
+      defaultCarrier: m.containsKey('defaultCarrier')
+          ? J.string(m['defaultCarrier'], '$path/defaultCarrier', minLength: 1, maxLength: 80)
+          : null,
+      active: J.boolean(m['active'], '$path/active'),
+      schemaVersion: J.integer(m['schemaVersion'], '$path/schemaVersion', minimum: 1),
+    );
+  }
+
+  /// Shop or site.
+  final String name;
+
+  /// Site.
+  final String? website;
+
+  /// Phone, e-mail or whatever reaches them.
+  final String? contact;
+
+  /// Notes.
+  final String? notes;
+
+  /// What a new part of this supplier gets. Absent: no warranty.
+  final TechSupplierWarranty? warranty;
+
+  /// The most it gives back for the shipping of a claim. Absent: not known.
+  final Money? returnShippingRefundCapCents;
+
+  /// Carrier used to send parts back.
+  final String? defaultCarrier;
+
+  /// False: archived, no longer offered.
+  final bool active;
+
+  /// Document version, starts at 1.
+  final int schemaVersion;
+
+  TechSupplier copyWith({
+    String? name,
+    Object? website = J.unset,
+    Object? contact = J.unset,
+    Object? notes = J.unset,
+    Object? warranty = J.unset,
+    Object? returnShippingRefundCapCents = J.unset,
+    Object? defaultCarrier = J.unset,
+    bool? active,
+    int? schemaVersion,
+  }) => TechSupplier(
+    name: name ?? this.name,
+    website: identical(website, J.unset) ? this.website : website as String?,
+    contact: identical(contact, J.unset) ? this.contact : contact as String?,
+    notes: identical(notes, J.unset) ? this.notes : notes as String?,
+    warranty: identical(warranty, J.unset) ? this.warranty : warranty as TechSupplierWarranty?,
+    returnShippingRefundCapCents: identical(returnShippingRefundCapCents, J.unset)
+        ? this.returnShippingRefundCapCents
+        : returnShippingRefundCapCents as Money?,
+    defaultCarrier: identical(defaultCarrier, J.unset) ? this.defaultCarrier : defaultCarrier as String?,
+    active: active ?? this.active,
+    schemaVersion: schemaVersion ?? this.schemaVersion,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TechSupplier &&
+          name == other.name &&
+          website == other.website &&
+          contact == other.contact &&
+          notes == other.notes &&
+          warranty == other.warranty &&
+          returnShippingRefundCapCents == other.returnShippingRefundCapCents &&
+          defaultCarrier == other.defaultCarrier &&
+          active == other.active &&
+          schemaVersion == other.schemaVersion;
+
+  @override
+  int get hashCode => Object.hashAll([
+    name,
+    website,
+    contact,
+    notes,
+    warranty,
+    returnShippingRefundCapCents,
+    defaultCarrier,
+    active,
+    schemaVersion,
+  ]);
+
+  @override
+  String toString() =>
+      'TechSupplier(name: $name, website: $website, contact: $contact, notes: $notes, warranty: $warranty, returnShippingRefundCapCents: $returnShippingRefundCapCents, defaultCarrier: $defaultCarrier, active: $active, schemaVersion: $schemaVersion)';
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'website': ?website,
+    'contact': ?contact,
+    'notes': ?notes,
+    if (warranty case final x0?) 'warranty': x0.toJson(),
+    if (returnShippingRefundCapCents case final x0?) 'returnShippingRefundCapCents': x0.cents,
+    'defaultCarrier': ?defaultCarrier,
+    'active': active,
+    'schemaVersion': schemaVersion,
+  };
+}

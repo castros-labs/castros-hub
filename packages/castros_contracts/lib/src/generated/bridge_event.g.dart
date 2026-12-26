@@ -240,7 +240,7 @@ final class BridgeEvent {
 
   int get schemaVersion => 1;
 
-  /// Deterministic id: wo-{woId}-pay-{n} | wo-{woId}-ret-{n} (return shipping of a cancelled WO) | wo-{woId}-rfd-{n} (supplier refund of a cancelled WO) | part-{partId} | part-{partId}-ret (RMA return shipping) | part-{partId}-rfd (RMA part refund) | part-{partId}-retrfd (RMA return-shipping refund) | ovh-{expenseId} | stk-{movementId}, optionally suffixed -rev-{k}.
+  /// Deterministic id: wo-{woId}-pay-{n} | wo-{woId}-ret-{n} (return shipping of a cancelled WO) | wo-{woId}-rfd-{n} (supplier refund of a cancelled WO) | part-{partId} (purchase; after a reversal or a cancelled order it goes on in part-{partId}n2, n3…) | part-{partId}-ret (RMA return shipping) | part-{partId}-rfd (RMA part refund) | part-{partId}-retrfd (RMA return-shipping refund) | ovh-{expenseId} | stk-{movementId}, optionally suffixed -rev-{k}.
   final String eventId;
 
   final BridgeEventKind kind;

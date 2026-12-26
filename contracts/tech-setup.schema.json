@@ -558,6 +558,91 @@
           "minimum": 1
         }
       }
+    },
+    "techSupplierWarranty": {
+      "x-type-name": "TechSupplierWarranty",
+      "description": "Warranty a supplier gives, counted from the day the part arrives (RF-TECH-18).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit",
+        "value"
+      ],
+      "properties": {
+        "unit": {
+          "x-type-name": "TechWarrantyUnit",
+          "description": "Months are calendar months, clamped to the end of the month.",
+          "enum": [
+            "days",
+            "months"
+          ]
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        }
+      }
+    },
+    "techSupplier": {
+      "x-type-name": "TechSupplier",
+      "description": "tech/main/suppliers/{supplierId} (RF-TECH-81). Never deleted: archived.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "active",
+        "schemaVersion"
+      ],
+      "properties": {
+        "name": {
+          "description": "Shop or site.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "website": {
+          "description": "Site.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "contact": {
+          "description": "Phone, e-mail or whatever reaches them.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "notes": {
+          "description": "Notes.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "warranty": {
+          "description": "What a new part of this supplier gets. Absent: no warranty.",
+          "$ref": "#/$defs/techSupplierWarranty"
+        },
+        "returnShippingRefundCapCents": {
+          "description": "The most it gives back for the shipping of a claim. Absent: not known.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "defaultCarrier": {
+          "description": "Carrier used to send parts back.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "active": {
+          "description": "False: archived, no longer offered.",
+          "type": "boolean"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
     }
   }
 }

@@ -1,5 +1,5 @@
 {
-  "description": "Supplier warranty starts at the part's reception: until = receivedOn + supplier term (days, or calendar months clamped to month end). Claim eligibility on the claim date: inWarranty (<= until, starts as rmaOpen), exceptionWindow (expired 1-30 days) and expired (> 30 days) both start as an exception request (never blocked; > 30 days shows 'recusa provável'), notReceived, noWarranty. Claim money: return shipping out (part-{partId}-ret, warranty cost +), part refund in (part-{partId}-rfd, warranty cost -), and only when the fault is confirmed (replacement or refund) the shipping refund question: in (part-{partId}-retrfd) capped by the supplier's returnShippingRefundCapCents. WO status from parts: awaitingParts (or an approval) moves to awaitingRepair when no part is planned (pendente de compra) or ordered.",
+  "description": "Supplier warranty starts at the part's reception: until = receivedOn + supplier term (days, or calendar months clamped to month end). Claim eligibility on the claim date: inWarranty (<= until, starts as rmaOpen), exceptionWindow (expired 1-30 days) and expired (> 30 days) both start as an exception request (never blocked; > 30 days shows 'recusa provável'), notReceived, noWarranty. Claim money: return shipping out (part-{partId}-ret, warranty cost +), part refund in (part-{partId}-rfd, warranty cost -), and only when the fault is confirmed (replacement or refund) the shipping refund question: in (part-{partId}-retrfd) capped by the supplier's returnShippingRefundCapCents. WO status from parts: awaitingParts (or an approval) moves to awaitingRepair when no part is planned (pendente de compra) or ordered; one that a new quote left out (isDropped) does not count.",
   "suppliers": {
     "Fornecedor A": {
       "warranty": {
@@ -334,6 +334,34 @@
       "parts": [
         {
           "state": "planned"
+        }
+      ],
+      "expectedWoStatus": "awaitingParts"
+    },
+    {
+      "note": "A que falta saiu do orçamento → não segura a WO",
+      "woStatus": "awaitingParts",
+      "parts": [
+        {
+          "state": "received"
+        },
+        {
+          "state": "ordered",
+          "isDropped": true
+        }
+      ],
+      "expectedWoStatus": "awaitingRepair"
+    },
+    {
+      "note": "Falta uma acrescentada fora do orçamento → Aguarda Peças",
+      "woStatus": "awaitingParts",
+      "parts": [
+        {
+          "state": "installed"
+        },
+        {
+          "state": "planned",
+          "isExtra": true
         }
       ],
       "expectedWoStatus": "awaitingParts"

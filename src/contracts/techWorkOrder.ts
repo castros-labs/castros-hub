@@ -5,6 +5,7 @@ import { z } from "zod";
 import { cpLen } from "./_runtime.ts";
 import { CentsSchema, DeviceCategorySchema, FundingKeySchema, InstantSchema, IsoDateSchema, PhoneE164Schema, PositiveCentsSchema, ProvisionalWoNumberSchema, SignedCentsSchema } from "./common.ts";
 import { TechComparisonStatusSchema, TechMarginSchema, TechPartTypeSchema, TechShopPriceSchema } from "./techPriceBook.ts";
+import { TechSupplierWarrantySchema } from "./techSetup.ts";
 
 /** The first eight are the main states, in order. closed is "Concluída": finished without repair, always cancelled with a reason. inWarranty is reopened within the repair warranty (castros-tech docs/04-domain/wo-lifecycle.md). */
 export const TechWorkOrderStatusSchema = z.enum(["received", "diagnosing", "awaitingApproval", "awaitingParts", "awaitingRepair", "repairing", "ready", "delivered", "closed", "inWarranty"]);
@@ -250,17 +251,35 @@ export type TechPreviousQuote = z.infer<typeof TechPreviousQuoteSchema>;
 export const TechPartSourceSchema = z.enum(["purchase", "stock"]);
 export type TechPartSource = z.infer<typeof TechPartSourceSchema>;
 
-/** planned: to buy. */
-export const TechPartStateSchema = z.enum(["planned", "received"]);
+/** planned: to buy. ordered: bought, on its way. received: here. installed: used in the repair. */
+export const TechPartStateSchema = z.enum(["planned", "ordered", "received", "installed"]);
 export type TechPartState = z.infer<typeof TechPartStateSchema>;
 
-/** tech/main/workOrders/{woId}/parts/{partId}. Born from the approved quote. Order, supplier and warranty join with their slice. */
+/** tech/main/workOrders/{woId}/parts/{partId}. Born from the approved quote, or added by the owner. orderedOn exists once it was bought. Rules in test-vectors/tech-part-orders.json. */
 export const TechPartSchema = z.strictObject({
   source: TechPartSourceSchema,
-  /** planned: to buy. */
+  /** planned: to buy. ordered: bought, on its way. received: here. installed: used in the repair. */
   state: TechPartStateSchema,
-  /** Day it arrived, or of the approval when it was already here. */
+  /** Day it arrived, or of the approval when it was already here. The supplier warranty starts on it. */
   receivedOn: IsoDateSchema.optional(),
+  /** Supplier. */
+  supplierId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
+  /** Name of the supplier when it was bought. */
+  supplierName: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 80, "Must have at most 80 characters").optional(),
+  /** Day it was bought. Absent: not bought yet, or here without a recorded purchase. */
+  orderedOn: IsoDateSchema.optional(),
+  /** Number of the order at the supplier. */
+  orderRef: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 80, "Must have at most 80 characters").optional(),
+  /** Tracking number, or a link. */
+  trackingNumber: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 300, "Must have at most 300 characters").optional(),
+  /** Day it should arrive. */
+  expectedOn: IsoDateSchema.optional(),
+  /** Day the repair was ready with it. */
+  installedOn: IsoDateSchema.optional(),
+  /** Of this part. Absent: none. */
+  warranty: TechSupplierWarrantySchema.optional(),
+  /** Last day covered. Only after it arrived. */
+  warrantyUntil: IsoDateSchema.optional(),
   /** Entry of the price book. */
   priceBookId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 400, "Must have at most 400 characters"),
   partType: TechPartTypeSchema,
@@ -270,8 +289,14 @@ export const TechPartSchema = z.strictObject({
   model: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 120, "Must have at most 120 characters"),
   /** Units. */
   quantity: z.int().min(1).max(99),
-  /** Cost of one. */
+  /** Cost of one: the one of the quote until it is bought, then what it really cost. */
   unitCostCents: CentsSchema,
+  /** Shipping paid with it. An order of several parts keeps it all in the first. */
+  shippingCents: CentsSchema.optional(),
+  /** Where the money came from. Absent: already paid, castros-finance is not told. */
+  fundingKey: FundingKeySchema.optional(),
+  /** Its last bridge event: part-{partId}, then part-{partId}n2, n3… It stays after a cancelled order, so that the next one never repeats it. */
+  bridgeEventId: z.string().regex(new RegExp("^part-[A-Za-z0-9]+$", "u")).optional(),
   margin: TechMarginSchema,
   /** Frozen at the approval. */
   clientUnitCents: CentsSchema,
@@ -279,8 +304,12 @@ export const TechPartSchema = z.strictObject({
   isGift: z.boolean(),
   /** Part that carries the cost of the gift. */
   giftHostPartId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
-  /** It had arrived when a new quote left it out: still a cost, no longer charged. */
+  /** It had been bought or had arrived when a new quote left it out: still a cost, no longer charged, and nothing waits for it. */
   isDropped: z.boolean().optional(),
+  /** Added outside the quote: a cost, never charged. */
+  isExtra: z.boolean().optional(),
+  /** Added while the device was back in warranty. */
+  isWarrantyWork: z.boolean().optional(),
   /** Left out of a new quote, or the approval was taken back. */
   deletedAt: InstantSchema.optional(),
   /** Document version, starts at 1. */
@@ -290,6 +319,15 @@ export type TechPart = z.infer<typeof TechPartSchema>;
 
 export const TechNumberStatusSchema = z.enum(["provisional", "final"]);
 export type TechNumberStatus = z.infer<typeof TechNumberStatusSchema>;
+
+/** A part on its way, so that a late one shows without reading the parts (RF-TECH-85). */
+export const TechOpenOrderSchema = z.strictObject({
+  /** Description of the part. */
+  description: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 80, "Must have at most 80 characters"),
+  orderedOn: IsoDateSchema,
+  expectedOn: IsoDateSchema.optional(),
+});
+export type TechOpenOrder = z.infer<typeof TechOpenOrderSchema>;
 
 /** tech/main/workOrders/{woId} */
 export const TechWorkOrderSchema = z.strictObject({
@@ -336,12 +374,14 @@ export const TechWorkOrderSchema = z.strictObject({
   /** Returns in warranty. */
   warrantyReopenCount: z.int().min(0),
   closure: TechClosureSchema.optional(),
-  /** Cost of the parts, gifts included. Kept by the parts. */
+  /** Cost of the parts, gifts included. Summary when it was last written: add it up from the parts. */
   partsCostCents: CentsSchema,
   /** Price of the parts for the client. Kept by the parts. */
   partsClientCents: CentsSchema,
-  /** Cost of the shipping. Kept by the parts. */
+  /** Cost of the shipping. Same as partsCostCents. */
   shippingCostCents: CentsSchema,
+  /** Id of the part → what is on its way. Written one by one, as payments. */
+  openOrders: z.record(z.string(), TechOpenOrderSchema).optional(),
   payment: TechPaymentStateSchema,
   /** Id → payment. The id is the number of its first event: milliseconds and three random digits, so it is never repeated and sorts by creation. Written one by one, so that two devices never erase each other's. */
   payments: z.record(z.string(), TechPaymentSchema).optional(),

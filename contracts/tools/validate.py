@@ -27,6 +27,8 @@ Checks beyond JSON Schema:
     categories follow the rules.
   * Bridge: the account proposed for an event, the transaction it becomes and the
     refusals follow the rules.
+  * Parts: costs, purchase events, supplier warranty and what a new quote or the last part
+    to arrive changes follow the rules.
   * Work orders: changes of state and the last day of warranty follow the rules.
   * Site content: checksum matches; public tracking ids are the SHA-256 of their input.
   * WO document: subtotal/total/labour arithmetic is consistent.
@@ -203,6 +205,9 @@ for device_id, device in workshop["devices"].items():
     if device["clientId"] not in workshop["clients"] or not (device.get("brand") or device.get("model")):
         errors.append(f"tech device {device_id}: needs its client, and a brand or a model")
 
+for supplier_id, supplier in workshop["suppliers"].items():
+    check_def("tech-setup.schema.json#/$defs/techSupplier", supplier, f"tech supplier {supplier_id}")
+
 
 MAIN_STATES = ["received", "diagnosing", "awaitingApproval", "awaitingParts", "awaitingRepair", "repairing", "ready", "delivered"]
 
@@ -369,6 +374,106 @@ for part_id, part in repairs["parts"].items():
     check_def("tech-work-order.schema.json#/$defs/techPart", part, f"tech part {part_id}")
     if part["priceBookId"] not in repairs["priceBook"]:
         errors.append(f"tech part {part_id}: not in the price book")
+
+
+# ---------------------------------------------------------------- parts of a work order
+def parts_cost(parts: list[dict], estimate: int) -> dict:
+    here = [p for p in parts if not p.get("isDeleted") and "deletedAt" not in p]
+    quoted = [p for p in here if not p.get("isDropped") and not p.get("isExtra")]
+    paid = sum(p.get("shippingCents", 0) for p in quoted)
+    bought = [p for p in quoted if p.get("bought") or "orderedOn" in p]
+    if any(p["state"] == "planned" for p in quoted) or not bought:
+        paid = max(paid, estimate)
+    others = sum(p.get("shippingCents", 0) for p in here if p not in quoted)
+    return {"partsCostCents": sum(p["quantity"] * p["unitCostCents"] for p in here), "shippingCostCents": paid + others}
+
+
+def purchase_events(before: dict | None, status: str | None, after: dict | None) -> list[dict]:
+    def purchase(p: dict | None) -> dict | None:
+        amount = 0 if p is None else p["quantity"] * p["unitCostCents"] + p.get("shippingCents", 0)
+        if p is None or "orderedOn" not in p or "fundingKey" not in p or amount == 0:
+            return None
+        return {"direction": "out", "amountCents": amount, "occurredOn": p["orderedOn"], "fundingKey": p["fundingKey"], "status": "pending"}
+
+    old, new = purchase(before), purchase(after)
+    if old == new:
+        return []
+    if old is None:
+        return [{"event": "new", **new}]
+    if status == "pending":
+        return [{"event": "same", **(new or {**old, "status": "dismissed"})}]
+    return [{"event": "reversal", **old, "direction": "in"}] + ([{"event": "new", **new}] if new else [])
+
+
+def next_part_event(part_id: str, last: str | None) -> str:
+    if last is None:
+        return f"part-{part_id}"
+    rest = last.removeprefix(f"part-{part_id}")
+    return f"part-{part_id}n{int(rest[1:]) + 1 if rest else 2}"
+
+
+def supplier_until(received: str, warranty: dict | None) -> str | None:
+    if warranty is None:
+        return None
+    start = date.fromisoformat(received)
+    if warranty["unit"] == "days":
+        return (start + timedelta(days=warranty["value"])).isoformat()
+    year, month = divmod(start.year * 12 + start.month - 1 + warranty["value"], 12)
+    return date(year, month + 1, min(start.day, calendar.monthrange(year, month + 1)[1])).isoformat()
+
+
+def part_after_quote(part: dict, line: dict | None) -> dict:
+    kept = {"result": "kept", "state": part["state"], "unitCostCents": part["unitCostCents"]}
+    if part.get("isExtra"):
+        return kept
+    if line is not None:
+        return kept if part.get("bought") else {**kept, "unitCostCents": line["unitCostCents"]}
+    return {"result": "left"} if part["state"] == "planned" else {**kept, "result": "dropped"}
+
+
+def status_from_parts(status: str, parts: list[dict]) -> str:
+    waiting = any(p["state"] in ("planned", "ordered") for p in parts if not p.get("isDropped"))
+    return "awaitingRepair" if status in ("awaitingParts", "awaitingApproval") and not waiting else status
+
+
+def part_alerts(part: dict, today: str, days: int) -> list[str]:
+    if part["state"] != "ordered":
+        return []
+    late = today > part["expectedOn"] if "expectedOn" in part else (date.fromisoformat(today) - date.fromisoformat(part["orderedOn"])).days >= days
+    return ["partOrderLate"] if late else []
+
+
+orders = load("test-vectors/tech-part-orders.json")
+for c in orders["costs"]:
+    if parts_cost(c["parts"], c.get("estimateCents", 0)) != c["expected"]:
+        errors.append(f"part costs: {c['note']}")
+for c in orders["events"]:
+    if purchase_events(c.get("before"), c.get("eventStatus"), c.get("after")) != c["expected"]:
+        errors.append(f"part events: {c['note']}")
+for c in orders["eventIds"]:
+    if next_part_event(c["partId"], c.get("last")) != c["expected"]:
+        errors.append(f"part event id: {c}")
+for c in orders["warranty"]:
+    if supplier_until(c["receivedOn"], c.get("warranty")) != c["expectedUntil"]:
+        errors.append(f"supplier warranty: {c}")
+for c in orders["quotes"]:
+    if part_after_quote(c["part"], c.get("line")) != c["expected"]:
+        errors.append(f"part after a new quote: {c['note']}")
+for c in load("test-vectors/tech-warranty.json")["woStatusFromParts"]:
+    if status_from_parts(c["woStatus"], c["parts"]) != c["expectedWoStatus"]:
+        errors.append(f"state from parts: {c['note']}")
+for c in load("test-vectors/tech-dates-alerts.json")["partAlerts"]:
+    if part_alerts(c["part"], c["today"], c["thresholds"]["partLateDays"]) != c["expectedAlerts"]:
+        errors.append(f"part alerts: {c}")
+
+example = list(repairs["parts"].values())
+order = repairs["workOrders"]["woC"]
+costs = parts_cost(example, order["quoteInternal"]["input"]["shippingCostCents"])
+if costs != {k: order[k] for k in costs}:
+    errors.append("tech parts: the costs of the work order")
+on_the_way = {i: {k: p[k] for k in ("description", "orderedOn", "expectedOn") if k in p} for i, p in repairs["parts"].items() if p["state"] == "ordered"}
+if order.get("openOrders", {}) != on_the_way:
+    errors.append("tech parts: openOrders")
 
 
 def part_key(e: dict) -> str:

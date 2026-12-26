@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.0
+
+- Orders of parts in castro's tech: supplier, dates, tracking, real cost, warranty and bridge event in `TechPart`, and `TechWorkOrder.openOrders`. Clients before this version cannot read a work order or a part that has them.
+- `TechSupplier`.
+
 ## 0.18.0
 
 - The category of the repairs is created as "castro's tech", in lowercase. Existing ones keep their name.

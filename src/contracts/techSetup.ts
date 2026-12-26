@@ -197,3 +197,38 @@ export const TechDeviceSchema = z.strictObject({
   schemaVersion: z.int().min(1),
 });
 export type TechDevice = z.infer<typeof TechDeviceSchema>;
+
+/** Months are calendar months, clamped to the end of the month. */
+export const TechWarrantyUnitSchema = z.enum(["days", "months"]);
+export type TechWarrantyUnit = z.infer<typeof TechWarrantyUnitSchema>;
+
+/** Warranty a supplier gives, counted from the day the part arrives (RF-TECH-18). */
+export const TechSupplierWarrantySchema = z.strictObject({
+  /** Months are calendar months, clamped to the end of the month. */
+  unit: TechWarrantyUnitSchema,
+  value: z.int().min(1).max(3650),
+});
+export type TechSupplierWarranty = z.infer<typeof TechSupplierWarrantySchema>;
+
+/** tech/main/suppliers/{supplierId} (RF-TECH-81). Never deleted: archived. */
+export const TechSupplierSchema = z.strictObject({
+  /** Shop or site. */
+  name: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 80, "Must have at most 80 characters"),
+  /** Site. */
+  website: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 300, "Must have at most 300 characters").optional(),
+  /** Phone, e-mail or whatever reaches them. */
+  contact: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 200, "Must have at most 200 characters").optional(),
+  /** Notes. */
+  notes: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 1000, "Must have at most 1000 characters").optional(),
+  /** What a new part of this supplier gets. Absent: no warranty. */
+  warranty: TechSupplierWarrantySchema.optional(),
+  /** The most it gives back for the shipping of a claim. Absent: not known. */
+  returnShippingRefundCapCents: CentsSchema.optional(),
+  /** Carrier used to send parts back. */
+  defaultCarrier: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 80, "Must have at most 80 characters").optional(),
+  /** False: archived, no longer offered. */
+  active: z.boolean(),
+  /** Document version, starts at 1. */
+  schemaVersion: z.int().min(1),
+});
+export type TechSupplier = z.infer<typeof TechSupplierSchema>;
