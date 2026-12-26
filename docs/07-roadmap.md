@@ -73,7 +73,7 @@ Decided on 2026-12-21.
 
 ### R2 — Tech MVP
 
-- Clients and devices (with "quem recomendou" and the referrer ranking, device unlock code), WO lifecycle (8 states incl. Aguarda Reparação + Concluída/cancelled + Em Garantia), provisional → final numbering
+- Clients and devices, first in the app and then on the Hub (with "quem recomendou" and the referrer ranking, device unlock code), WO lifecycle (8 states incl. Aguarda Reparação + Concluída/cancelled + Em Garantia), provisional → final numbering
 - Hiding and reordering the cards of the Hub's "Hoje" (RF-HUB-43): in R1 it only has two besides "Atenção". The Finance app already has it
 - Tech **"Hoje"** screen; part order tracking; suppliers with warranty terms; supplier claims (RMA) with video, tracking and shipping refunds
 - **Quote window**: client prices from part costs with the degressive internal margin (whole euros), manual margins and profiles, gift lines, labour 20 € by default, totals in multiples of 5 € adjusted towards a bracketed target below the cheapest reference shop
