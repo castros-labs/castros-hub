@@ -7,13 +7,25 @@ Shared Flutter code for **castros-finance** and **castros-tech** ([ADR-0011](../
 | `bootstrapCastrosApp`, `CastrosApp` | Shared `main` and `MaterialApp.router`: Firebase, preferences, module theme, pt-PT, biometric lock and owner gate above the app's router |
 | `CastrosFirebase` | Firebase init with Firestore offline persistence; Emulator Suite (`demo-castros`) with `USE_EMULATORS=true`; cache wipe |
 | `OwnerSession`, `OwnerGate` | Google sign-in, owner claim gate, sign-out and revocation, as in the Hub ([seq-auth-session](../../docs/04-flows/seq-auth-session.md)). With the emulators, a test-account button signs in without OAuth |
-| `BiometricGate` | Fingerprint or device PIN at start and after 2 min in the background (RF-FIN-74, RF-TECH-59) |
+| `BiometricGate`, `DeviceLock` | Fingerprint or device PIN at start and after 2 min in the background (RF-FIN-74, RF-TECH-59); the same question on demand, before turning the lock on |
 | `SecureWindow` | `FLAG_SECURE` on or off (RF-FIN-75, RF-TECH-60) |
 | `CastrosTheme`, `themeModeProvider` | Material 3, module colour, light / dark / system saved on the device |
 | `PtFormat`, `CoreStrings` | pt-PT money (`-1 234,56 €`) and date formatting, shared texts |
 | `EuroField` | Amount in euros that hands over `Money` |
 | `ComingSoon`, `CoreSettingsSection`, `CenteredCard` | Shared widgets |
+| `AsyncDocs`, `InvalidNotice`, `PendingIcon`, `FormScaffold` | A page over a collection (loading, failure, unreadable documents), the "Por sincronizar" icon, and a form with its button always in sight |
+| `showMessage`, `showUndo`, `confirm`, `openLink` | Messages, "Desfazer", confirmation, and links opened by another app (WhatsApp, phone, Drive) |
+| `store.dart` | `DomainStore`: the reference collections of a domain with few reads (below) |
+| `doc.dart` | `Doc`, `DocList`: pure Dart, for the use cases of the apps |
 | `DriveUploads`, `UploadTarget` | Files on their way to the owner's Google Drive: persistent queue, WorkManager task, folders and trash ([seq-drive-upload](../../docs/04-flows/seq-drive-upload.md)) |
+
+## Reference collections
+
+`package:castros_core/store.dart` is only for the data layer of an app. `DomainStore('tech', marks: …)` gives `watchCached`: the screen listens to the copy on the phone, and the server is asked only for `updatedAt > mark` ("Changes only" in the [schema](../../docs/03-data/firestore-schema.md)). `sessionSyncMarks(ref, module)` keeps the marks in the preferences of the phone and removes them when the session ends.
+
+This holds only if **every write sets `updatedAt: serverTimestamp()` and every delete goes through `deleteForGood`**, which also sets `<domain>/main.lastDeletionAt`. `fromServer` and `anyOnServer` throw `NeedsConnection` offline.
+
+The app writes its own `commit`: the Finance one needs receipts because its batches have increments; the Tech one does not.
 
 ## Google Drive
 
