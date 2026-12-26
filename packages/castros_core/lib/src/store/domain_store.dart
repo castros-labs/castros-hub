@@ -128,12 +128,21 @@ class DomainStore {
     DocumentReference<Map<String, dynamic>> target,
     String summary, {
     String action = 'delete',
-  }) => batch.set(db.collection('audit').doc('main').collection('entries').doc(), {
+  }) => batch.set(newAuditEntry, auditEntry(target, summary, action: action));
+
+  /// For a transaction, which writes them itself.
+  DocumentReference<Map<String, dynamic>> get newAuditEntry =>
+      db.collection('audit').doc('main').collection('entries').doc();
+  Map<String, Object?> auditEntry(
+    DocumentReference<Map<String, dynamic>> target,
+    String summary, {
+    String action = 'delete',
+  }) => {
     'at': FieldValue.serverTimestamp(),
     'app': domain,
     'action': action,
     'targetPath': target.path,
     'summary': summary,
     'schemaVersion': 1,
-  });
+  };
 }
