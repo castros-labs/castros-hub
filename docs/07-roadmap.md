@@ -79,7 +79,7 @@ Decided on 2026-12-21.
 - **Quote window**: client prices from part costs with the degressive internal margin (whole euros), manual margins and profiles, gift lines, labour 20 € by default, totals in multiples of 5 € adjusted towards a bracketed target below the cheapest reference shop
 - **Price book** fed by every quote, with reference-shop prices and history
 - Cancelled WOs: keep parts in inventory or return them to the supplier, with the loss and return bridge events
-- Parts, payments, bridge producer + Finance inbox, consumables & tools tab
+- Parts, payments, bridge producer + inbox in the Finance app, consumables & tools tab. The "Ponte" page of the Hub, which confirms several at once, comes with the Tech on the Hub
 - Drive folders for WOs, photos, intake and service-summary PDFs (client prices only); Drive and the upload queue of the apps already exist from R1
 - Upload queue of the Hub, for photos taken without a connection, with "Enviar pendentes (n)" (RF-HUB-16, 17): in R1 the Hub sends a receipt at once
 - Tech dashboard v1 and alerts

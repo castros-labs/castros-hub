@@ -79,7 +79,7 @@ flowchart LR
 | Field | Type | Notes |
 |---|---|---|
 | `onboardingCompletedAt` | timestamp | Setup wizard finished, in the app or in the Hub. Every step writes at once, so without it only the invitation stays |
-| `fundingKeyMap` | map `{fundingKey: accountId}` | Maps Tech `fundingKey`s to finance accounts (bridge) |
+| `fundingKeyMap` | map `{fundingKey: accountId}` | Account of each Tech `fundingKey` (bridge). Changing it does not touch what is already confirmed |
 | `alerts` | map | `{ warrantyDays: 30, vehicleOffsetsDays: [30,15,7], vehicleCountdownDays: 90, pprReminderDay: 28 }`. The card reminder follows the payment day of each card |
 | `defaultPaymentMethodId` | string | Pre-selected in quick add |
 | `netWorthGoals` | map `{"2027": cents}` | Annual net worth goals |
@@ -133,7 +133,7 @@ flowchart LR
 | `roundUp` | map | | `{ cents, skipped, portfolioId }` (expenses only) |
 | `thirdParty` | map | | `{ thirdPartyId, sharePct (1–100), shareCents, fixed? }`. `fixed: true` when the owner typed the part in euros: `sharePct` is then only the nearest percentage. A settlement has 100% and no `fixed` |
 | `recurringId` | string | | |
-| `bridgeEventId` | string | | Set when created from the bridge (makes the transaction neutral) |
+| `bridgeEventId` | string | | Set when created from the bridge (makes the transaction neutral). The ID of the document is then `bridge-{eventId}` |
 | `warrantyId` | string | | Link to warranty |
 | `receipt` | map | | `DriveFileRef` + `atcud`, `docType` (`FT`, `FS`, `FR`, `ND`, `NC`), `source` (`scan`, `file`). Shared with the warranty created from this expense ([receipt-scan](https://github.com/castros-labs/castros-finance/blob/main/docs/04-domain/receipt-scan.md)) |
 | `receiptPending` | bool | | `true` while the receipt waits in the upload queue ("Fatura pendente") |
@@ -156,7 +156,7 @@ flowchart LR
 | `system` | bool | Neutral system categories ("Transferência", "Pagamento de Cartão", "Investimento", "Acerto Terceiros", "Castro's Tech") cannot be deleted |
 | `icon`, `order`, `archived` | string, int, bool | UI. `icon` is a key that each client maps to its own icon set |
 
-Seeded on onboarding with the 23 categories of [`contracts/seed/finance-categories.json`](../../contracts/seed/finance-categories.json): the 22 agreed in Phase 3 plus the neutral "Castro's Tech" used by the bridge (see `castros-finance/docs`).
+Seeded on onboarding with the 23 categories of [`contracts/seed/finance-categories.json`](../../contracts/seed/finance-categories.json): the 22 agreed in Phase 3 plus the neutral "castro's tech" used by the bridge (see `castros-finance/docs`).
 
 ### `finance/main/categoryRules/{ruleId}`
 
@@ -211,7 +211,7 @@ The opening debt of a card is in `totalCents` of the statement of its opening da
 
 ### `finance/main/writes/{writeId}`
 
-`at` (= request time) and nothing else. A receipt: **every batch that writes under `finance/main` creates one**, with an auto-ID (the one that creates a month of a recurring transaction has a fixed ID, see `recurring` above), whoever writes it (Finance app, Hub, confirmation of a bridge event). The exception is a **transaction** that reads the documents it increments, as the rename and the merge of entities in the Hub do: the server refuses it if any of them changed, so one that is sent twice does not count twice.
+`at` (= request time) and nothing else. A receipt: **every batch that writes under `finance/main` creates one**, with an auto-ID (the one that creates a month of a recurring transaction has a fixed ID, see `recurring` above), whoever writes it (Finance app, Hub). The exception is a **transaction** that reads what it depends on, as the confirmation of a bridge event and the rename and the merge of entities in the Hub do: the server refuses it if any of them changed, so one that is sent twice does not count twice.
 
 `increment()` is not idempotent, and the SDKs send a batch again when its confirmation is lost, with nothing that tells the server it is the same one. The rules only let a receipt be created. In a repeated batch it already exists, so the server refuses the batch as a whole with `permission-denied`. The client then reads the receipt from the server: if it exists, the batch had been applied and there is no error to show.
 

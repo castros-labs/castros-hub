@@ -8,7 +8,7 @@
 sequenceDiagram
   autonumber
   actor O as Owner
-  participant TA as Castro's Tech
+  participant TA as castro's tech
   participant FS as Firestore
   participant FA as castros-finance (or Hub Finance)
 
@@ -17,14 +17,20 @@ sequenceDiagram
   Note over TA,FS: Deterministic ID: re-sending the same write cannot create duplicates
 
   FS-->>FA: Snapshot listener on events where status == pending
-  FA-->>O: Badge "1 movimento do Castro's Tech por confirmar"
+  FA-->>O: "1 movimento do castro's tech por confirmar"
   O->>FA: Open pending item
   FA->>FA: accountId = finance/main.fundingKeyMap["mbPersonal"]
   alt Mapping missing
     FA-->>O: Ask for the account and offer to save the mapping
   end
   O->>FA: Confirm (1 tap)
-  FA->>FS: batch:<br/>• transactions/{tx} {type: income, categoryId: castrosTech (neutral), bridgeEventId}<br/>• accounts/{acc}.balanceCents += 7000<br/>• summaries/2026-11.neutralCents += 7000<br/>• events/{id} {status: confirmed, financeTransactionId, confirmedAt}
+  FA->>FS: transaction (needs a connection): read the event again
+  alt Changed or answered since the owner saw it
+    FS-->>FA: nothing is written
+    FA-->>O: Show what it says now
+  else Still the same
+    FA->>FS: • transactions/bridge-{eventId} {type: income, categoryId: castrosTech (neutral), bridgeEventId}<br/>• accounts/{acc}.balanceCents += 7000<br/>• summaries/2026-11.neutralCents += 7000<br/>• events/{id} {status: confirmed, financeTransactionId, confirmedAt}
+  end
 
   Note over O,TA: Days later the payment is corrected (it was 65,00 €)
   O->>TA: Edit payment → 65,00 €
@@ -50,7 +56,7 @@ stateDiagram-v2
   end note
 ```
 
-## Producer rules (Castro's Tech)
+## Producer rules (castro's tech)
 
 | Tech action | Event ID | `kind` | `direction` |
 |---|---|---|---|
@@ -76,6 +82,13 @@ stateDiagram-v2
 
 ## Consumer rules (castros-finance)
 
-- `in` → `income` transaction; `out` → `expense` transaction. Both use the neutral system category **"Castro's Tech"**, so they affect balances and net worth but not "Rendimentos vs. Gastos" or the savings rate (RF-HUB-22).
+- `in` → `income` transaction; `out` → `expense` transaction. Both use the neutral system category **"castro's tech"**, so they affect balances and net worth but not "Rendimentos vs. Gastos" or the savings rate (RF-HUB-22).
 - If the money moved through a **credit card** (e.g. `fundingKey: cardB`), the transaction follows the normal card rules: statement, `accountingMonth` and day-16 cycle.
+- Reference results: [`finance-bridge.json`](../../contracts/test-vectors/finance-bridge.json).
+- **Only with a connection.** Confirming and ignoring are server transactions that read the event first. If its kind, direction, amount, date, funding key or original is not what the owner saw, nothing is written and the new values appear. Without a connection the buttons are off.
+- **Counted once.** The transaction has a fixed ID, `bridge-{eventId}`. Two devices, a double tap or a lost answer give the same transaction, and a confirmed event returns the one it has.
+- **Account**: `fundingKeyMap[fundingKey]`. If it is missing, archived or deleted, the owner chooses and may keep the choice. Finance shows the key of a source created in castro's tech, because it never reads `tech/*`.
+- **Reversal**: goes to the account where the original transaction is now, whatever the map says. If the original was ignored, the item says so.
+- **Date before the opening of the account**: refused, because the opening balance already includes that money. The owner ignores the event or chooses another account.
+- **Afterwards**, only the account can change in Finance ("Mudar conta"), and castro's tech does not need to know. Amount and date are corrected in castro's tech.
 - "Ignorar" (`dismissed`) is for movements already registered by hand. It never deletes anything.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0
+
+- The category of the repairs is created as "castro's tech", in lowercase. Existing ones keep their name.
+
 ## 0.17.0
 
 - Payments of castro's tech: `TechPayment` and `TechWorkOrder.payments`. Clients before this version cannot read a work order that has one.

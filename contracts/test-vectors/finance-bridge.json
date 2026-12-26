@@ -1,0 +1,558 @@
+{
+  "description": "What castros-finance does with a bridge event (castros-hub docs/04-flows/seq-bridge.md, RF-HUB-20…22, RF-FIN-72, 73). expectedAccountId: the account proposed, null when the owner has to choose. A reversal goes to the account where the transaction of the event it reverses is now, even if archived; anything else to the account mapped to its fundingKey, unless it is archived or gone. chosenAccountId is what the owner picked instead. expected is the transaction written on confirmation (its effects are in finance-effects.json); expectedIssue is why it is refused. Changing the account of a confirmed one gives the same as confirming it with that account.",
+  "today": "2026-04-01",
+  "accounts": {
+    "caixa": {
+      "openingDate": "2026-01-01",
+      "archived": false
+    },
+    "ordem": {
+      "openingDate": "2026-01-01",
+      "archived": false
+    },
+    "nova": {
+      "openingDate": "2026-03-01",
+      "archived": false
+    },
+    "antiga": {
+      "openingDate": "2025-01-01",
+      "archived": true
+    },
+    "cartaoB": {
+      "openingDate": "2026-01-01",
+      "archived": false,
+      "creditCard": {
+        "closingDay": 15,
+        "paymentDay": 16
+      }
+    },
+    "cartaoC": {
+      "openingDate": "2026-01-01",
+      "archived": false,
+      "creditCard": {
+        "closingDay": 20,
+        "paymentDay": 10
+      }
+    }
+  },
+  "fundingKeyMap": {
+    "cash": "caixa",
+    "checking": "ordem",
+    "cardB": "cartaoB",
+    "cardC": "cartaoC",
+    "old": "antiga",
+    "gone": "apagada"
+  },
+  "cases": [
+    {
+      "note": "sinal em numerário",
+      "event": {
+        "eventId": "wo-w42-pay-1",
+        "kind": "woPayment",
+        "direction": "in",
+        "amountCents": 2000,
+        "occurredOn": "2026-03-10",
+        "fundingKey": "cash",
+        "description": "WO-0042 · pagamento",
+        "reference": {
+          "woId": "w42",
+          "woNumber": "WO-0042"
+        },
+        "status": "pending",
+        "schemaVersion": 1
+      },
+      "expectedAccountId": "caixa",
+      "expected": {
+        "type": "income",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "WO-0042 · pagamento",
+        "categoryId": "castrosTech",
+        "categorySource": "manual",
+        "amountCents": 2000,
+        "accountId": "caixa",
+        "bridgeEventId": "wo-w42-pay-1",
+        "schemaVersion": 1
+      }
+    },
+    {
+      "note": "reembolso: o dinheiro sai",
+      "event": {
+        "eventId": "wo-w42-pay-2",
+        "kind": "woPayment",
+        "direction": "out",
+        "amountCents": 2000,
+        "occurredOn": "2026-03-10",
+        "fundingKey": "checking",
+        "description": "WO-0042 · reembolso",
+        "reference": {
+          "woId": "w42",
+          "woNumber": "WO-0042"
+        },
+        "status": "pending",
+        "schemaVersion": 1
+      },
+      "expectedAccountId": "ordem",
+      "expected": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "WO-0042 · reembolso",
+        "categoryId": "castrosTech",
+        "categorySource": "manual",
+        "amountCents": 2000,
+        "accountId": "ordem",
+        "bridgeEventId": "wo-w42-pay-2",
+        "schemaVersion": 1
+      }
+    },
+    {
+      "note": "origem sem conta: pergunta",
+      "event": {
+        "eventId": "wo-w42-pay-3",
+        "kind": "woPayment",
+        "direction": "in",
+        "amountCents": 7000,
+        "occurredOn": "2026-03-10",
+        "fundingKey": "conta-b",
+        "description": "WO-0042 · pagamento",
+        "reference": {
+          "woId": "w42",
+          "woNumber": "WO-0042"
+        },
+        "status": "pending",
+        "schemaVersion": 1
+      },
+      "expectedAccountId": null,
+      "expectedIssue": "accountMissing"
+    },
+    {
+      "note": "origem sem conta: a conta escolhida",
+      "event": {
+        "eventId": "wo-w42-pay-3",
+        "kind": "woPayment",
+        "direction": "in",
+        "amountCents": 7000,
+        "occurredOn": "2026-03-10",
+        "fundingKey": "conta-b",
+        "description": "WO-0042 · pagamento",
+        "reference": {
+          "woId": "w42",
+          "woNumber": "WO-0042"
+        },
+        "status": "pending",
+        "schemaVersion": 1
+      },
+      "chosenAccountId": "ordem",
+      "expectedAccountId": null,
+      "expected": {
+        "type": "income",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "WO-0042 · pagamento",
+        "categoryId": "castrosTech",
+        "categorySource": "manual",
+        "amountCents": 7000,
+        "accountId": "ordem",
+        "bridgeEventId": "wo-w42-pay-3",
+        "schemaVersion": 1
+      }
+    },
+    {
+      "note": "a conta escolhida vale mais do que a da origem",
+      "event": {
+        "eventId": "wo-w42-pay-4",
+        "kind": "woPayment",
+        "direction": "in",
+        "amountCents": 7000,
+        "occurredOn": "2026-03-10",
+        "fundingKey": "cash",
+        "description": "WO-0042 · pagamento",
+        "reference": {
+          "woId": "w42",
+          "woNumber": "WO-0042"
+        },
+        "status": "pending",
+        "schemaVersion": 1
+      },
+      "chosenAccountId": "ordem",
+      "expectedAccountId": "caixa",
+      "expected": {
+        "type": "income",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "WO-0042 · pagamento",
+        "categoryId": "castrosTech",
+        "categorySource": "manual",
+        "amountCents": 7000,
+        "accountId": "ordem",
+        "bridgeEventId": "wo-w42-pay-4",
+        "schemaVersion": 1
+      }
+    },
+    {
+      "note": "conta arquivada: pergunta outra vez",
+      "event": {
+        "eventId": "wo-w42-pay-5",
+        "kind": "woPayment",
+        "direction": "in",
+        "amountCents": 7000,
+        "occurredOn": "2026-03-10",
+        "fundingKey": "old",
+        "description": "WO-0042 · pagamento",
+        "reference": {
+          "woId": "w42",
+          "woNumber": "WO-0042"
+        },
+        "status": "pending",
+        "schemaVersion": 1
+      },
+      "expectedAccountId": null,
+      "expectedIssue": "accountMissing"
+    },
+    {
+      "note": "conta que já não existe: pergunta outra vez",
+      "event": {
+        "eventId": "wo-w42-pay-6",
+        "kind": "woPayment",
+        "direction": "in",
+        "amountCents": 7000,
+        "occurredOn": "2026-03-10",
+        "fundingKey": "gone",
+        "description": "WO-0042 · pagamento",
+        "reference": {
+          "woId": "w42",
+          "woNumber": "WO-0042"
+        },
+        "status": "pending",
+        "schemaVersion": 1
+      },
+      "expectedAccountId": null,
+      "expectedIssue": "accountMissing"
+    },
+    {
+      "note": "no dia da abertura da conta",
+      "event": {
+        "eventId": "wo-w42-pay-7",
+        "kind": "woPayment",
+        "direction": "in",
+        "amountCents": 7000,
+        "occurredOn": "2026-03-01",
+        "fundingKey": "cash",
+        "description": "WO-0042 · pagamento",
+        "reference": {
+          "woId": "w42",
+          "woNumber": "WO-0042"
+        },
+        "status": "pending",
+        "schemaVersion": 1
+      },
+      "chosenAccountId": "nova",
+      "expectedAccountId": "caixa",
+      "expected": {
+        "type": "income",
+        "status": "confirmed",
+        "transactionDate": "2026-03-01",
+        "accountingMonth": "2026-03",
+        "description": "WO-0042 · pagamento",
+        "categoryId": "castrosTech",
+        "categorySource": "manual",
+        "amountCents": 7000,
+        "accountId": "nova",
+        "bridgeEventId": "wo-w42-pay-7",
+        "schemaVersion": 1
+      }
+    },
+    {
+      "note": "antes da abertura: já está no saldo de abertura",
+      "event": {
+        "eventId": "wo-w42-pay-8",
+        "kind": "woPayment",
+        "direction": "in",
+        "amountCents": 7000,
+        "occurredOn": "2026-02-28",
+        "fundingKey": "cash",
+        "description": "WO-0042 · pagamento",
+        "reference": {
+          "woId": "w42",
+          "woNumber": "WO-0042"
+        },
+        "status": "pending",
+        "schemaVersion": 1
+      },
+      "chosenAccountId": "nova",
+      "expectedAccountId": "caixa",
+      "expectedIssue": "dateBeforeOpening"
+    },
+    {
+      "note": "data no futuro (relógio do outro telemóvel)",
+      "event": {
+        "eventId": "wo-w42-pay-9",
+        "kind": "woPayment",
+        "direction": "in",
+        "amountCents": 7000,
+        "occurredOn": "2026-04-02",
+        "fundingKey": "cash",
+        "description": "WO-0042 · pagamento",
+        "reference": {
+          "woId": "w42",
+          "woNumber": "WO-0042"
+        },
+        "status": "pending",
+        "schemaVersion": 1
+      },
+      "expectedAccountId": "caixa",
+      "expectedIssue": "dateInFuture"
+    },
+    {
+      "note": "peça paga com cartão, no fecho: extrato de março",
+      "event": {
+        "eventId": "part-p1",
+        "kind": "partPurchase",
+        "direction": "out",
+        "amountCents": 3850,
+        "occurredOn": "2026-03-15",
+        "fundingKey": "cardB",
+        "description": "WO-0042 · peça",
+        "reference": {
+          "woId": "w42",
+          "woNumber": "WO-0042"
+        },
+        "status": "pending",
+        "schemaVersion": 1
+      },
+      "expectedAccountId": "cartaoB",
+      "expected": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-15",
+        "accountingMonth": "2026-03",
+        "description": "WO-0042 · peça",
+        "categoryId": "castrosTech",
+        "categorySource": "manual",
+        "amountCents": 3850,
+        "accountId": "cartaoB",
+        "statementId": "cartaoB_2026-03",
+        "bridgeEventId": "part-p1",
+        "schemaVersion": 1
+      }
+    },
+    {
+      "note": "peça paga com cartão, depois do fecho: extrato de abril",
+      "event": {
+        "eventId": "part-p2",
+        "kind": "partPurchase",
+        "direction": "out",
+        "amountCents": 3850,
+        "occurredOn": "2026-03-16",
+        "fundingKey": "cardB",
+        "description": "WO-0042 · peça",
+        "reference": {
+          "woId": "w42",
+          "woNumber": "WO-0042"
+        },
+        "status": "pending",
+        "schemaVersion": 1
+      },
+      "expectedAccountId": "cartaoB",
+      "expected": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-16",
+        "accountingMonth": "2026-04",
+        "description": "WO-0042 · peça",
+        "categoryId": "castrosTech",
+        "categorySource": "manual",
+        "amountCents": 3850,
+        "accountId": "cartaoB",
+        "statementId": "cartaoB_2026-04",
+        "bridgeEventId": "part-p2",
+        "schemaVersion": 1
+      }
+    },
+    {
+      "note": "cartão pago no mês seguinte ao fecho",
+      "event": {
+        "eventId": "part-p3",
+        "kind": "partPurchase",
+        "direction": "out",
+        "amountCents": 3850,
+        "occurredOn": "2026-03-16",
+        "fundingKey": "cardC",
+        "description": "WO-0042 · peça",
+        "reference": {
+          "woId": "w42",
+          "woNumber": "WO-0042"
+        },
+        "status": "pending",
+        "schemaVersion": 1
+      },
+      "expectedAccountId": "cartaoC",
+      "expected": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-16",
+        "accountingMonth": "2026-04",
+        "description": "WO-0042 · peça",
+        "categoryId": "castrosTech",
+        "categorySource": "manual",
+        "amountCents": 3850,
+        "accountId": "cartaoC",
+        "statementId": "cartaoC_2026-03",
+        "bridgeEventId": "part-p3",
+        "schemaVersion": 1
+      }
+    },
+    {
+      "note": "estorno: a conta da origem",
+      "event": {
+        "eventId": "wo-w42-pay-1-rev-1",
+        "kind": "reversal",
+        "direction": "out",
+        "amountCents": 2000,
+        "occurredOn": "2026-03-10",
+        "fundingKey": "cash",
+        "description": "WO-0042 · estorno",
+        "reference": {
+          "woId": "w42",
+          "woNumber": "WO-0042"
+        },
+        "status": "pending",
+        "schemaVersion": 1,
+        "reversesEventId": "wo-w42-pay-1"
+      },
+      "original": {
+        "status": "confirmed",
+        "accountId": "caixa"
+      },
+      "expectedAccountId": "caixa",
+      "expected": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "WO-0042 · estorno",
+        "categoryId": "castrosTech",
+        "categorySource": "manual",
+        "amountCents": 2000,
+        "accountId": "caixa",
+        "bridgeEventId": "wo-w42-pay-1-rev-1",
+        "schemaVersion": 1
+      }
+    },
+    {
+      "note": "estorno: a conta onde o original está, e não a da origem",
+      "event": {
+        "eventId": "wo-w42-pay-1-rev-1",
+        "kind": "reversal",
+        "direction": "out",
+        "amountCents": 2000,
+        "occurredOn": "2026-03-10",
+        "fundingKey": "cash",
+        "description": "WO-0042 · estorno",
+        "reference": {
+          "woId": "w42",
+          "woNumber": "WO-0042"
+        },
+        "status": "pending",
+        "schemaVersion": 1,
+        "reversesEventId": "wo-w42-pay-1"
+      },
+      "original": {
+        "status": "confirmed",
+        "accountId": "ordem"
+      },
+      "expectedAccountId": "ordem",
+      "expected": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "WO-0042 · estorno",
+        "categoryId": "castrosTech",
+        "categorySource": "manual",
+        "amountCents": 2000,
+        "accountId": "ordem",
+        "bridgeEventId": "wo-w42-pay-1-rev-1",
+        "schemaVersion": 1
+      }
+    },
+    {
+      "note": "estorno: a conta do original, mesmo arquivada",
+      "event": {
+        "eventId": "wo-w42-pay-1-rev-1",
+        "kind": "reversal",
+        "direction": "out",
+        "amountCents": 2000,
+        "occurredOn": "2026-03-10",
+        "fundingKey": "cash",
+        "description": "WO-0042 · estorno",
+        "reference": {
+          "woId": "w42",
+          "woNumber": "WO-0042"
+        },
+        "status": "pending",
+        "schemaVersion": 1,
+        "reversesEventId": "wo-w42-pay-1"
+      },
+      "original": {
+        "status": "confirmed",
+        "accountId": "antiga"
+      },
+      "expectedAccountId": "antiga",
+      "expected": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "WO-0042 · estorno",
+        "categoryId": "castrosTech",
+        "categorySource": "manual",
+        "amountCents": 2000,
+        "accountId": "antiga",
+        "bridgeEventId": "wo-w42-pay-1-rev-1",
+        "schemaVersion": 1
+      }
+    },
+    {
+      "note": "estorno de um aviso ignorado: a conta da origem",
+      "event": {
+        "eventId": "wo-w42-pay-1-rev-1",
+        "kind": "reversal",
+        "direction": "out",
+        "amountCents": 2000,
+        "occurredOn": "2026-03-10",
+        "fundingKey": "cash",
+        "description": "WO-0042 · estorno",
+        "reference": {
+          "woId": "w42",
+          "woNumber": "WO-0042"
+        },
+        "status": "pending",
+        "schemaVersion": 1,
+        "reversesEventId": "wo-w42-pay-1"
+      },
+      "original": {
+        "status": "dismissed"
+      },
+      "expectedAccountId": "caixa",
+      "expected": {
+        "type": "expense",
+        "status": "confirmed",
+        "transactionDate": "2026-03-10",
+        "accountingMonth": "2026-03",
+        "description": "WO-0042 · estorno",
+        "categoryId": "castrosTech",
+        "categorySource": "manual",
+        "amountCents": 2000,
+        "accountId": "caixa",
+        "bridgeEventId": "wo-w42-pay-1-rev-1",
+        "schemaVersion": 1
+      }
+    }
+  ]
+}
