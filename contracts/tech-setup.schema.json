@@ -24,6 +24,204 @@
         }
       }
     },
+    "techRateBracket": {
+      "x-type-name": "TechRateBracket",
+      "description": "Rate on the slice of an amount up to upToCents, from the end of the slice before.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "upToCents",
+        "rateBp"
+      ],
+      "properties": {
+        "upToCents": {
+          "description": "null in the last one.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "rateBp": {
+          "description": "Basis points: 1000 is 10%.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      }
+    },
+    "techReferenceShop": {
+      "x-type-name": "TechReferenceShop",
+      "description": "Shop to compare with. Its name never reaches the client.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "includesLabor",
+        "active"
+      ],
+      "properties": {
+        "id": {
+          "description": "Id of a reference shop, from the settings.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{2,32}$"
+        },
+        "name": {
+          "description": "Name.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "includesLabor": {
+          "description": "Its prices are of the whole service. Otherwise it is left out of the comparison.",
+          "type": "boolean"
+        },
+        "active": {
+          "description": "Asked for and compared.",
+          "type": "boolean"
+        }
+      }
+    },
+    "techMarginProfile": {
+      "x-type-name": "TechMarginProfile",
+      "description": "Reusable margin, for example \"Ecrã aftermarket: 150%\".",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "mode",
+        "value"
+      ],
+      "properties": {
+        "id": {
+          "description": "Id.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "name": {
+          "description": "Name.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "mode": {
+          "x-type-name": "TechMarginProfileMode",
+          "enum": [
+            "percent",
+            "amount"
+          ]
+        },
+        "value": {
+          "description": "Basis points or cents, by mode.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "techPricing": {
+      "x-type-name": "TechPricing",
+      "description": "Rules of the quotes (castros-tech docs/04-domain/pricing-payments-profit.md). Absent: the defaults there, the same as in test-vectors/tech-pricing.json.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "brackets",
+        "minMarginCents",
+        "maxMarginCents",
+        "lineRoundingStepCents",
+        "totalStepCents",
+        "defaultLaborCents",
+        "competitorBrackets",
+        "competitorCeilingGapBp",
+        "competitorStepCents",
+        "minProfitCents",
+        "referenceShops",
+        "referenceStaleAfterDays",
+        "marginProfiles"
+      ],
+      "properties": {
+        "brackets": {
+          "description": "Margin on each slice of the cost.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/techRateBracket"
+          }
+        },
+        "minMarginCents": {
+          "description": "Lowest margin.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "maxMarginCents": {
+          "description": "Highest margin. null: none.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "lineRoundingStepCents": {
+          "description": "Prices of parts and shipping go up to a multiple of it.",
+          "$ref": "common.schema.json#/$defs/positiveCents"
+        },
+        "totalStepCents": {
+          "description": "The total goes up to a multiple of it.",
+          "$ref": "common.schema.json#/$defs/positiveCents"
+        },
+        "defaultLaborCents": {
+          "description": "Labour to start with.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "competitorBrackets": {
+          "description": "Target on each slice of the price of the shop.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/techRateBracket"
+          }
+        },
+        "competitorCeilingGapBp": {
+          "description": "Ceiling − target, in basis points of the price of the shop.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "competitorStepCents": {
+          "description": "Step of the adjustment.",
+          "$ref": "common.schema.json#/$defs/positiveCents"
+        },
+        "minProfitCents": {
+          "description": "The step down never leaves less.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "referenceShops": {
+          "description": "Reference shops.",
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/techReferenceShop"
+          }
+        },
+        "referenceStaleAfterDays": {
+          "description": "Days until a price is asked for again.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "marginProfiles": {
+          "description": "Margin profiles.",
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/techMarginProfile"
+          }
+        }
+      }
+    },
     "techSettings": {
       "x-type-name": "TechSettings",
       "description": "tech/main",
@@ -35,6 +233,9 @@
       "properties": {
         "security": {
           "$ref": "#/$defs/techSecurity"
+        },
+        "pricing": {
+          "$ref": "#/$defs/techPricing"
         },
         "lastDeletionAt": {
           "description": "Server time of the last physical delete in a collection that clients keep in sync by updatedAt. A new value makes them read those collections again.",

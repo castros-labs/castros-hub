@@ -1,6 +1,6 @@
 {
   "counter": {
-    "next": 43,
+    "next": 44,
     "schemaVersion": 1
   },
   "workOrders": {
@@ -115,6 +115,254 @@
       "partsClientCents": 0,
       "shippingCostCents": 0,
       "photoCount": 0,
+      "schemaVersion": 1
+    },
+    "woC": {
+      "woNumber": "WO-0043",
+      "provisionalNumber": "WO-TMP-A1B2",
+      "numberStatus": "final",
+      "clientId": "clientA",
+      "deviceId": "deviceA",
+      "clientSnapshot": {
+        "name": "Cliente A",
+        "phoneE164": "+351910000001"
+      },
+      "deviceSnapshot": {
+        "category": "phone",
+        "brand": "Marca A",
+        "model": "Modelo X1"
+      },
+      "status": "awaitingParts",
+      "statusHistory": [
+        {
+          "status": "received",
+          "at": "2026-12-10T10:00:00Z"
+        },
+        {
+          "status": "diagnosing",
+          "at": "2026-12-10T11:00:00Z"
+        },
+        {
+          "status": "awaitingApproval",
+          "at": "2026-12-10T12:00:00Z"
+        },
+        {
+          "status": "awaitingParts",
+          "at": "2026-12-11T09:00:00Z"
+        }
+      ],
+      "lastStatusChangeAt": "2026-12-11T09:00:00Z",
+      "receivedOn": "2026-12-10",
+      "reportedProblem": "Ecrã partido.",
+      "quote": {
+        "lines": [
+          {
+            "partId": "p1",
+            "description": "Ecrã",
+            "quantity": 1,
+            "clientUnitCents": 4600,
+            "isGift": false
+          },
+          {
+            "partId": "p2",
+            "description": "Película de vidro",
+            "quantity": 1,
+            "clientUnitCents": 0,
+            "isGift": true
+          }
+        ],
+        "laborCents": 2400,
+        "shippingCents": 0,
+        "totalCents": 7000,
+        "sentOn": "2026-12-10",
+        "approvedOn": "2026-12-11",
+        "channel": "whatsapp"
+      },
+      "quoteInternal": {
+        "input": {
+          "lines": [
+            {
+              "id": "p1",
+              "partType": "display",
+              "description": "Ecrã",
+              "model": "Marca A Modelo X1",
+              "quantity": 1,
+              "unitCostCents": 3850,
+              "margin": {
+                "mode": "auto"
+              },
+              "isGift": false,
+              "isInHand": false,
+              "comparable": true,
+              "competitors": {
+                "shopA": {
+                  "priceCents": 8999,
+                  "observedOn": "2026-12-10"
+                },
+                "shopB": {
+                  "priceCents": 7990,
+                  "observedOn": "2026-12-10"
+                }
+              }
+            },
+            {
+              "id": "p2",
+              "partType": "accessory",
+              "description": "Película de vidro",
+              "model": "Marca A Modelo X1",
+              "quantity": 1,
+              "unitCostCents": 250,
+              "margin": {
+                "mode": "auto"
+              },
+              "isGift": true,
+              "isInHand": true,
+              "comparable": false,
+              "competitors": {}
+            }
+          ],
+          "shippingCostCents": 0
+        },
+        "mode": "auto",
+        "roundedTotalCents": 7000,
+        "adjustments": [
+          {
+            "step": "roundUpTo5",
+            "totalCents": 7000
+          },
+          {
+            "step": "keep",
+            "totalCents": 7000,
+            "reason": "betweenTargetAndCeiling"
+          }
+        ],
+        "comparison": {
+          "status": "competitive",
+          "cheapestShopId": "shopB",
+          "competitorTotalCents": 7990,
+          "targetCents": 6642,
+          "ceilingCents": 7441,
+          "ratioBp": 8761
+        },
+        "partsCostCents": 4100,
+        "profitCents": 2900,
+        "warnings": []
+      },
+      "finalPriceCents": 7000,
+      "laborCents": 2400,
+      "shippingClientCents": 0,
+      "repairWarranty": {
+        "enabled": true,
+        "days": 90
+      },
+      "warrantyReopenCount": 0,
+      "payment": {
+        "status": "unpaid",
+        "paidCents": 0,
+        "depositCents": 0
+      },
+      "partsCostCents": 4100,
+      "partsClientCents": 4600,
+      "shippingCostCents": 0,
+      "photoCount": 0,
+      "schemaVersion": 1
+    }
+  },
+  "parts": {
+    "p1": {
+      "source": "purchase",
+      "state": "planned",
+      "priceBookId": "phone|marca a modelo x1|display",
+      "partType": "display",
+      "description": "Ecrã",
+      "model": "Marca A Modelo X1",
+      "quantity": 1,
+      "unitCostCents": 3850,
+      "margin": {
+        "mode": "auto"
+      },
+      "isGift": false,
+      "schemaVersion": 1,
+      "clientUnitCents": 4600
+    },
+    "p2": {
+      "source": "purchase",
+      "state": "received",
+      "receivedOn": "2026-12-11",
+      "priceBookId": "phone|marca a modelo x1|pelicula de vidro",
+      "partType": "accessory",
+      "description": "Película de vidro",
+      "model": "Marca A Modelo X1",
+      "quantity": 1,
+      "unitCostCents": 250,
+      "margin": {
+        "mode": "auto"
+      },
+      "isGift": true,
+      "schemaVersion": 1,
+      "clientUnitCents": 0,
+      "giftHostPartId": "p1"
+    }
+  },
+  "priceBook": {
+    "phone|marca a modelo x1|display": {
+      "partKey": "phone|marca a modelo x1|display",
+      "deviceCategory": "phone",
+      "model": "Marca A Modelo X1",
+      "partType": "display",
+      "description": "Ecrã",
+      "comparable": true,
+      "competitors": {
+        "shopA": {
+          "priceCents": 8999,
+          "observedOn": "2026-12-10"
+        },
+        "shopB": {
+          "priceCents": 7990,
+          "observedOn": "2026-12-10"
+        }
+      },
+      "lastCostCents": 3850,
+      "lastClientUnitCents": 4600,
+      "lastMargin": {
+        "mode": "auto"
+      },
+      "lastStatus": "competitive",
+      "lastQuotedOn": "2026-12-10",
+      "quotedIn": [
+        "woC"
+      ],
+      "schemaVersion": 1
+    },
+    "phone|marca a modelo x1|pelicula de vidro": {
+      "partKey": "phone|marca a modelo x1|pelicula de vidro",
+      "deviceCategory": "phone",
+      "model": "Marca A Modelo X1",
+      "partType": "accessory",
+      "description": "Película de vidro",
+      "comparable": false,
+      "competitors": {},
+      "lastCostCents": 250,
+      "lastQuotedOn": "2026-12-10",
+      "quotedIn": [
+        "woC"
+      ],
+      "schemaVersion": 1
+    }
+  },
+  "observations": {
+    "cost-woC-2026-12-10": {
+      "kind": "cost",
+      "priceCents": 3850,
+      "observedOn": "2026-12-10",
+      "woId": "woC",
+      "schemaVersion": 1
+    },
+    "shopB-2026-12-10": {
+      "kind": "competitor",
+      "shopId": "shopB",
+      "priceCents": 7990,
+      "observedOn": "2026-12-10",
       "schemaVersion": 1
     }
   }

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://castros-labs.github.io/castros-hub/contracts/tech-work-order.schema.json",
   "title": "castro's tech work orders",
-  "description": "Work orders under tech/main, written by the Android app and the Hub. createdAt and updatedAt are Firestore timestamps handled by the repositories and are not part of these shapes. Quote, parts, payments, photos and tests join with their slices.",
+  "description": "Work orders under tech/main, written by the Android app and the Hub. createdAt and updatedAt are Firestore timestamps handled by the repositories and are not part of these shapes. Orders and warranty of the parts, payments, photos and tests join with their slices.",
   "$defs": {
     "techWorkOrderStatus": {
       "description": "The first eight are the main states, in order. closed is \"Concluída\": finished without repair, always cancelled with a reason. inWarranty is reopened within the repair warranty (castros-tech docs/04-domain/wo-lifecycle.md).",
@@ -197,6 +197,468 @@
         }
       }
     },
+    "techQuoteLineInput": {
+      "x-type-name": "TechQuoteLineInput",
+      "description": "A part as the owner typed it. Internal.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "partType",
+        "description",
+        "model",
+        "quantity",
+        "unitCostCents",
+        "margin",
+        "isGift",
+        "isInHand",
+        "comparable",
+        "competitors"
+      ],
+      "properties": {
+        "id": {
+          "description": "Also the id of the part once approved.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "partType": {
+          "$ref": "tech-price-book.schema.json#/$defs/techPartType"
+        },
+        "description": {
+          "description": "What the client reads.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "model": {
+          "description": "Model of the device, with its brand.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "quantity": {
+          "description": "Units.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        },
+        "unitCostCents": {
+          "description": "Cost of one. 0 for a part the client brings.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "margin": {
+          "$ref": "tech-price-book.schema.json#/$defs/techMargin"
+        },
+        "isGift": {
+          "description": "Oferta: 0 € for the client; its cost joins the host line.",
+          "type": "boolean"
+        },
+        "giftHostId": {
+          "description": "Line that carries the cost of the gift. Absent: the dearest one.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "isInHand": {
+          "description": "Already here: nothing to buy.",
+          "type": "boolean"
+        },
+        "comparable": {
+          "description": "Counts in the comparison with the shops.",
+          "type": "boolean"
+        },
+        "competitors": {
+          "description": "Prices of the shops used in this quote, by shop id.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "tech-price-book.schema.json#/$defs/techShopPrice"
+          }
+        }
+      }
+    },
+    "techQuoteInput": {
+      "x-type-name": "TechQuoteInput",
+      "description": "Everything the owner typed in the quote window. Internal.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lines",
+        "shippingCostCents"
+      ],
+      "properties": {
+        "lines": {
+          "description": "Empty for labour only.",
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "$ref": "#/$defs/techQuoteLineInput"
+          }
+        },
+        "shippingCostCents": {
+          "description": "Cost of the shipping.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "laborCents": {
+          "description": "Labour to start with. Absent: the one of the settings.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "totalCents": {
+          "description": "Total typed by hand, a multiple of 5 €. Absent: calculated.",
+          "$ref": "common.schema.json#/$defs/cents"
+        }
+      }
+    },
+    "techQuoteLine": {
+      "x-type-name": "TechQuoteLine",
+      "description": "A part as the client sees it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "description",
+        "quantity",
+        "clientUnitCents",
+        "isGift"
+      ],
+      "properties": {
+        "partId": {
+          "description": "Line and, once approved, part.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "description": {
+          "description": "Description.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "quantity": {
+          "description": "Units.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        },
+        "clientUnitCents": {
+          "description": "Price of one, in whole euros. 0 for a gift.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "isGift": {
+          "description": "Shown as \"Oferta\".",
+          "type": "boolean"
+        }
+      }
+    },
+    "techQuote": {
+      "x-type-name": "TechQuote",
+      "description": "Quote as sent (RF-TECH-12). Client prices only: never a cost, a margin or a shop.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lines",
+        "laborCents",
+        "shippingCents",
+        "totalCents",
+        "sentOn",
+        "channel"
+      ],
+      "properties": {
+        "lines": {
+          "description": "Parts.",
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "$ref": "#/$defs/techQuoteLine"
+          }
+        },
+        "laborCents": {
+          "description": "Total − parts − shipping. Negative only with a total typed below the parts.",
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "shippingCents": {
+          "description": "Shipping charged, in whole euros.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "totalCents": {
+          "description": "A multiple of 5 €.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "sentOn": {
+          "description": "Day it was sent.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "approvedOn": {
+          "description": "Day the client accepted. Absent while waiting.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "channel": {
+          "x-type-name": "TechQuoteChannel",
+          "description": "How it reached the client.",
+          "enum": [
+            "whatsapp",
+            "call",
+            "inPerson"
+          ]
+        }
+      }
+    },
+    "techQuoteAdjustment": {
+      "x-type-name": "TechQuoteAdjustment",
+      "description": "A step from the sum to the total.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step",
+        "totalCents"
+      ],
+      "properties": {
+        "step": {
+          "x-type-name": "TechQuoteStep",
+          "enum": [
+            "roundUpTo5",
+            "plus5",
+            "minus5",
+            "keep",
+            "stop"
+          ]
+        },
+        "totalCents": {
+          "description": "Total after it.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "reason": {
+          "x-type-name": "TechQuoteStepReason",
+          "enum": [
+            "belowTarget",
+            "aboveTarget",
+            "betweenTargetAndCeiling",
+            "minProfitFloor",
+            "plus5WouldExceedCeiling"
+          ]
+        }
+      }
+    },
+    "techQuoteComparison": {
+      "x-type-name": "TechQuoteComparison",
+      "description": "Against the cheapest shop with a price for every comparable part. Only the status when there is none.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "$ref": "tech-price-book.schema.json#/$defs/techComparisonStatus"
+        },
+        "cheapestShopId": {
+          "description": "Id of a reference shop, from the settings.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{2,32}$"
+        },
+        "competitorTotalCents": {
+          "description": "What that shop charges.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "targetCents": {
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "ceilingCents": {
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "ratioBp": {
+          "description": "Total of the quote over the one of the shop, in basis points.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "techQuoteInternal": {
+      "x-type-name": "TechQuoteInternal",
+      "description": "How the total was reached. Only for the owner.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "input",
+        "mode",
+        "adjustments",
+        "partsCostCents",
+        "profitCents",
+        "warnings"
+      ],
+      "properties": {
+        "input": {
+          "$ref": "#/$defs/techQuoteInput"
+        },
+        "mode": {
+          "x-type-name": "TechQuoteMode",
+          "description": "manual: total typed by hand.",
+          "enum": [
+            "auto",
+            "manual"
+          ]
+        },
+        "roundedTotalCents": {
+          "description": "Before the adjustment. Absent with manual.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "adjustments": {
+          "description": "In order.",
+          "type": "array",
+          "maxItems": 400,
+          "items": {
+            "$ref": "#/$defs/techQuoteAdjustment"
+          }
+        },
+        "comparison": {
+          "$ref": "#/$defs/techQuoteComparison"
+        },
+        "partsCostCents": {
+          "description": "Gifts included.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "profitCents": {
+          "description": "Total − parts − shipping, at cost.",
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "x-type-name": "TechQuoteWarning",
+            "enum": [
+              "belowMinProfit",
+              "negativeLabor",
+              "aboveCompetitor",
+              "referenceMissing"
+            ]
+          }
+        }
+      }
+    },
+    "techPreviousQuote": {
+      "x-type-name": "TechPreviousQuote",
+      "description": "The approved quote while a new one waits for the client. Gone once the new one is approved or this one is put back.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quote",
+        "internal",
+        "status"
+      ],
+      "properties": {
+        "quote": {
+          "$ref": "#/$defs/techQuote"
+        },
+        "internal": {
+          "$ref": "#/$defs/techQuoteInternal"
+        },
+        "status": {
+          "$ref": "#/$defs/techWorkOrderStatus"
+        }
+      }
+    },
+    "techPart": {
+      "x-type-name": "TechPart",
+      "description": "tech/main/workOrders/{woId}/parts/{partId}. Born from the approved quote. Order, supplier and warranty join with their slice.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "state",
+        "priceBookId",
+        "partType",
+        "description",
+        "model",
+        "quantity",
+        "unitCostCents",
+        "margin",
+        "clientUnitCents",
+        "isGift",
+        "schemaVersion"
+      ],
+      "properties": {
+        "source": {
+          "x-type-name": "TechPartSource",
+          "enum": [
+            "purchase",
+            "stock"
+          ]
+        },
+        "state": {
+          "x-type-name": "TechPartState",
+          "description": "planned: to buy.",
+          "enum": [
+            "planned",
+            "received"
+          ]
+        },
+        "receivedOn": {
+          "description": "Day it arrived, or of the approval when it was already here.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "priceBookId": {
+          "description": "Entry of the price book.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "partType": {
+          "$ref": "tech-price-book.schema.json#/$defs/techPartType"
+        },
+        "description": {
+          "description": "Description.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "model": {
+          "description": "Model of the device, with its brand.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "quantity": {
+          "description": "Units.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        },
+        "unitCostCents": {
+          "description": "Cost of one.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "margin": {
+          "$ref": "tech-price-book.schema.json#/$defs/techMargin"
+        },
+        "clientUnitCents": {
+          "description": "Frozen at the approval.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "isGift": {
+          "description": "Oferta.",
+          "type": "boolean"
+        },
+        "giftHostPartId": {
+          "description": "Part that carries the cost of the gift.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "isDropped": {
+          "description": "It had arrived when a new quote left it out: still a cost, no longer charged.",
+          "type": "boolean"
+        },
+        "deletedAt": {
+          "description": "Left out of a new quote, or the approval was taken back.",
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
     "techWorkOrder": {
       "x-type-name": "TechWorkOrder",
       "description": "tech/main/workOrders/{woId}",
@@ -309,12 +771,28 @@
           "minLength": 1,
           "maxLength": 2000
         },
+        "quote": {
+          "$ref": "#/$defs/techQuote"
+        },
+        "quoteInternal": {
+          "$ref": "#/$defs/techQuoteInternal"
+        },
+        "quoteDraft": {
+          "$ref": "#/$defs/techQuoteInput"
+        },
+        "previousQuote": {
+          "$ref": "#/$defs/techPreviousQuote"
+        },
         "finalPriceCents": {
           "description": "Total for the client, a multiple of 5 €. Required from delivered on.",
           "$ref": "common.schema.json#/$defs/cents"
         },
         "laborCents": {
-          "description": "Final price − parts − shipping charged. Without parts, the whole price.",
+          "description": "Final price − parts − shipping charged. Negative only with a price below the parts.",
+          "$ref": "common.schema.json#/$defs/signedCents"
+        },
+        "shippingClientCents": {
+          "description": "Shipping charged, in whole euros. Absent: none.",
           "$ref": "common.schema.json#/$defs/cents"
         },
         "deliveredOn": {

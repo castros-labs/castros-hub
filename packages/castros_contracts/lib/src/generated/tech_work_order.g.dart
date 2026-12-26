@@ -6,8 +6,10 @@ import '../runtime/json.dart';
 import '../time/lisbon_date.dart';
 import 'common.g.dart';
 import 'defs.g.dart';
+import 'tech_price_book.g.dart';
 
-final _re0 = RegExp(r'^WO-[0-9]{4,}$', unicode: true);
+final _re0 = RegExp(r'^[A-Za-z0-9_-]{2,32}$', unicode: true);
+final _re1 = RegExp(r'^WO-[0-9]{4,}$', unicode: true);
 
 /// The first eight are the main states, in order. closed is "Concluída": finished without repair, always cancelled with a reason. inWarranty is reopened within the repair warranty (castros-tech docs/04-domain/wo-lifecycle.md).
 enum TechWorkOrderStatus {
@@ -399,6 +401,1108 @@ final class TechPaymentState {
   };
 }
 
+/// A part as the owner typed it. Internal.
+final class TechQuoteLineInput {
+  const TechQuoteLineInput({
+    required this.id,
+    required this.partType,
+    required this.description,
+    required this.model,
+    required this.quantity,
+    required this.unitCostCents,
+    required this.margin,
+    required this.isGift,
+    this.giftHostId,
+    required this.isInHand,
+    required this.comparable,
+    required this.competitors,
+  });
+
+  factory TechQuoteLineInput.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {
+        'id',
+        'partType',
+        'description',
+        'model',
+        'quantity',
+        'unitCostCents',
+        'margin',
+        'isGift',
+        'giftHostId',
+        'isInHand',
+        'comparable',
+        'competitors',
+      },
+      required: const [
+        'id',
+        'partType',
+        'description',
+        'model',
+        'quantity',
+        'unitCostCents',
+        'margin',
+        'isGift',
+        'isInHand',
+        'comparable',
+        'competitors',
+      ],
+    );
+    return TechQuoteLineInput(
+      id: J.string(m['id'], '$path/id', minLength: 1, maxLength: 128),
+      partType: TechPartType.fromJson(m['partType'], '$path/partType'),
+      description: J.string(m['description'], '$path/description', minLength: 1, maxLength: 80),
+      model: J.string(m['model'], '$path/model', minLength: 1, maxLength: 120),
+      quantity: J.integer(m['quantity'], '$path/quantity', minimum: 1, maximum: 99),
+      unitCostCents: Defs.cents(m['unitCostCents'], '$path/unitCostCents'),
+      margin: TechMargin.fromJson(m['margin'], '$path/margin'),
+      isGift: J.boolean(m['isGift'], '$path/isGift'),
+      giftHostId: m.containsKey('giftHostId')
+          ? J.string(m['giftHostId'], '$path/giftHostId', minLength: 1, maxLength: 128)
+          : null,
+      isInHand: J.boolean(m['isInHand'], '$path/isInHand'),
+      comparable: J.boolean(m['comparable'], '$path/comparable'),
+      competitors: J.map(m['competitors'], '$path/competitors', (e1, p1) => TechShopPrice.fromJson(e1, p1)),
+    );
+  }
+
+  /// Also the id of the part once approved.
+  final String id;
+
+  final TechPartType partType;
+
+  /// What the client reads.
+  final String description;
+
+  /// Model of the device, with its brand.
+  final String model;
+
+  /// Units.
+  final int quantity;
+
+  /// Cost of one. 0 for a part the client brings.
+  final Money unitCostCents;
+
+  final TechMargin margin;
+
+  /// Oferta: 0 € for the client; its cost joins the host line.
+  final bool isGift;
+
+  /// Line that carries the cost of the gift. Absent: the dearest one.
+  final String? giftHostId;
+
+  /// Already here: nothing to buy.
+  final bool isInHand;
+
+  /// Counts in the comparison with the shops.
+  final bool comparable;
+
+  /// Prices of the shops used in this quote, by shop id.
+  final Map<String, TechShopPrice> competitors;
+
+  TechQuoteLineInput copyWith({
+    String? id,
+    TechPartType? partType,
+    String? description,
+    String? model,
+    int? quantity,
+    Money? unitCostCents,
+    TechMargin? margin,
+    bool? isGift,
+    Object? giftHostId = J.unset,
+    bool? isInHand,
+    bool? comparable,
+    Map<String, TechShopPrice>? competitors,
+  }) => TechQuoteLineInput(
+    id: id ?? this.id,
+    partType: partType ?? this.partType,
+    description: description ?? this.description,
+    model: model ?? this.model,
+    quantity: quantity ?? this.quantity,
+    unitCostCents: unitCostCents ?? this.unitCostCents,
+    margin: margin ?? this.margin,
+    isGift: isGift ?? this.isGift,
+    giftHostId: identical(giftHostId, J.unset) ? this.giftHostId : giftHostId as String?,
+    isInHand: isInHand ?? this.isInHand,
+    comparable: comparable ?? this.comparable,
+    competitors: competitors ?? this.competitors,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TechQuoteLineInput &&
+          id == other.id &&
+          partType == other.partType &&
+          description == other.description &&
+          model == other.model &&
+          quantity == other.quantity &&
+          unitCostCents == other.unitCostCents &&
+          margin == other.margin &&
+          isGift == other.isGift &&
+          giftHostId == other.giftHostId &&
+          isInHand == other.isInHand &&
+          comparable == other.comparable &&
+          J.eq(competitors, other.competitors);
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    partType,
+    description,
+    model,
+    quantity,
+    unitCostCents,
+    margin,
+    isGift,
+    giftHostId,
+    isInHand,
+    comparable,
+    J.hash(competitors),
+  ]);
+
+  @override
+  String toString() =>
+      'TechQuoteLineInput(id: $id, partType: $partType, description: $description, model: $model, quantity: $quantity, unitCostCents: $unitCostCents, margin: $margin, isGift: $isGift, giftHostId: $giftHostId, isInHand: $isInHand, comparable: $comparable, competitors: $competitors)';
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'partType': partType.wire,
+    'description': description,
+    'model': model,
+    'quantity': quantity,
+    'unitCostCents': unitCostCents.cents,
+    'margin': margin.toJson(),
+    'isGift': isGift,
+    'giftHostId': ?giftHostId,
+    'isInHand': isInHand,
+    'comparable': comparable,
+    'competitors': {for (final MapEntry(:key, value: x1) in competitors.entries) key: x1.toJson()},
+  };
+}
+
+/// Everything the owner typed in the quote window. Internal.
+final class TechQuoteInput {
+  const TechQuoteInput({required this.lines, required this.shippingCostCents, this.laborCents, this.totalCents});
+
+  factory TechQuoteInput.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {'lines', 'shippingCostCents', 'laborCents', 'totalCents'},
+      required: const ['lines', 'shippingCostCents'],
+    );
+    return TechQuoteInput(
+      lines: J.list(m['lines'], '$path/lines', (e1, p1) => TechQuoteLineInput.fromJson(e1, p1), maxItems: 30),
+      shippingCostCents: Defs.cents(m['shippingCostCents'], '$path/shippingCostCents'),
+      laborCents: m.containsKey('laborCents') ? Defs.cents(m['laborCents'], '$path/laborCents') : null,
+      totalCents: m.containsKey('totalCents') ? Defs.cents(m['totalCents'], '$path/totalCents') : null,
+    );
+  }
+
+  /// Empty for labour only.
+  final List<TechQuoteLineInput> lines;
+
+  /// Cost of the shipping.
+  final Money shippingCostCents;
+
+  /// Labour to start with. Absent: the one of the settings.
+  final Money? laborCents;
+
+  /// Total typed by hand, a multiple of 5 €. Absent: calculated.
+  final Money? totalCents;
+
+  TechQuoteInput copyWith({
+    List<TechQuoteLineInput>? lines,
+    Money? shippingCostCents,
+    Object? laborCents = J.unset,
+    Object? totalCents = J.unset,
+  }) => TechQuoteInput(
+    lines: lines ?? this.lines,
+    shippingCostCents: shippingCostCents ?? this.shippingCostCents,
+    laborCents: identical(laborCents, J.unset) ? this.laborCents : laborCents as Money?,
+    totalCents: identical(totalCents, J.unset) ? this.totalCents : totalCents as Money?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TechQuoteInput &&
+          J.eq(lines, other.lines) &&
+          shippingCostCents == other.shippingCostCents &&
+          laborCents == other.laborCents &&
+          totalCents == other.totalCents;
+
+  @override
+  int get hashCode => Object.hashAll([J.hash(lines), shippingCostCents, laborCents, totalCents]);
+
+  @override
+  String toString() =>
+      'TechQuoteInput(lines: $lines, shippingCostCents: $shippingCostCents, laborCents: $laborCents, totalCents: $totalCents)';
+
+  Map<String, Object?> toJson() => {
+    'lines': [for (final x1 in lines) x1.toJson()],
+    'shippingCostCents': shippingCostCents.cents,
+    if (laborCents case final x0?) 'laborCents': x0.cents,
+    if (totalCents case final x0?) 'totalCents': x0.cents,
+  };
+}
+
+/// A part as the client sees it.
+final class TechQuoteLine {
+  const TechQuoteLine({
+    required this.partId,
+    required this.description,
+    required this.quantity,
+    required this.clientUnitCents,
+    required this.isGift,
+  });
+
+  factory TechQuoteLine.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {'partId', 'description', 'quantity', 'clientUnitCents', 'isGift'},
+      required: const ['partId', 'description', 'quantity', 'clientUnitCents', 'isGift'],
+    );
+    return TechQuoteLine(
+      partId: J.string(m['partId'], '$path/partId', minLength: 1, maxLength: 128),
+      description: J.string(m['description'], '$path/description', minLength: 1, maxLength: 80),
+      quantity: J.integer(m['quantity'], '$path/quantity', minimum: 1, maximum: 99),
+      clientUnitCents: Defs.cents(m['clientUnitCents'], '$path/clientUnitCents'),
+      isGift: J.boolean(m['isGift'], '$path/isGift'),
+    );
+  }
+
+  /// Line and, once approved, part.
+  final String partId;
+
+  /// Description.
+  final String description;
+
+  /// Units.
+  final int quantity;
+
+  /// Price of one, in whole euros. 0 for a gift.
+  final Money clientUnitCents;
+
+  /// Shown as "Oferta".
+  final bool isGift;
+
+  TechQuoteLine copyWith({String? partId, String? description, int? quantity, Money? clientUnitCents, bool? isGift}) =>
+      TechQuoteLine(
+        partId: partId ?? this.partId,
+        description: description ?? this.description,
+        quantity: quantity ?? this.quantity,
+        clientUnitCents: clientUnitCents ?? this.clientUnitCents,
+        isGift: isGift ?? this.isGift,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TechQuoteLine &&
+          partId == other.partId &&
+          description == other.description &&
+          quantity == other.quantity &&
+          clientUnitCents == other.clientUnitCents &&
+          isGift == other.isGift;
+
+  @override
+  int get hashCode => Object.hashAll([partId, description, quantity, clientUnitCents, isGift]);
+
+  @override
+  String toString() =>
+      'TechQuoteLine(partId: $partId, description: $description, quantity: $quantity, clientUnitCents: $clientUnitCents, isGift: $isGift)';
+
+  Map<String, Object?> toJson() => {
+    'partId': partId,
+    'description': description,
+    'quantity': quantity,
+    'clientUnitCents': clientUnitCents.cents,
+    'isGift': isGift,
+  };
+}
+
+/// How it reached the client.
+enum TechQuoteChannel {
+  whatsapp('whatsapp'),
+  call('call'),
+  inPerson('inPerson');
+
+  const TechQuoteChannel(this.wire);
+
+  /// Value in JSON.
+  final String wire;
+
+  static TechQuoteChannel fromJson(Object? json, [String path = r'$']) {
+    for (final v in values) {
+      if (v.wire == json) return v;
+    }
+    J.fail(path, 'must be one of "whatsapp", "call", "inPerson"');
+  }
+}
+
+/// Quote as sent (RF-TECH-12). Client prices only: never a cost, a margin or a shop.
+final class TechQuote {
+  const TechQuote({
+    required this.lines,
+    required this.laborCents,
+    required this.shippingCents,
+    required this.totalCents,
+    required this.sentOn,
+    this.approvedOn,
+    required this.channel,
+  });
+
+  factory TechQuote.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {'lines', 'laborCents', 'shippingCents', 'totalCents', 'sentOn', 'approvedOn', 'channel'},
+      required: const ['lines', 'laborCents', 'shippingCents', 'totalCents', 'sentOn', 'channel'],
+    );
+    return TechQuote(
+      lines: J.list(m['lines'], '$path/lines', (e1, p1) => TechQuoteLine.fromJson(e1, p1), maxItems: 30),
+      laborCents: Defs.signedCents(m['laborCents'], '$path/laborCents'),
+      shippingCents: Defs.cents(m['shippingCents'], '$path/shippingCents'),
+      totalCents: Defs.cents(m['totalCents'], '$path/totalCents'),
+      sentOn: Defs.isoDate(m['sentOn'], '$path/sentOn'),
+      approvedOn: m.containsKey('approvedOn') ? Defs.isoDate(m['approvedOn'], '$path/approvedOn') : null,
+      channel: TechQuoteChannel.fromJson(m['channel'], '$path/channel'),
+    );
+  }
+
+  /// Parts.
+  final List<TechQuoteLine> lines;
+
+  /// Total − parts − shipping. Negative only with a total typed below the parts.
+  final Money laborCents;
+
+  /// Shipping charged, in whole euros.
+  final Money shippingCents;
+
+  /// A multiple of 5 €.
+  final Money totalCents;
+
+  /// Day it was sent.
+  final LisbonDate sentOn;
+
+  /// Day the client accepted. Absent while waiting.
+  final LisbonDate? approvedOn;
+
+  /// How it reached the client.
+  final TechQuoteChannel channel;
+
+  TechQuote copyWith({
+    List<TechQuoteLine>? lines,
+    Money? laborCents,
+    Money? shippingCents,
+    Money? totalCents,
+    LisbonDate? sentOn,
+    Object? approvedOn = J.unset,
+    TechQuoteChannel? channel,
+  }) => TechQuote(
+    lines: lines ?? this.lines,
+    laborCents: laborCents ?? this.laborCents,
+    shippingCents: shippingCents ?? this.shippingCents,
+    totalCents: totalCents ?? this.totalCents,
+    sentOn: sentOn ?? this.sentOn,
+    approvedOn: identical(approvedOn, J.unset) ? this.approvedOn : approvedOn as LisbonDate?,
+    channel: channel ?? this.channel,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TechQuote &&
+          J.eq(lines, other.lines) &&
+          laborCents == other.laborCents &&
+          shippingCents == other.shippingCents &&
+          totalCents == other.totalCents &&
+          sentOn == other.sentOn &&
+          approvedOn == other.approvedOn &&
+          channel == other.channel;
+
+  @override
+  int get hashCode =>
+      Object.hashAll([J.hash(lines), laborCents, shippingCents, totalCents, sentOn, approvedOn, channel]);
+
+  @override
+  String toString() =>
+      'TechQuote(lines: $lines, laborCents: $laborCents, shippingCents: $shippingCents, totalCents: $totalCents, sentOn: $sentOn, approvedOn: $approvedOn, channel: $channel)';
+
+  Map<String, Object?> toJson() => {
+    'lines': [for (final x1 in lines) x1.toJson()],
+    'laborCents': laborCents.cents,
+    'shippingCents': shippingCents.cents,
+    'totalCents': totalCents.cents,
+    'sentOn': sentOn.toJson(),
+    if (approvedOn case final x0?) 'approvedOn': x0.toJson(),
+    'channel': channel.wire,
+  };
+}
+
+enum TechQuoteStep {
+  roundUpTo5('roundUpTo5'),
+  plus5('plus5'),
+  minus5('minus5'),
+  keep('keep'),
+  stop('stop');
+
+  const TechQuoteStep(this.wire);
+
+  /// Value in JSON.
+  final String wire;
+
+  static TechQuoteStep fromJson(Object? json, [String path = r'$']) {
+    for (final v in values) {
+      if (v.wire == json) return v;
+    }
+    J.fail(path, 'must be one of "roundUpTo5", "plus5", "minus5", "keep", "stop"');
+  }
+}
+
+enum TechQuoteStepReason {
+  belowTarget('belowTarget'),
+  aboveTarget('aboveTarget'),
+  betweenTargetAndCeiling('betweenTargetAndCeiling'),
+  minProfitFloor('minProfitFloor'),
+  plus5WouldExceedCeiling('plus5WouldExceedCeiling');
+
+  const TechQuoteStepReason(this.wire);
+
+  /// Value in JSON.
+  final String wire;
+
+  static TechQuoteStepReason fromJson(Object? json, [String path = r'$']) {
+    for (final v in values) {
+      if (v.wire == json) return v;
+    }
+    J.fail(
+      path,
+      'must be one of "belowTarget", "aboveTarget", "betweenTargetAndCeiling", "minProfitFloor", "plus5WouldExceedCeiling"',
+    );
+  }
+}
+
+/// A step from the sum to the total.
+final class TechQuoteAdjustment {
+  const TechQuoteAdjustment({required this.step, required this.totalCents, this.reason});
+
+  factory TechQuoteAdjustment.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {'step', 'totalCents', 'reason'},
+      required: const ['step', 'totalCents'],
+    );
+    return TechQuoteAdjustment(
+      step: TechQuoteStep.fromJson(m['step'], '$path/step'),
+      totalCents: Defs.cents(m['totalCents'], '$path/totalCents'),
+      reason: m.containsKey('reason') ? TechQuoteStepReason.fromJson(m['reason'], '$path/reason') : null,
+    );
+  }
+
+  final TechQuoteStep step;
+
+  /// Total after it.
+  final Money totalCents;
+
+  final TechQuoteStepReason? reason;
+
+  TechQuoteAdjustment copyWith({TechQuoteStep? step, Money? totalCents, Object? reason = J.unset}) =>
+      TechQuoteAdjustment(
+        step: step ?? this.step,
+        totalCents: totalCents ?? this.totalCents,
+        reason: identical(reason, J.unset) ? this.reason : reason as TechQuoteStepReason?,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TechQuoteAdjustment && step == other.step && totalCents == other.totalCents && reason == other.reason;
+
+  @override
+  int get hashCode => Object.hashAll([step, totalCents, reason]);
+
+  @override
+  String toString() => 'TechQuoteAdjustment(step: $step, totalCents: $totalCents, reason: $reason)';
+
+  Map<String, Object?> toJson() => {
+    'step': step.wire,
+    'totalCents': totalCents.cents,
+    if (reason case final x0?) 'reason': x0.wire,
+  };
+}
+
+/// Against the cheapest shop with a price for every comparable part. Only the status when there is none.
+final class TechQuoteComparison {
+  const TechQuoteComparison({
+    required this.status,
+    this.cheapestShopId,
+    this.competitorTotalCents,
+    this.targetCents,
+    this.ceilingCents,
+    this.ratioBp,
+  });
+
+  factory TechQuoteComparison.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {'status', 'cheapestShopId', 'competitorTotalCents', 'targetCents', 'ceilingCents', 'ratioBp'},
+      required: const ['status'],
+    );
+    return TechQuoteComparison(
+      status: TechComparisonStatus.fromJson(m['status'], '$path/status'),
+      cheapestShopId: m.containsKey('cheapestShopId')
+          ? J.string(m['cheapestShopId'], '$path/cheapestShopId', pattern: _re0)
+          : null,
+      competitorTotalCents: m.containsKey('competitorTotalCents')
+          ? Defs.cents(m['competitorTotalCents'], '$path/competitorTotalCents')
+          : null,
+      targetCents: m.containsKey('targetCents') ? Defs.cents(m['targetCents'], '$path/targetCents') : null,
+      ceilingCents: m.containsKey('ceilingCents') ? Defs.cents(m['ceilingCents'], '$path/ceilingCents') : null,
+      ratioBp: m.containsKey('ratioBp') ? J.integer(m['ratioBp'], '$path/ratioBp', minimum: 0) : null,
+    );
+  }
+
+  final TechComparisonStatus status;
+
+  /// Id of a reference shop, from the settings.
+  final String? cheapestShopId;
+
+  /// What that shop charges.
+  final Money? competitorTotalCents;
+
+  final Money? targetCents;
+
+  final Money? ceilingCents;
+
+  /// Total of the quote over the one of the shop, in basis points.
+  final int? ratioBp;
+
+  TechQuoteComparison copyWith({
+    TechComparisonStatus? status,
+    Object? cheapestShopId = J.unset,
+    Object? competitorTotalCents = J.unset,
+    Object? targetCents = J.unset,
+    Object? ceilingCents = J.unset,
+    Object? ratioBp = J.unset,
+  }) => TechQuoteComparison(
+    status: status ?? this.status,
+    cheapestShopId: identical(cheapestShopId, J.unset) ? this.cheapestShopId : cheapestShopId as String?,
+    competitorTotalCents: identical(competitorTotalCents, J.unset)
+        ? this.competitorTotalCents
+        : competitorTotalCents as Money?,
+    targetCents: identical(targetCents, J.unset) ? this.targetCents : targetCents as Money?,
+    ceilingCents: identical(ceilingCents, J.unset) ? this.ceilingCents : ceilingCents as Money?,
+    ratioBp: identical(ratioBp, J.unset) ? this.ratioBp : ratioBp as int?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TechQuoteComparison &&
+          status == other.status &&
+          cheapestShopId == other.cheapestShopId &&
+          competitorTotalCents == other.competitorTotalCents &&
+          targetCents == other.targetCents &&
+          ceilingCents == other.ceilingCents &&
+          ratioBp == other.ratioBp;
+
+  @override
+  int get hashCode =>
+      Object.hashAll([status, cheapestShopId, competitorTotalCents, targetCents, ceilingCents, ratioBp]);
+
+  @override
+  String toString() =>
+      'TechQuoteComparison(status: $status, cheapestShopId: $cheapestShopId, competitorTotalCents: $competitorTotalCents, targetCents: $targetCents, ceilingCents: $ceilingCents, ratioBp: $ratioBp)';
+
+  Map<String, Object?> toJson() => {
+    'status': status.wire,
+    'cheapestShopId': ?cheapestShopId,
+    if (competitorTotalCents case final x0?) 'competitorTotalCents': x0.cents,
+    if (targetCents case final x0?) 'targetCents': x0.cents,
+    if (ceilingCents case final x0?) 'ceilingCents': x0.cents,
+    'ratioBp': ?ratioBp,
+  };
+}
+
+/// manual: total typed by hand.
+enum TechQuoteMode {
+  auto('auto'),
+  manual('manual');
+
+  const TechQuoteMode(this.wire);
+
+  /// Value in JSON.
+  final String wire;
+
+  static TechQuoteMode fromJson(Object? json, [String path = r'$']) {
+    for (final v in values) {
+      if (v.wire == json) return v;
+    }
+    J.fail(path, 'must be one of "auto", "manual"');
+  }
+}
+
+enum TechQuoteWarning {
+  belowMinProfit('belowMinProfit'),
+  negativeLabor('negativeLabor'),
+  aboveCompetitor('aboveCompetitor'),
+  referenceMissing('referenceMissing');
+
+  const TechQuoteWarning(this.wire);
+
+  /// Value in JSON.
+  final String wire;
+
+  static TechQuoteWarning fromJson(Object? json, [String path = r'$']) {
+    for (final v in values) {
+      if (v.wire == json) return v;
+    }
+    J.fail(path, 'must be one of "belowMinProfit", "negativeLabor", "aboveCompetitor", "referenceMissing"');
+  }
+}
+
+/// How the total was reached. Only for the owner.
+final class TechQuoteInternal {
+  const TechQuoteInternal({
+    required this.input,
+    required this.mode,
+    this.roundedTotalCents,
+    required this.adjustments,
+    this.comparison,
+    required this.partsCostCents,
+    required this.profitCents,
+    required this.warnings,
+  });
+
+  factory TechQuoteInternal.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {
+        'input',
+        'mode',
+        'roundedTotalCents',
+        'adjustments',
+        'comparison',
+        'partsCostCents',
+        'profitCents',
+        'warnings',
+      },
+      required: const ['input', 'mode', 'adjustments', 'partsCostCents', 'profitCents', 'warnings'],
+    );
+    return TechQuoteInternal(
+      input: TechQuoteInput.fromJson(m['input'], '$path/input'),
+      mode: TechQuoteMode.fromJson(m['mode'], '$path/mode'),
+      roundedTotalCents: m.containsKey('roundedTotalCents')
+          ? Defs.cents(m['roundedTotalCents'], '$path/roundedTotalCents')
+          : null,
+      adjustments: J.list(
+        m['adjustments'],
+        '$path/adjustments',
+        (e1, p1) => TechQuoteAdjustment.fromJson(e1, p1),
+        maxItems: 400,
+      ),
+      comparison: m.containsKey('comparison')
+          ? TechQuoteComparison.fromJson(m['comparison'], '$path/comparison')
+          : null,
+      partsCostCents: Defs.cents(m['partsCostCents'], '$path/partsCostCents'),
+      profitCents: Defs.signedCents(m['profitCents'], '$path/profitCents'),
+      warnings: J.list(m['warnings'], '$path/warnings', (e1, p1) => TechQuoteWarning.fromJson(e1, p1)),
+    );
+  }
+
+  final TechQuoteInput input;
+
+  /// manual: total typed by hand.
+  final TechQuoteMode mode;
+
+  /// Before the adjustment. Absent with manual.
+  final Money? roundedTotalCents;
+
+  /// In order.
+  final List<TechQuoteAdjustment> adjustments;
+
+  final TechQuoteComparison? comparison;
+
+  /// Gifts included.
+  final Money partsCostCents;
+
+  /// Total − parts − shipping, at cost.
+  final Money profitCents;
+
+  final List<TechQuoteWarning> warnings;
+
+  TechQuoteInternal copyWith({
+    TechQuoteInput? input,
+    TechQuoteMode? mode,
+    Object? roundedTotalCents = J.unset,
+    List<TechQuoteAdjustment>? adjustments,
+    Object? comparison = J.unset,
+    Money? partsCostCents,
+    Money? profitCents,
+    List<TechQuoteWarning>? warnings,
+  }) => TechQuoteInternal(
+    input: input ?? this.input,
+    mode: mode ?? this.mode,
+    roundedTotalCents: identical(roundedTotalCents, J.unset) ? this.roundedTotalCents : roundedTotalCents as Money?,
+    adjustments: adjustments ?? this.adjustments,
+    comparison: identical(comparison, J.unset) ? this.comparison : comparison as TechQuoteComparison?,
+    partsCostCents: partsCostCents ?? this.partsCostCents,
+    profitCents: profitCents ?? this.profitCents,
+    warnings: warnings ?? this.warnings,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TechQuoteInternal &&
+          input == other.input &&
+          mode == other.mode &&
+          roundedTotalCents == other.roundedTotalCents &&
+          J.eq(adjustments, other.adjustments) &&
+          comparison == other.comparison &&
+          partsCostCents == other.partsCostCents &&
+          profitCents == other.profitCents &&
+          J.eq(warnings, other.warnings);
+
+  @override
+  int get hashCode => Object.hashAll([
+    input,
+    mode,
+    roundedTotalCents,
+    J.hash(adjustments),
+    comparison,
+    partsCostCents,
+    profitCents,
+    J.hash(warnings),
+  ]);
+
+  @override
+  String toString() =>
+      'TechQuoteInternal(input: $input, mode: $mode, roundedTotalCents: $roundedTotalCents, adjustments: $adjustments, comparison: $comparison, partsCostCents: $partsCostCents, profitCents: $profitCents, warnings: $warnings)';
+
+  Map<String, Object?> toJson() => {
+    'input': input.toJson(),
+    'mode': mode.wire,
+    if (roundedTotalCents case final x0?) 'roundedTotalCents': x0.cents,
+    'adjustments': [for (final x1 in adjustments) x1.toJson()],
+    if (comparison case final x0?) 'comparison': x0.toJson(),
+    'partsCostCents': partsCostCents.cents,
+    'profitCents': profitCents.cents,
+    'warnings': [for (final x1 in warnings) x1.wire],
+  };
+}
+
+/// The approved quote while a new one waits for the client. Gone once the new one is approved or this one is put back.
+final class TechPreviousQuote {
+  const TechPreviousQuote({required this.quote, required this.internal, required this.status});
+
+  factory TechPreviousQuote.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {'quote', 'internal', 'status'},
+      required: const ['quote', 'internal', 'status'],
+    );
+    return TechPreviousQuote(
+      quote: TechQuote.fromJson(m['quote'], '$path/quote'),
+      internal: TechQuoteInternal.fromJson(m['internal'], '$path/internal'),
+      status: TechWorkOrderStatus.fromJson(m['status'], '$path/status'),
+    );
+  }
+
+  final TechQuote quote;
+
+  final TechQuoteInternal internal;
+
+  final TechWorkOrderStatus status;
+
+  TechPreviousQuote copyWith({TechQuote? quote, TechQuoteInternal? internal, TechWorkOrderStatus? status}) =>
+      TechPreviousQuote(quote: quote ?? this.quote, internal: internal ?? this.internal, status: status ?? this.status);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TechPreviousQuote && quote == other.quote && internal == other.internal && status == other.status;
+
+  @override
+  int get hashCode => Object.hashAll([quote, internal, status]);
+
+  @override
+  String toString() => 'TechPreviousQuote(quote: $quote, internal: $internal, status: $status)';
+
+  Map<String, Object?> toJson() => {'quote': quote.toJson(), 'internal': internal.toJson(), 'status': status.wire};
+}
+
+enum TechPartSource {
+  purchase('purchase'),
+  stock('stock');
+
+  const TechPartSource(this.wire);
+
+  /// Value in JSON.
+  final String wire;
+
+  static TechPartSource fromJson(Object? json, [String path = r'$']) {
+    for (final v in values) {
+      if (v.wire == json) return v;
+    }
+    J.fail(path, 'must be one of "purchase", "stock"');
+  }
+}
+
+/// planned: to buy.
+enum TechPartState {
+  planned('planned'),
+  received('received');
+
+  const TechPartState(this.wire);
+
+  /// Value in JSON.
+  final String wire;
+
+  static TechPartState fromJson(Object? json, [String path = r'$']) {
+    for (final v in values) {
+      if (v.wire == json) return v;
+    }
+    J.fail(path, 'must be one of "planned", "received"');
+  }
+}
+
+/// tech/main/workOrders/{woId}/parts/{partId}. Born from the approved quote. Order, supplier and warranty join with their slice.
+final class TechPart {
+  const TechPart({
+    required this.source,
+    required this.state,
+    this.receivedOn,
+    required this.priceBookId,
+    required this.partType,
+    required this.description,
+    required this.model,
+    required this.quantity,
+    required this.unitCostCents,
+    required this.margin,
+    required this.clientUnitCents,
+    required this.isGift,
+    this.giftHostPartId,
+    this.isDropped,
+    this.deletedAt,
+    required this.schemaVersion,
+  });
+
+  factory TechPart.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {
+        'source',
+        'state',
+        'receivedOn',
+        'priceBookId',
+        'partType',
+        'description',
+        'model',
+        'quantity',
+        'unitCostCents',
+        'margin',
+        'clientUnitCents',
+        'isGift',
+        'giftHostPartId',
+        'isDropped',
+        'deletedAt',
+        'schemaVersion',
+      },
+      required: const [
+        'source',
+        'state',
+        'priceBookId',
+        'partType',
+        'description',
+        'model',
+        'quantity',
+        'unitCostCents',
+        'margin',
+        'clientUnitCents',
+        'isGift',
+        'schemaVersion',
+      ],
+    );
+    return TechPart(
+      source: TechPartSource.fromJson(m['source'], '$path/source'),
+      state: TechPartState.fromJson(m['state'], '$path/state'),
+      receivedOn: m.containsKey('receivedOn') ? Defs.isoDate(m['receivedOn'], '$path/receivedOn') : null,
+      priceBookId: J.string(m['priceBookId'], '$path/priceBookId', minLength: 1, maxLength: 400),
+      partType: TechPartType.fromJson(m['partType'], '$path/partType'),
+      description: J.string(m['description'], '$path/description', minLength: 1, maxLength: 80),
+      model: J.string(m['model'], '$path/model', minLength: 1, maxLength: 120),
+      quantity: J.integer(m['quantity'], '$path/quantity', minimum: 1, maximum: 99),
+      unitCostCents: Defs.cents(m['unitCostCents'], '$path/unitCostCents'),
+      margin: TechMargin.fromJson(m['margin'], '$path/margin'),
+      clientUnitCents: Defs.cents(m['clientUnitCents'], '$path/clientUnitCents'),
+      isGift: J.boolean(m['isGift'], '$path/isGift'),
+      giftHostPartId: m.containsKey('giftHostPartId')
+          ? J.string(m['giftHostPartId'], '$path/giftHostPartId', minLength: 1, maxLength: 128)
+          : null,
+      isDropped: m.containsKey('isDropped') ? J.boolean(m['isDropped'], '$path/isDropped') : null,
+      deletedAt: m.containsKey('deletedAt') ? Defs.instant(m['deletedAt'], '$path/deletedAt') : null,
+      schemaVersion: J.integer(m['schemaVersion'], '$path/schemaVersion', minimum: 1),
+    );
+  }
+
+  final TechPartSource source;
+
+  /// planned: to buy.
+  final TechPartState state;
+
+  /// Day it arrived, or of the approval when it was already here.
+  final LisbonDate? receivedOn;
+
+  /// Entry of the price book.
+  final String priceBookId;
+
+  final TechPartType partType;
+
+  /// Description.
+  final String description;
+
+  /// Model of the device, with its brand.
+  final String model;
+
+  /// Units.
+  final int quantity;
+
+  /// Cost of one.
+  final Money unitCostCents;
+
+  final TechMargin margin;
+
+  /// Frozen at the approval.
+  final Money clientUnitCents;
+
+  /// Oferta.
+  final bool isGift;
+
+  /// Part that carries the cost of the gift.
+  final String? giftHostPartId;
+
+  /// It had arrived when a new quote left it out: still a cost, no longer charged.
+  final bool? isDropped;
+
+  /// Left out of a new quote, or the approval was taken back.
+  final DateTime? deletedAt;
+
+  /// Document version, starts at 1.
+  final int schemaVersion;
+
+  TechPart copyWith({
+    TechPartSource? source,
+    TechPartState? state,
+    Object? receivedOn = J.unset,
+    String? priceBookId,
+    TechPartType? partType,
+    String? description,
+    String? model,
+    int? quantity,
+    Money? unitCostCents,
+    TechMargin? margin,
+    Money? clientUnitCents,
+    bool? isGift,
+    Object? giftHostPartId = J.unset,
+    Object? isDropped = J.unset,
+    Object? deletedAt = J.unset,
+    int? schemaVersion,
+  }) => TechPart(
+    source: source ?? this.source,
+    state: state ?? this.state,
+    receivedOn: identical(receivedOn, J.unset) ? this.receivedOn : receivedOn as LisbonDate?,
+    priceBookId: priceBookId ?? this.priceBookId,
+    partType: partType ?? this.partType,
+    description: description ?? this.description,
+    model: model ?? this.model,
+    quantity: quantity ?? this.quantity,
+    unitCostCents: unitCostCents ?? this.unitCostCents,
+    margin: margin ?? this.margin,
+    clientUnitCents: clientUnitCents ?? this.clientUnitCents,
+    isGift: isGift ?? this.isGift,
+    giftHostPartId: identical(giftHostPartId, J.unset) ? this.giftHostPartId : giftHostPartId as String?,
+    isDropped: identical(isDropped, J.unset) ? this.isDropped : isDropped as bool?,
+    deletedAt: identical(deletedAt, J.unset) ? this.deletedAt : deletedAt as DateTime?,
+    schemaVersion: schemaVersion ?? this.schemaVersion,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TechPart &&
+          source == other.source &&
+          state == other.state &&
+          receivedOn == other.receivedOn &&
+          priceBookId == other.priceBookId &&
+          partType == other.partType &&
+          description == other.description &&
+          model == other.model &&
+          quantity == other.quantity &&
+          unitCostCents == other.unitCostCents &&
+          margin == other.margin &&
+          clientUnitCents == other.clientUnitCents &&
+          isGift == other.isGift &&
+          giftHostPartId == other.giftHostPartId &&
+          isDropped == other.isDropped &&
+          deletedAt == other.deletedAt &&
+          schemaVersion == other.schemaVersion;
+
+  @override
+  int get hashCode => Object.hashAll([
+    source,
+    state,
+    receivedOn,
+    priceBookId,
+    partType,
+    description,
+    model,
+    quantity,
+    unitCostCents,
+    margin,
+    clientUnitCents,
+    isGift,
+    giftHostPartId,
+    isDropped,
+    deletedAt,
+    schemaVersion,
+  ]);
+
+  @override
+  String toString() =>
+      'TechPart(source: $source, state: $state, receivedOn: $receivedOn, priceBookId: $priceBookId, partType: $partType, description: $description, model: $model, quantity: $quantity, unitCostCents: $unitCostCents, margin: $margin, clientUnitCents: $clientUnitCents, isGift: $isGift, giftHostPartId: $giftHostPartId, isDropped: $isDropped, deletedAt: $deletedAt, schemaVersion: $schemaVersion)';
+
+  Map<String, Object?> toJson() => {
+    'source': source.wire,
+    'state': state.wire,
+    if (receivedOn case final x0?) 'receivedOn': x0.toJson(),
+    'priceBookId': priceBookId,
+    'partType': partType.wire,
+    'description': description,
+    'model': model,
+    'quantity': quantity,
+    'unitCostCents': unitCostCents.cents,
+    'margin': margin.toJson(),
+    'clientUnitCents': clientUnitCents.cents,
+    'isGift': isGift,
+    'giftHostPartId': ?giftHostPartId,
+    'isDropped': ?isDropped,
+    if (deletedAt case final x0?) 'deletedAt': J.instantToJson(x0),
+    'schemaVersion': schemaVersion,
+  };
+}
+
 enum TechNumberStatus {
   provisional('provisional'),
   definitive('final');
@@ -434,8 +1538,13 @@ final class TechWorkOrder {
     this.visibleDamage,
     this.diagnosis,
     this.resolution,
+    this.quote,
+    this.quoteInternal,
+    this.quoteDraft,
+    this.previousQuote,
     this.finalPriceCents,
     this.laborCents,
+    this.shippingClientCents,
     this.deliveredOn,
     this.redeliveredOn,
     required this.repairWarranty,
@@ -469,8 +1578,13 @@ final class TechWorkOrder {
         'visibleDamage',
         'diagnosis',
         'resolution',
+        'quote',
+        'quoteInternal',
+        'quoteDraft',
+        'previousQuote',
         'finalPriceCents',
         'laborCents',
+        'shippingClientCents',
         'deliveredOn',
         'redeliveredOn',
         'repairWarranty',
@@ -507,7 +1621,7 @@ final class TechWorkOrder {
       ],
     );
     return TechWorkOrder(
-      woNumber: J.nullable(m['woNumber'], '$path/woNumber', (e1, p1) => J.string(e1, p1, pattern: _re0)),
+      woNumber: J.nullable(m['woNumber'], '$path/woNumber', (e1, p1) => J.string(e1, p1, pattern: _re1)),
       provisionalNumber: Defs.provisionalWoNumber(m['provisionalNumber'], '$path/provisionalNumber'),
       numberStatus: TechNumberStatus.fromJson(m['numberStatus'], '$path/numberStatus'),
       clientId: J.string(m['clientId'], '$path/clientId', minLength: 1, maxLength: 128),
@@ -534,10 +1648,21 @@ final class TechWorkOrder {
       resolution: m.containsKey('resolution')
           ? J.string(m['resolution'], '$path/resolution', minLength: 1, maxLength: 2000)
           : null,
+      quote: m.containsKey('quote') ? TechQuote.fromJson(m['quote'], '$path/quote') : null,
+      quoteInternal: m.containsKey('quoteInternal')
+          ? TechQuoteInternal.fromJson(m['quoteInternal'], '$path/quoteInternal')
+          : null,
+      quoteDraft: m.containsKey('quoteDraft') ? TechQuoteInput.fromJson(m['quoteDraft'], '$path/quoteDraft') : null,
+      previousQuote: m.containsKey('previousQuote')
+          ? TechPreviousQuote.fromJson(m['previousQuote'], '$path/previousQuote')
+          : null,
       finalPriceCents: m.containsKey('finalPriceCents')
           ? Defs.cents(m['finalPriceCents'], '$path/finalPriceCents')
           : null,
-      laborCents: m.containsKey('laborCents') ? Defs.cents(m['laborCents'], '$path/laborCents') : null,
+      laborCents: m.containsKey('laborCents') ? Defs.signedCents(m['laborCents'], '$path/laborCents') : null,
+      shippingClientCents: m.containsKey('shippingClientCents')
+          ? Defs.cents(m['shippingClientCents'], '$path/shippingClientCents')
+          : null,
       deliveredOn: m.containsKey('deliveredOn') ? Defs.isoDate(m['deliveredOn'], '$path/deliveredOn') : null,
       redeliveredOn: m.containsKey('redeliveredOn') ? Defs.isoDate(m['redeliveredOn'], '$path/redeliveredOn') : null,
       repairWarranty: TechRepairWarranty.fromJson(m['repairWarranty'], '$path/repairWarranty'),
@@ -592,11 +1717,22 @@ final class TechWorkOrder {
   /// What was done. Required from ready on.
   final String? resolution;
 
+  final TechQuote? quote;
+
+  final TechQuoteInternal? quoteInternal;
+
+  final TechQuoteInput? quoteDraft;
+
+  final TechPreviousQuote? previousQuote;
+
   /// Total for the client, a multiple of 5 €. Required from delivered on.
   final Money? finalPriceCents;
 
-  /// Final price − parts − shipping charged. Without parts, the whole price.
+  /// Final price − parts − shipping charged. Negative only with a price below the parts.
   final Money? laborCents;
+
+  /// Shipping charged, in whole euros. Absent: none.
+  final Money? shippingClientCents;
 
   /// First delivery: the profit date. A later one, after a return in warranty, never moves it.
   final LisbonDate? deliveredOn;
@@ -644,8 +1780,13 @@ final class TechWorkOrder {
     Object? visibleDamage = J.unset,
     Object? diagnosis = J.unset,
     Object? resolution = J.unset,
+    Object? quote = J.unset,
+    Object? quoteInternal = J.unset,
+    Object? quoteDraft = J.unset,
+    Object? previousQuote = J.unset,
     Object? finalPriceCents = J.unset,
     Object? laborCents = J.unset,
+    Object? shippingClientCents = J.unset,
     Object? deliveredOn = J.unset,
     Object? redeliveredOn = J.unset,
     TechRepairWarranty? repairWarranty,
@@ -673,8 +1814,15 @@ final class TechWorkOrder {
     visibleDamage: identical(visibleDamage, J.unset) ? this.visibleDamage : visibleDamage as String?,
     diagnosis: identical(diagnosis, J.unset) ? this.diagnosis : diagnosis as String?,
     resolution: identical(resolution, J.unset) ? this.resolution : resolution as String?,
+    quote: identical(quote, J.unset) ? this.quote : quote as TechQuote?,
+    quoteInternal: identical(quoteInternal, J.unset) ? this.quoteInternal : quoteInternal as TechQuoteInternal?,
+    quoteDraft: identical(quoteDraft, J.unset) ? this.quoteDraft : quoteDraft as TechQuoteInput?,
+    previousQuote: identical(previousQuote, J.unset) ? this.previousQuote : previousQuote as TechPreviousQuote?,
     finalPriceCents: identical(finalPriceCents, J.unset) ? this.finalPriceCents : finalPriceCents as Money?,
     laborCents: identical(laborCents, J.unset) ? this.laborCents : laborCents as Money?,
+    shippingClientCents: identical(shippingClientCents, J.unset)
+        ? this.shippingClientCents
+        : shippingClientCents as Money?,
     deliveredOn: identical(deliveredOn, J.unset) ? this.deliveredOn : deliveredOn as LisbonDate?,
     redeliveredOn: identical(redeliveredOn, J.unset) ? this.redeliveredOn : redeliveredOn as LisbonDate?,
     repairWarranty: repairWarranty ?? this.repairWarranty,
@@ -707,8 +1855,13 @@ final class TechWorkOrder {
           visibleDamage == other.visibleDamage &&
           diagnosis == other.diagnosis &&
           resolution == other.resolution &&
+          quote == other.quote &&
+          quoteInternal == other.quoteInternal &&
+          quoteDraft == other.quoteDraft &&
+          previousQuote == other.previousQuote &&
           finalPriceCents == other.finalPriceCents &&
           laborCents == other.laborCents &&
+          shippingClientCents == other.shippingClientCents &&
           deliveredOn == other.deliveredOn &&
           redeliveredOn == other.redeliveredOn &&
           repairWarranty == other.repairWarranty &&
@@ -738,8 +1891,13 @@ final class TechWorkOrder {
     visibleDamage,
     diagnosis,
     resolution,
+    quote,
+    quoteInternal,
+    quoteDraft,
+    previousQuote,
     finalPriceCents,
     laborCents,
+    shippingClientCents,
     deliveredOn,
     redeliveredOn,
     repairWarranty,
@@ -755,7 +1913,7 @@ final class TechWorkOrder {
 
   @override
   String toString() =>
-      'TechWorkOrder(woNumber: $woNumber, provisionalNumber: $provisionalNumber, numberStatus: $numberStatus, clientId: $clientId, deviceId: $deviceId, clientSnapshot: $clientSnapshot, deviceSnapshot: $deviceSnapshot, status: $status, statusHistory: $statusHistory, lastStatusChangeAt: $lastStatusChangeAt, receivedOn: $receivedOn, reportedProblem: $reportedProblem, visibleDamage: $visibleDamage, diagnosis: $diagnosis, resolution: $resolution, finalPriceCents: $finalPriceCents, laborCents: $laborCents, deliveredOn: $deliveredOn, redeliveredOn: $redeliveredOn, repairWarranty: $repairWarranty, warrantyReopenCount: $warrantyReopenCount, closure: $closure, partsCostCents: $partsCostCents, partsClientCents: $partsClientCents, shippingCostCents: $shippingCostCents, payment: $payment, photoCount: $photoCount, schemaVersion: $schemaVersion)';
+      'TechWorkOrder(woNumber: $woNumber, provisionalNumber: $provisionalNumber, numberStatus: $numberStatus, clientId: $clientId, deviceId: $deviceId, clientSnapshot: $clientSnapshot, deviceSnapshot: $deviceSnapshot, status: $status, statusHistory: $statusHistory, lastStatusChangeAt: $lastStatusChangeAt, receivedOn: $receivedOn, reportedProblem: $reportedProblem, visibleDamage: $visibleDamage, diagnosis: $diagnosis, resolution: $resolution, quote: $quote, quoteInternal: $quoteInternal, quoteDraft: $quoteDraft, previousQuote: $previousQuote, finalPriceCents: $finalPriceCents, laborCents: $laborCents, shippingClientCents: $shippingClientCents, deliveredOn: $deliveredOn, redeliveredOn: $redeliveredOn, repairWarranty: $repairWarranty, warrantyReopenCount: $warrantyReopenCount, closure: $closure, partsCostCents: $partsCostCents, partsClientCents: $partsClientCents, shippingCostCents: $shippingCostCents, payment: $payment, photoCount: $photoCount, schemaVersion: $schemaVersion)';
 
   Map<String, Object?> toJson() => {
     'woNumber': woNumber,
@@ -773,8 +1931,13 @@ final class TechWorkOrder {
     'visibleDamage': ?visibleDamage,
     'diagnosis': ?diagnosis,
     'resolution': ?resolution,
+    if (quote case final x0?) 'quote': x0.toJson(),
+    if (quoteInternal case final x0?) 'quoteInternal': x0.toJson(),
+    if (quoteDraft case final x0?) 'quoteDraft': x0.toJson(),
+    if (previousQuote case final x0?) 'previousQuote': x0.toJson(),
     if (finalPriceCents case final x0?) 'finalPriceCents': x0.cents,
     if (laborCents case final x0?) 'laborCents': x0.cents,
+    if (shippingClientCents case final x0?) 'shippingClientCents': x0.cents,
     if (deliveredOn case final x0?) 'deliveredOn': x0.toJson(),
     if (redeliveredOn case final x0?) 'redeliveredOn': x0.toJson(),
     'repairWarranty': repairWarranty.toJson(),

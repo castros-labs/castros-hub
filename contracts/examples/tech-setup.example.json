@@ -1,5 +1,73 @@
 {
-  "settings": { "security": { "biometricLock": false, "flagSecure": false }, "schemaVersion": 1 },
+  "settings": {
+    "security": { "biometricLock": false, "flagSecure": false },
+    "pricing": {
+      "brackets": [
+        {
+          "upToCents": 5000,
+          "rateBp": 1000
+        },
+        {
+          "upToCents": 15000,
+          "rateBp": 600
+        },
+        {
+          "upToCents": null,
+          "rateBp": 300
+        }
+      ],
+      "minMarginCents": 100,
+      "maxMarginCents": null,
+      "lineRoundingStepCents": 100,
+      "totalStepCents": 500,
+      "defaultLaborCents": 2000,
+      "competitorBrackets": [
+        {
+          "upToCents": 5000,
+          "rateBp": 8500
+        },
+        {
+          "upToCents": 15000,
+          "rateBp": 8000
+        },
+        {
+          "upToCents": 30000,
+          "rateBp": 7500
+        },
+        {
+          "upToCents": null,
+          "rateBp": 7000
+        }
+      ],
+      "competitorCeilingGapBp": 1000,
+      "competitorStepCents": 500,
+      "minProfitCents": 2000,
+      "referenceShops": [
+        {
+          "id": "shopA",
+          "name": "Loja A",
+          "includesLabor": true,
+          "active": true
+        },
+        {
+          "id": "shopB",
+          "name": "Loja B",
+          "includesLabor": true,
+          "active": true
+        }
+      ],
+      "referenceStaleAfterDays": 60,
+      "marginProfiles": [
+        {
+          "id": "aftermarket",
+          "name": "Ecrã aftermarket",
+          "mode": "percent",
+          "value": 15000
+        }
+      ]
+    },
+    "schemaVersion": 1
+  },
   "clients": {
     "clientA": {
       "name": "Cliente A",

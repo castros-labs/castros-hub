@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0
+
+- Quotes of castro's tech: `TechQuote` (what the client sees), `TechQuoteInternal`, `TechQuoteInput` (also the draft), `TechPreviousQuote` and `TechPart`. Clients before this version cannot read a work order that has a quote.
+- Price book: `TechPriceBookEntry`, `TechPriceObservation`, `TechMargin`.
+- `TechSettings.pricing`.
+- `TechWorkOrder.laborCents` may be negative, and `shippingClientCents`.
+
 ## 0.15.0
 
 - Work orders of castro's tech: `TechWorkOrder` with its history, warranty, closure and payment state, and `TechCounter`.

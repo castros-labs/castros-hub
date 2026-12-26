@@ -222,12 +222,18 @@ def change_status(c: dict) -> str:
         path = MAIN_STATES if c.get("reopenCount", 0) == 0 else []
     if old not in path or new not in path or old == new:
         return "notAllowed"
+    if old == "awaitingApproval" and new == "diagnosing" and c.get("previous"):
+        return "notAllowed"
     at = path.index(old)
     is_back = at > 0 and path[at - 1] == new
     if is_back:
         return "allowed" if c.get("reason") else "needsReason"
     if new not in path[at + 1:]:
         return "notAllowed"
+    if new == "awaitingApproval" and "quote" not in c:
+        return "needsQuote"
+    if not rework and c.get("quote") == "sent" and MAIN_STATES.index(new) > MAIN_STATES.index("awaitingApproval"):
+        return "needsApproval"
     if MAIN_STATES.index(new) >= MAIN_STATES.index("ready") and not c.get("resolution"):
         return "needsResolution"
     if new == "delivered":
@@ -236,6 +242,21 @@ def change_status(c: dict) -> str:
         if c["finalPriceCents"] % 500:
             return "priceNotMultipleOf5"
     return "allowed"
+
+
+def quote_action(c: dict) -> tuple[str, str | None]:
+    """Reference for what a quote or its parts do to the state."""
+    old, quote, action = c["from"], c.get("quote"), c["action"]
+    after_approval = "awaitingParts" if c.get("missingParts") else "awaitingRepair"
+    if action == "issue":
+        if c.get("delivered") or old not in MAIN_STATES[:6]:
+            return "notAllowed", None
+        return ("needsReason", None) if quote == "approved" and not c.get("reason") else ("allowed", "awaitingApproval")
+    if action == "approve":
+        return ("allowed", after_approval) if quote == "sent" else ("notAllowed", None)
+    if action == "restore":
+        return ("allowed", c["previousStatus"]) if "previousStatus" in c else ("notAllowed", None)
+    return "allowed", after_approval if old == "awaitingParts" else old
 
 
 def warranty_until(c: dict) -> str | None:
@@ -252,6 +273,9 @@ rules = load("test-vectors/tech-work-orders.json")
 for c in rules["transitions"]:
     if change_status(c) != c["expected"]:
         errors.append(f"work order transition: {c['note']}")
+for c in rules["quotes"]:
+    if quote_action(c) != (c["expected"], c.get("expectedStatus")):
+        errors.append(f"work order quote: {c['note']}")
 for c in rules["warranty"]:
     if warranty_until(c) != c["expectedUntil"]:
         errors.append(f"work order warranty: {c['note']}")
@@ -271,6 +295,41 @@ for wo_id, w in repairs["workOrders"].items():
         errors.append(f"tech work order {wo_id}: closure or price")
     if "deliveredOn" in w and w["repairWarranty"].get("until") != warranty_until({**w["repairWarranty"], "deliveredOn": w["deliveredOn"]}):
         errors.append(f"tech work order {wo_id}: warranty")
+
+
+    # The final price may still change at the delivery; what was sent always adds up.
+    if "quote" in w:
+        q, internal = w["quote"], w["quoteInternal"]
+        parts = sum(x["quantity"] * x["clientUnitCents"] for x in q["lines"])
+        typed = {x["id"]: x for x in internal["input"]["lines"]}
+        if parts + q["shippingCents"] + q["laborCents"] != q["totalCents"] or q["totalCents"] % 500:
+            errors.append(f"tech work order {wo_id}: the quote does not add up")
+        if [x["partId"] for x in q["lines"]] != list(typed) or any(x["clientUnitCents"] % 100 for x in q["lines"]):
+            errors.append(f"tech work order {wo_id}: lines of the quote")
+        cost = sum(x["quantity"] * x["unitCostCents"] for x in typed.values())
+        if cost != internal["partsCostCents"] or internal["profitCents"] != q["totalCents"] - cost - internal["input"]["shippingCostCents"]:
+            errors.append(f"tech work order {wo_id}: cost or profit of the quote")
+for part_id, part in repairs["parts"].items():
+    check_def("tech-work-order.schema.json#/$defs/techPart", part, f"tech part {part_id}")
+    if part["priceBookId"] not in repairs["priceBook"]:
+        errors.append(f"tech part {part_id}: not in the price book")
+
+
+def part_key(e: dict) -> str:
+    last = normalize_text(e["description"]) if e["partType"] in ("other", "accessory") else e["partType"]
+    return f"{normalize_text(e['deviceCategory'])}|{normalize_text(e['model'])}|{last}"
+
+
+for entry_id, entry in repairs["priceBook"].items():
+    check_def("tech-price-book.schema.json#/$defs/techPriceBookEntry", entry, f"price book {entry_id}")
+    if entry["partKey"] != part_key(entry):
+        errors.append(f"price book {entry_id}: partKey")
+for observation_id, observation in repairs["observations"].items():
+    check_def("tech-price-book.schema.json#/$defs/techPriceObservation", observation, f"observation {observation_id}")
+pricing, defaults = workshop["settings"]["pricing"], load("test-vectors/tech-pricing.json")["settings"]
+for key, value in defaults.items():
+    if key != "referenceShops" and pricing[key] != value:
+        errors.append(f"tech settings: {key} is not the default of tech-pricing.json")
 
 
 def normalize_phone(text: str) -> str | None:

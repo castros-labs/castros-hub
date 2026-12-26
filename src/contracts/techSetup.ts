@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 import { cpLen } from "./_runtime.ts";
-import { DeviceCategorySchema, EmailSchema, InstantSchema, IsoDateSchema, PhoneE164Schema } from "./common.ts";
+import { CentsSchema, DeviceCategorySchema, EmailSchema, InstantSchema, IsoDateSchema, PhoneE164Schema, PositiveCentsSchema } from "./common.ts";
 
 /** Optional protection of the app (RF-TECH-59, 60). Both are off by default. */
 export const TechSecuritySchema = z.strictObject({
@@ -14,9 +14,78 @@ export const TechSecuritySchema = z.strictObject({
 });
 export type TechSecurity = z.infer<typeof TechSecuritySchema>;
 
+/** Rate on the slice of an amount up to upToCents, from the end of the slice before. */
+export const TechRateBracketSchema = z.strictObject({
+  /** null in the last one. */
+  upToCents: z.int().min(1).nullable(),
+  /** Basis points: 1000 is 10%. */
+  rateBp: z.int().min(0).max(100000),
+});
+export type TechRateBracket = z.infer<typeof TechRateBracketSchema>;
+
+/** Shop to compare with. Its name never reaches the client. */
+export const TechReferenceShopSchema = z.strictObject({
+  /** Id of a reference shop, from the settings. */
+  id: z.string().regex(new RegExp("^[A-Za-z0-9_-]{2,32}$", "u")),
+  /** Name. */
+  name: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 40, "Must have at most 40 characters"),
+  /** Its prices are of the whole service. Otherwise it is left out of the comparison. */
+  includesLabor: z.boolean(),
+  /** Asked for and compared. */
+  active: z.boolean(),
+});
+export type TechReferenceShop = z.infer<typeof TechReferenceShopSchema>;
+
+export const TechMarginProfileModeSchema = z.enum(["percent", "amount"]);
+export type TechMarginProfileMode = z.infer<typeof TechMarginProfileModeSchema>;
+
+/** Reusable margin, for example "Ecrã aftermarket: 150%". */
+export const TechMarginProfileSchema = z.strictObject({
+  /** Id. */
+  id: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 32, "Must have at most 32 characters"),
+  /** Name. */
+  name: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 40, "Must have at most 40 characters"),
+  mode: TechMarginProfileModeSchema,
+  /** Basis points or cents, by mode. */
+  value: z.int().min(0),
+});
+export type TechMarginProfile = z.infer<typeof TechMarginProfileSchema>;
+
+/** Rules of the quotes (castros-tech docs/04-domain/pricing-payments-profit.md). Absent: the defaults there, the same as in test-vectors/tech-pricing.json. */
+export const TechPricingSchema = z.strictObject({
+  /** Margin on each slice of the cost. */
+  brackets: z.array(TechRateBracketSchema).min(1).max(10),
+  /** Lowest margin. */
+  minMarginCents: CentsSchema,
+  /** Highest margin. null: none. */
+  maxMarginCents: z.int().min(0).nullable(),
+  /** Prices of parts and shipping go up to a multiple of it. */
+  lineRoundingStepCents: PositiveCentsSchema,
+  /** The total goes up to a multiple of it. */
+  totalStepCents: PositiveCentsSchema,
+  /** Labour to start with. */
+  defaultLaborCents: CentsSchema,
+  /** Target on each slice of the price of the shop. */
+  competitorBrackets: z.array(TechRateBracketSchema).min(1).max(10),
+  /** Ceiling − target, in basis points of the price of the shop. */
+  competitorCeilingGapBp: z.int().min(0).max(10000),
+  /** Step of the adjustment. */
+  competitorStepCents: PositiveCentsSchema,
+  /** The step down never leaves less. */
+  minProfitCents: CentsSchema,
+  /** Reference shops. */
+  referenceShops: z.array(TechReferenceShopSchema).max(10),
+  /** Days until a price is asked for again. */
+  referenceStaleAfterDays: z.int().min(1).max(3650),
+  /** Margin profiles. */
+  marginProfiles: z.array(TechMarginProfileSchema).max(50),
+});
+export type TechPricing = z.infer<typeof TechPricingSchema>;
+
 /** tech/main */
 export const TechSettingsSchema = z.strictObject({
   security: TechSecuritySchema.optional(),
+  pricing: TechPricingSchema.optional(),
   /** Server time of the last physical delete in a collection that clients keep in sync by updatedAt. A new value makes them read those collections again. */
   lastDeletionAt: InstantSchema.optional(),
   /** Document version, starts at 1. */

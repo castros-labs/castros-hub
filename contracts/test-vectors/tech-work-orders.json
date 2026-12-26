@@ -1,5 +1,5 @@
 {
-  "description": "Work orders (RF-TECH-09, 13, 14, 15; castros-tech docs/04-domain/wo-lifecycle.md). transitions: a change of state and what the rules answer. Absent means false, zero or not given; delivered = it was delivered at least once; before = state it had before it was cancelled. One step back is to the main state right before, with a reason; in the work after a return in warranty, the order is delivered, inWarranty, ready. warranty: last day covered after a delivery; a second delivery only moves it when a part was replaced.",
+  "description": "Work orders (RF-TECH-09, 13, 14, 15; castros-tech docs/04-domain/wo-lifecycle.md). transitions: a change of state and what the rules answer. Absent means false, zero or not given; delivered = it was delivered at least once; before = state it had before it was cancelled. One step back is to the main state right before, with a reason; in the work after a return in warranty, the order is delivered, inWarranty, ready. quote: sent (waiting for the client), approved; previous = an approved quote waits behind the one that was sent. quotes: what issuing, approving, putting back the previous quote or receiving the last part does to the state; missingParts = a part of the quote is not here yet. warranty: last day covered after a delivery; a second delivery only moves it when a part was replaced.",
   "transitions": [
     {"note": "Passo seguinte", "from": "received", "to": "diagnosing", "expected": "allowed"},
     {"note": "Saltar etapas", "from": "received", "to": "repairing", "expected": "allowed"},
@@ -15,6 +15,15 @@
     {"note": "Recuar dois passos", "from": "ready", "to": "awaitingRepair", "resolution": true, "reason": true, "expected": "notAllowed"},
     {"note": "Entregue por engano", "from": "delivered", "to": "ready", "resolution": true, "finalPriceCents": 7000, "reason": true, "delivered": true, "expected": "allowed"},
     {"note": "Entregue outra vez depois da garantia: já não recua", "from": "delivered", "to": "ready", "resolution": true, "finalPriceCents": 7000, "reason": true, "delivered": true, "reopenCount": 1, "expected": "notAllowed"},
+    {"note": "Aguarda Aprovação exige um orçamento", "from": "diagnosing", "to": "awaitingApproval", "expected": "needsQuote"},
+    {"note": "Com o orçamento enviado", "from": "diagnosing", "to": "awaitingApproval", "quote": "sent", "expected": "allowed"},
+    {"note": "Orçamento por aprovar: avançar pede a aprovação", "from": "awaitingApproval", "to": "repairing", "quote": "sent", "expected": "needsApproval"},
+    {"note": "O mesmo depois de recuar para Em Diagnóstico", "from": "diagnosing", "to": "repairing", "quote": "sent", "expected": "needsApproval"},
+    {"note": "Aprovado: segue como as outras", "from": "awaitingParts", "to": "awaitingRepair", "quote": "approved", "expected": "allowed"},
+    {"note": "WO antiga, sem orçamento", "from": "awaitingApproval", "to": "awaitingRepair", "expected": "allowed"},
+    {"note": "Recuar para Aguarda Aprovação tira a aprovação", "from": "awaitingParts", "to": "awaitingApproval", "quote": "approved", "reason": true, "expected": "allowed"},
+    {"note": "Com um orçamento aprovado à espera, repõe-se em vez de recuar", "from": "awaitingApproval", "to": "diagnosing", "quote": "sent", "previous": true, "reason": true, "expected": "notAllowed"},
+    {"note": "O cliente recusou o orçamento", "from": "awaitingApproval", "to": "closed", "quote": "sent", "reason": true, "expected": "allowed"},
     {"note": "O mesmo estado", "from": "repairing", "to": "repairing", "expected": "notAllowed"},
     {"note": "Cancelar na receção", "from": "received", "to": "closed", "reason": true, "expected": "allowed"},
     {"note": "Cancelar já pronta", "from": "ready", "to": "closed", "resolution": true, "reason": true, "expected": "allowed"},
@@ -35,6 +44,24 @@
     {"note": "Pronta de garantia não recua para Em Reparação", "from": "ready", "to": "repairing", "resolution": true, "finalPriceCents": 7000, "delivered": true, "reopenCount": 1, "reason": true, "expected": "notAllowed"},
     {"note": "Entregar outra vez", "from": "ready", "to": "delivered", "resolution": true, "finalPriceCents": 7000, "delivered": true, "reopenCount": 1, "expected": "allowed"},
     {"note": "Em garantia não se cancela", "from": "inWarranty", "to": "closed", "resolution": true, "finalPriceCents": 7000, "delivered": true, "reopenCount": 1, "reason": true, "expected": "notAllowed"}
+  ],
+  "quotes": [
+    {"note": "Primeiro orçamento", "action": "issue", "from": "diagnosing", "expected": "allowed", "expectedStatus": "awaitingApproval"},
+    {"note": "Logo na receção", "action": "issue", "from": "received", "expected": "allowed", "expectedStatus": "awaitingApproval"},
+    {"note": "Corrigir o que ainda não foi aprovado", "action": "issue", "from": "awaitingApproval", "quote": "sent", "expected": "allowed", "expectedStatus": "awaitingApproval"},
+    {"note": "Novo orçamento durante a reparação pede o motivo", "action": "issue", "from": "repairing", "quote": "approved", "expected": "needsReason"},
+    {"note": "Com motivo", "action": "issue", "from": "repairing", "quote": "approved", "reason": true, "expected": "allowed", "expectedStatus": "awaitingApproval"},
+    {"note": "Reparação começada sem orçamento", "action": "issue", "from": "repairing", "expected": "allowed", "expectedStatus": "awaitingApproval"},
+    {"note": "Pronta já não", "action": "issue", "from": "ready", "quote": "approved", "reason": true, "expected": "notAllowed"},
+    {"note": "Em garantia não", "action": "issue", "from": "inWarranty", "quote": "approved", "reason": true, "delivered": true, "expected": "notAllowed"},
+    {"note": "Aprovado, falta comprar uma peça", "action": "approve", "from": "awaitingApproval", "quote": "sent", "missingParts": true, "expected": "allowed", "expectedStatus": "awaitingParts"},
+    {"note": "Aprovado, tudo cá ou só mão de obra", "action": "approve", "from": "awaitingApproval", "quote": "sent", "expected": "allowed", "expectedStatus": "awaitingRepair"},
+    {"note": "Aprovar duas vezes", "action": "approve", "from": "awaitingParts", "quote": "approved", "missingParts": true, "expected": "notAllowed"},
+    {"note": "O cliente recusou o novo: volta ao aprovado", "action": "restore", "from": "awaitingApproval", "quote": "sent", "previousStatus": "repairing", "expected": "allowed", "expectedStatus": "repairing"},
+    {"note": "Nada para repor", "action": "restore", "from": "awaitingApproval", "quote": "sent", "expected": "notAllowed"},
+    {"note": "Chegou a última peça", "action": "receive", "from": "awaitingParts", "quote": "approved", "expected": "allowed", "expectedStatus": "awaitingRepair"},
+    {"note": "Ainda falta outra", "action": "receive", "from": "awaitingParts", "quote": "approved", "missingParts": true, "expected": "allowed", "expectedStatus": "awaitingParts"},
+    {"note": "Chegou já durante a reparação", "action": "receive", "from": "repairing", "quote": "approved", "expected": "allowed", "expectedStatus": "repairing"}
   ],
   "warranty": [
     {"note": "Primeira entrega", "enabled": true, "days": 90, "deliveredOn": "2026-11-20", "expectedUntil": "2027-02-18"},

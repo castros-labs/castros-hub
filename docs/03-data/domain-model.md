@@ -467,7 +467,7 @@ classDiagram
     +Cents lastCostCents
     +Cents lastClientUnitCents
     +Date lastQuotedOn
-    +int quoteCount
+    +String[] quotedIn
   }
   class OverheadExpense {
     +String id
