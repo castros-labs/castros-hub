@@ -111,6 +111,18 @@ class DomainStore {
     return results.any((snapshot) => snapshot.docs.isNotEmpty);
   }
 
+  /// A change that depends on what the server has at this moment, all or nothing. Offline, or when
+  /// the answer is lost, it is refused with [NeedsConnection]: [change] has to notice on the next
+  /// try that it was already made.
+  Future<T> onServer<T>(Future<T> Function(Transaction transaction) change) async {
+    try {
+      return await db.runTransaction(change, timeout: serverTimeout);
+    } on FirebaseException catch (error) {
+      if (const {'unavailable', 'deadline-exceeded'}.contains(error.code)) throw const NeedsConnection();
+      rethrow;
+    }
+  }
+
   /// Deletes documents of reference collections and tells the other devices, which only ask for
   /// changes and would never notice.
   void deleteForGood(WriteBatch batch, Iterable<DocumentReference<Map<String, dynamic>>> documents) {
