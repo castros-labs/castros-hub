@@ -53,7 +53,7 @@ sequenceDiagram
   end
 ```
 
-## Sequence — PWA (Hub, also on iPhone)
+## Sequence — PWA with a queue (Hub, also on iPhone, from R2)
 
 ```mermaid
 sequenceDiagram
@@ -80,11 +80,13 @@ sequenceDiagram
   end
 ```
 
-**In R1** the Hub has the access and the folders (`src/core/drive`), used by the backup, and no queue yet:
+**In R1** the Hub has the access, the folders and the calls (`src/core/drive`) and no queue: the backup and the receipts are sent at once, straight from a click and only with a connection.
 
 - Google's script is loaded when the page that needs it opens, not at the click: browsers only open a window right after a gesture.
 - The token is asked for with the e-mail of the session, and the account is checked (`about.get`): with another account the stored folder ids would not exist.
 - After an upload, the SHA-256 that Drive has is compared with the one that was sent.
+- A receipt (`src/features/finance/receipts`, `data/receiptWrites.ts`) goes to the Drive first and is referenced after: folder → same file already there, or upload → one Firestore transaction. If another device gave the transaction a receipt meanwhile, or deleted it, the reference is refused and the file goes to the trash, unless something uses it. After a lost connection the file stays, and the next attempt finds it by its hash.
+- Removing checks that the Drive answers before it takes the reference out, so that a file is not left behind.
 
 ## State — queue item
 

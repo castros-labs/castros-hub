@@ -64,7 +64,7 @@ src/
 ├── core/
 │   ├── auth/            # Auth & Session (owner gate, idle lock)
 │   ├── firebase/        # SDK init (emulators in dev), persistent cache, reference data by changes only; `firestoreLite.ts`, without a copy, for long changes that read from the server; second app `public`, memory cache
-│   ├── drive/           # Drive permission, calls and folders; later the upload queue
+│   ├── drive/           # Drive permission, calls, folders and texts; the upload queue in R2
 │   ├── push/            # push subscription + service worker glue
 │   └── i18n/            # pt-PT formatters
 ├── contracts/           # GENERATED from ../contracts (do not edit)

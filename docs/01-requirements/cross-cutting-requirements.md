@@ -89,8 +89,8 @@
 
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
-| **RF-HUB-16** | **Fila local persistente**: Drift + WorkManager (condição "com rede") no Android, IndexedDB na web. Estados `queued → uploading → done / failed`. Retry exponencial, até 5 tentativas. | • A fila sobrevive ao fecho da app e ao reinício do dispositivo.<br>• Um item `failed` pode ser repetido ou descartado manualmente. |
-| **RF-HUB-17** | Na PWA (o Safari não tem Background Sync) há um botão **"Enviar pendentes (n)"**, porque renovar o token OAuth exige um gesto do utilizador. | • O contador está visível no indicador do RF-HUB-10. |
+| **RF-HUB-16** | **Fila local persistente**: Drift + WorkManager (condição "com rede") no Android (R1), IndexedDB na web (R2, com as fotografias das WO). Até lá, o Hub envia na hora e só com rede. Estados `queued → uploading → done / failed`. Retry exponencial, até 5 tentativas. | • A fila sobrevive ao fecho da app e ao reinício do dispositivo.<br>• Um item `failed` pode ser repetido ou descartado manualmente. |
+| **RF-HUB-17** | (R2) Na PWA (o Safari não tem Background Sync) há um botão **"Enviar pendentes (n)"**, porque renovar o token OAuth exige um gesto do utilizador. | • O contador está visível no indicador do RF-HUB-10. |
 | **RF-HUB-18** | Uploads de uma WO com número provisório (`WO-TMP-xxxx`) **esperam pelo número definitivo** antes de criar a pasta. | • Nenhuma pasta `WO-TMP-*` é criada no Drive. |
 | **RF-HUB-40** | **Vídeos** (vídeo de garantia da Tech): sem compressão, até 200 MB, **upload resumível** do Drive (retoma a partir do último bloco enviado), por defeito só em Wi-Fi (`WorkManager` com rede não medida); na PWA, envio manual com aviso do tamanho. | • Cortar a rede a meio de um vídeo de 150 MB e voltar retoma sem recomeçar.<br>• Com dados móveis e a opção ativa, o vídeo fica "à espera de Wi-Fi". |
 
