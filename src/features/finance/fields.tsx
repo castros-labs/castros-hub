@@ -9,6 +9,8 @@ import { GROUP_LABELS } from './texts.tsx';
 export const control =
   'border-input bg-background focus-visible:ring-ring/50 aria-invalid:border-destructive h-10 w-full min-w-0 rounded-md border px-3 text-sm outline-none focus-visible:ring-[3px] disabled:opacity-60';
 
+const MAX_NAME = 60;
+
 export type Aria = { id: string; 'aria-invalid': boolean; 'aria-describedby': string | undefined };
 
 export function Field({ label, error, hint, children }: { label: string; error?: string | undefined; hint?: string | undefined; children: (aria: Aria) => ReactNode }) {
@@ -28,6 +30,33 @@ export function Field({ label, error, hint, children }: { label: string; error?:
     </div>
   );
 }
+
+/** One line of text. Names and the like go up to 60 characters. */
+export function TextField({ label, value, error, hint, autoFocus, onChange }: { label: string; value: string; error?: string | undefined; hint?: string | undefined; autoFocus?: boolean; onChange: (value: string) => void }) {
+  return (
+    <Field label={label} error={error} hint={hint}>
+      {(aria) => (
+        <input {...aria} value={value} onChange={(e) => onChange(e.target.value)} autoFocus={autoFocus} autoComplete="off" maxLength={MAX_NAME} className={control} />
+      )}
+    </Field>
+  );
+}
+
+/** A box to tick, with what it does under it. */
+export function Check({ label, hint, checked, disabled, onChange }: { label: string; hint?: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className={cn('flex items-start gap-2 text-sm', disabled && 'opacity-60')}>
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-4" />
+      <span>
+        {label}
+        {hint && <span className="text-muted-foreground block">{hint}</span>}
+      </span>
+    </label>
+  );
+}
+
+export const REQUIRED = 'Preencha este campo.';
+export const BAD_AMOUNT = 'Valor inválido. Exemplo: 1234,56';
 
 export function AmountField({
   value,

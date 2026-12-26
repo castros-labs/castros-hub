@@ -12,7 +12,7 @@ import { datesUntil } from '../../domain/finance/recurring.ts';
 import { billsOf } from '../../domain/finance/statements.ts';
 import { addDays, addMonths, monthOf } from '../../domain/shared/dates.ts';
 import { sum } from '../../domain/shared/money.ts';
-import { accounts, cardStatements, pendingTransactions, summaries, summaryKey } from './data/finance.ts';
+import { accounts, cardStatements, pendingTransactions, settings, summaries, summaryKey } from './data/finance.ts';
 import type { Doc, Docs } from './data/documents.ts';
 import { plainAmount, recurringName, useReview } from './recurring/recurring.ts';
 import { transactionsHref } from './search.ts';
@@ -85,9 +85,20 @@ export function useFinanceAttention(today: string): Attention {
   const statements = useLive(cardStatements);
   const pending = useLive(pendingTransactions);
   const { recurring, toReview, failed: noRecurring } = useReview();
+  const main = useLive(settings);
   const online = useOnline();
 
   const items: AttentionItem[] = [];
+  if (main.data !== undefined && !main.data?.onboardingCompletedAt) {
+    items.push({
+      id: 'setup',
+      module: 'finance',
+      title: 'Acabar a configuração inicial',
+      detail: 'Contas, cartões, métodos de pagamento e categorias',
+      href: '/finance/configuracao',
+      urgency: 'now',
+    });
+  }
   if (all.data && statements.data) items.push(...cardItems(all.data, statements.data, today));
   if (recurring && toReview) {
     items.push(...recurringItems(recurring.list.filter(({ id }) => !toReview.has(id)), today, online));
@@ -146,7 +157,7 @@ export function FinanceTodayCard({ today }: { today: string }) {
     return (
       <Section title={title}>
         <InvalidNotice count={all.data.invalid} />
-        <p className="text-muted-foreground text-sm">Ainda não há contas. Comece a configuração na app do telemóvel.</p>
+        <p className="text-muted-foreground text-sm">Ainda não há contas.</p>
       </Section>
     );
   }
