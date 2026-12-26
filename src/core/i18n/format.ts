@@ -20,7 +20,8 @@ export function formatCents(cents: number): string {
 /** Integer cents → "1234,56", to edit in a field. */
 export function euroInput(cents: number): string {
   assertCents(cents);
-  return `${Math.trunc(cents / 100)},${String(Math.abs(cents) % 100).padStart(2, '0')}`;
+  const abs = Math.abs(cents);
+  return `${cents < 0 ? '-' : ''}${Math.trunc(abs / 100)},${String(abs % 100).padStart(2, '0')}`;
 }
 
 /** Calendar date "YYYY-MM-DD" → "dd/MM/yyyy" (no time zone involved). */

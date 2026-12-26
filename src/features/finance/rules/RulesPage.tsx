@@ -1,6 +1,6 @@
 import { createLazyRoute, Link } from '@tanstack/react-router';
-import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { useState } from 'react';
 import { Button, buttonClass } from '../../../components/ui/button.tsx';
 import { Switch } from '../../../components/ui/switch.tsx';
 import type { FinanceRuleKind } from '../../../contracts/index.ts';
@@ -10,12 +10,14 @@ import { useOnline } from '../../../core/online.ts';
 import { LEVELS, type Rule } from '../../../domain/finance/categorize.ts';
 import { hasOrder, moved, ofLevel } from '../../../domain/finance/rules.ts';
 import { normalizeText } from '../../../domain/shared/text.ts';
+import { Arrows } from '../Arrows.tsx';
+import { SettingsLink } from '../BackLink.tsx';
 import { categoryRules, entities } from '../data/finance.ts';
 import { saveOrder, setRuleEnabled } from '../data/ruleWrites.ts';
 import { control } from '../fields.tsx';
 import { counted, InvalidNotice } from '../texts.tsx';
-import { errorText } from '../transactions/ledger.ts';
 import { useNames, type LedgerNames } from '../transactions/names.ts';
+import { useChange } from '../useChange.ts';
 import { ApplyRules } from './ApplyRules.tsx';
 import { KIND_LABELS, ruleTitle, typeText } from './rules.ts';
 
@@ -37,23 +39,7 @@ function RulesPage() {
   const { data: rules, failed } = useLive(categoryRules);
   const { data: merchants, failed: noMerchants } = useLive(entities);
   const [text, setText] = useState('');
-  const [isBusy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [said, setSaid] = useState('');
-
-  const change = async (work: () => Promise<void>, done: string) => {
-    if (isBusy) return;
-    setBusy(true);
-    setError('');
-    setSaid('');
-    try {
-      await work();
-      setSaid(done);
-    } catch (failure) {
-      setError(errorText(failure));
-    }
-    setBusy(false);
-  };
+  const { change, error, said } = useChange();
 
   const wanted = normalizeText(text);
   const isFiltered = wanted !== '' || categoria !== undefined || ver !== undefined;
@@ -75,12 +61,18 @@ function RulesPage() {
 
   return (
     <div className="space-y-4">
+      <SettingsLink />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">Regras</h1>
-        <Link to="/finance/regras/nova" className={buttonClass()}>
-          <Plus aria-hidden />
-          Nova regra
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/finance/regras/iniciais" className={buttonClass({ variant: 'outline' })}>
+            Regras iniciais
+          </Link>
+          <Link to="/finance/regras/nova" className={buttonClass()}>
+            <Plus aria-hidden />
+            Nova regra
+          </Link>
+        </div>
       </div>
       <p className="text-muted-foreground text-sm">Dão a categoria aos movimentos novos. Não mudam os que já têm uma.</p>
       {!online && <p className="bg-muted rounded-md p-3 text-sm">Sem ligação. Pode ver, mas não alterar.</p>}
@@ -210,37 +202,5 @@ function RuleText({ rule: { id, value }, title, names }: { rule: Rule; title: st
         </span>
       )}
     </Link>
-  );
-}
-
-type ArrowsProps = { title: string; isFirst: boolean; isLast: boolean; disabled: boolean; position: number; onMove: (places: 1 | -1) => void };
-
-function Arrows({ title, isFirst, isLast, disabled, position, onMove }: ArrowsProps) {
-  const up = useRef<HTMLButtonElement>(null);
-  const down = useRef<HTMLButtonElement>(null);
-  const pressed = useRef<1 | -1>(undefined);
-
-  // The row went somewhere else and took the focus with it: it comes back, so the rule can go on moving.
-  useEffect(() => {
-    const places = pressed.current;
-    pressed.current = undefined;
-    if (places === undefined) return;
-    const [same, other] = places === -1 ? [up, down] : [down, up];
-    (same.current?.disabled ? other : same).current?.focus();
-  }, [position]);
-
-  const press = (places: 1 | -1) => {
-    pressed.current = places;
-    onMove(places);
-  };
-  return (
-    <span className="flex">
-      <Button ref={up} variant="ghost" size="icon" disabled={disabled || isFirst} aria-label={`Subir ${title}`} onClick={() => press(-1)}>
-        <ChevronUp aria-hidden />
-      </Button>
-      <Button ref={down} variant="ghost" size="icon" disabled={disabled || isLast} aria-label={`Descer ${title}`} onClick={() => press(1)}>
-        <ChevronDown aria-hidden />
-      </Button>
-    </span>
   );
 }

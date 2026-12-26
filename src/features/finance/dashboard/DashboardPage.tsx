@@ -1,6 +1,5 @@
 import { createLazyRoute } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { cn } from '../../../components/cn.ts';
 import { HrefLink } from '../../../components/HrefLink.tsx';
 import { Section } from '../../../components/Section.tsx';
 import type { FinanceAccount, FinanceCategory, FinanceMonthSummary } from '../../../contracts/index.ts';
@@ -8,17 +7,16 @@ import { formatCents, formatMonth, monthName } from '../../../core/i18n/format.t
 import { useLive } from '../../../core/live.ts';
 import { useToday } from '../../../core/today.ts';
 import { compareMonth, expenseCategories, figuresOf, savings, savingsRatePct, type CategoryAmount } from '../../../domain/finance/month.ts';
-import { billsOf, isUsageHigh } from '../../../domain/finance/statements.ts';
 import { UNCATEGORIZED } from '../../../domain/finance/transactions.ts';
 import { dateIn, daysInMonth, monthOf, monthsUntil, yearUntil } from '../../../domain/shared/dates.ts';
 import { ratio, sum } from '../../../domain/shared/money.ts';
-import type { Doc, Docs } from '../data/documents.ts';
+import { CardBills, CardUsage } from '../accounts/CardDetails.tsx';
+import type { Docs } from '../data/documents.ts';
 import { accounts, cardStatements, categories, summaries, summaryKey, thirdParties } from '../data/finance.ts';
 import { MonthPicker } from '../MonthPicker.tsx';
 import { transactionsHref } from '../search.ts';
 import {
   ACCOUNT_LABELS,
-  billText,
   comparedAmount,
   comparedPoints,
   comparedSince,
@@ -61,7 +59,10 @@ function DashboardPage() {
       <InvalidNotice count={invalid} />
       {isEmpty ? (
         <p className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">
-          Ainda não há contas. Comece a configuração na app do telemóvel.
+          Ainda não há contas.{' '}
+          <HrefLink href="/finance/configuracao" className="text-foreground underline underline-offset-4">
+            Começar a configuração inicial
+          </HrefLink>
         </p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-4">
@@ -265,53 +266,29 @@ function Accounts({ all, month }: { all: Docs<FinanceAccount>; month: string }) 
 }
 
 function Cards({ all, today }: { all: Docs<FinanceAccount>; today: string }) {
-  const { data: statements } = useLive(cardStatements);
-  const cards = all.list.flatMap(({ id, value }: Doc<FinanceAccount>) =>
-    value.creditCard && !value.archived ? [{ id, value, card: value.creditCard }] : [],
+  return all.list.map(
+    ({ id, value }) =>
+      value.creditCard &&
+      !value.archived && (
+        <Section
+          key={id}
+          title={
+            <HrefLink href={`/finance/contas/${id}`} className="underline-offset-4 hover:underline">
+              {value.name}
+            </HrefLink>
+          }
+          className="lg:col-span-2"
+          action={
+            <HrefLink href={transactionsHref({ mes: monthOf(today), conta: id })} className="text-sm underline-offset-4 hover:underline">
+              Movimentos
+            </HrefLink>
+          }
+        >
+          <CardUsage account={value} card={value.creditCard} />
+          <CardBills id={id} card={value.creditCard} today={today} last={LAST_STATEMENTS} />
+        </Section>
+      ),
   );
-  return cards.map(({ id, value, card }) => {
-    const bills = statements ? billsOf(id, card.paymentDay, statements.list, today).slice(-LAST_STATEMENTS).reverse() : [];
-    const isHigh = isUsageHigh(value.balanceCents, card.limitCents);
-    return (
-      <Section
-        key={id}
-        title={value.name}
-        className="lg:col-span-2"
-        action={
-          <HrefLink href={transactionsHref({ mes: monthOf(today), conta: id })} className="text-sm underline-offset-4 hover:underline">
-            Movimentos
-          </HrefLink>
-        }
-      >
-        <p className="text-sm">
-          Em dívida <strong className="font-semibold">{formatCents(Math.max(-value.balanceCents, 0))}</strong> · Disponível{' '}
-          {formatCents(card.limitCents + value.balanceCents)} de {formatCents(card.limitCents)}
-        </p>
-        {isHigh && <p className="text-destructive text-sm font-medium">Mais de 80% do limite usado.</p>}
-        {statements && bills.length === 0 && <p className="text-muted-foreground text-sm">Ainda sem extratos.</p>}
-        <List>
-          {bills.map((bill) => (
-            <li key={bill.id}>
-              <HrefLink href={transactionsHref({ extrato: bill.id })} className={line}>
-                <span className="min-w-0">
-                  <span className="block">{formatMonth(bill.statement.accountingMonth)}</span>
-                  <span className={cn('block text-xs', bill.status === 'closed' ? 'text-destructive font-medium' : 'text-muted-foreground')}>
-                    {billText(bill, today)}
-                  </span>
-                </span>
-                <span className="text-right whitespace-nowrap tabular-nums">
-                  <span className="block font-medium">{formatCents(bill.statement.totalCents)}</span>
-                  {bill.due > 0 && bill.due !== bill.statement.totalCents && (
-                    <span className="text-muted-foreground block text-xs">falta {formatCents(bill.due)}</span>
-                  )}
-                </span>
-              </HrefLink>
-            </li>
-          ))}
-        </List>
-      </Section>
-    );
-  });
 }
 
 function ThirdParties() {

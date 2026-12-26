@@ -78,7 +78,7 @@ flowchart LR
 
 | Field | Type | Notes |
 |---|---|---|
-| `onboardingCompletedAt` | timestamp | Opening balances done |
+| `onboardingCompletedAt` | timestamp | Setup wizard finished, in the app or in the Hub. Every step writes at once, so without it only the invitation stays |
 | `fundingKeyMap` | map `{fundingKey: accountId}` | Maps Tech `fundingKey`s to finance accounts (bridge) |
 | `alerts` | map | `{ warrantyDays: 30, vehicleOffsetsDays: [30,15,7], vehicleCountdownDays: 90, pprReminderDay: 28 }`. The card reminder follows the payment day of each card |
 | `defaultPaymentMethodId` | string | Pre-selected in quick add |

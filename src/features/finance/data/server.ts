@@ -35,6 +35,11 @@ export function run<T>(change: (t: Transaction) => Promise<T>): Promise<T> {
   );
 }
 
+/** Changes some fields of `finance/main`, which may not exist yet. */
+export function setMain(t: Transaction, fields: Record<string, unknown>): void {
+  t.set(main(), { schemaVersion: 1, ...fields, ...stamp() }, { merge: true });
+}
+
 export async function read<T>(t: Transaction, name: string, schema: z.ZodType<T>, id: string | undefined): Promise<T | undefined> {
   if (id === undefined) return undefined;
   const data = (await t.get(doc(inFinance(name), id))).data();
@@ -78,9 +83,12 @@ export function writeAudit(t: Transaction, target: DocumentReference, entry: Aud
   t.set(doc(auditEntries()), auditEntry(target, entry));
 }
 
-/** Deletes a document for good. The other devices only ask for changes and would never notice (RF-HUB-42). */
-export function deleteForGood(t: Transaction, ref: DocumentReference, summary: string): void {
-  t.delete(ref);
-  t.set(main(), { schemaVersion: 1, lastDeletionAt: serverTimestamp(), ...stamp() }, { merge: true });
+/**
+ * Deletes a document for good, with the ones that only exist because of it. The other devices only ask for changes and
+ * would never notice (RF-HUB-42).
+ */
+export function deleteForGood(t: Transaction, ref: DocumentReference, summary: string, others: readonly DocumentReference[] = []): void {
+  for (const each of [ref, ...others]) t.delete(each);
+  setMain(t, { lastDeletionAt: serverTimestamp() });
   writeAudit(t, ref, { action: 'delete', summary });
 }

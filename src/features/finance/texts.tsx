@@ -1,7 +1,9 @@
 // pt-PT texts used by more than one page of the module. The app says the same (lib/app/strings.dart).
+import type { ReactNode } from 'react';
 import type {
   FinanceAccountType,
   FinanceCategoryGroup,
+  FinancePaymentMethodKind,
   FinanceStatementStatus,
   FinanceTransactionType,
 } from '../../contracts/index.ts';
@@ -36,6 +38,15 @@ export const ACCOUNT_LABELS: Record<FinanceAccountType, string> = {
   savingsCertificates: 'Certificados de Aforro',
   ppr: 'PPR',
   creditCard: 'Cartão de crédito',
+};
+
+export const METHOD_LABELS: Record<FinancePaymentMethodKind, string> = {
+  cash: 'Numerário',
+  debitCard: 'Cartão de débito',
+  creditCard: 'Cartão de crédito',
+  mbway: 'MB Way',
+  transfer: 'Transferência',
+  directDebit: 'Débito direto',
 };
 
 export const GROUP_LABELS: Record<FinanceCategoryGroup, string> = {
@@ -81,6 +92,10 @@ export function thirdPartyBalance(cents: number): string {
   if (cents === 0) return 'Contas certas';
   return cents > 0 ? `Deve-me ${formatCents(cents)}` : `Devo ${formatCents(-cents)}`;
 }
+
+export const Empty = ({ children }: { children: ReactNode }) => (
+  <p className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">{children}</p>
+);
 
 export function InvalidNotice({ count }: { count: number }) {
   if (count === 0) return null;

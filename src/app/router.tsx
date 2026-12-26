@@ -3,6 +3,7 @@ import { Layout } from './Layout.tsx';
 import {
   dashboardSearch,
   entitiesSearch,
+  newAccountSearch,
   newRecurringSearch,
   newRuleSearch,
   newTransactionSearch,
@@ -96,6 +97,47 @@ const editThirdPartyRoute = createRoute({ getParentRoute: () => financeRoute, pa
 const settlementRoute = createRoute({ getParentRoute: () => financeRoute, path: '/terceiros/$id/acerto' }).lazy(() =>
   import('../features/finance/third-parties/SettlementPage.tsx').then((m) => m.Route),
 );
+const accountsRoute = createRoute({ getParentRoute: () => financeRoute, path: '/contas' }).lazy(() =>
+  import('../features/finance/accounts/AccountsPage.tsx').then((m) => m.Route),
+);
+const accountRoute = createRoute({ getParentRoute: () => financeRoute, path: '/contas/$id' }).lazy(() =>
+  import('../features/finance/accounts/AccountPage.tsx').then((m) => m.Route),
+);
+const editAccountRoute = createRoute({ getParentRoute: () => financeRoute, path: '/contas/$id/editar' }).lazy(() =>
+  import('../features/finance/accounts/AccountFormPage.tsx').then((m) => m.EditRoute),
+);
+const financeSettingsRoute = createRoute({ getParentRoute: () => financeRoute, path: '/definicoes' }).lazy(() =>
+  import('../features/finance/settings/FinanceSettingsPage.tsx').then((m) => m.Route),
+);
+const setupRoute = createRoute({ getParentRoute: () => financeRoute, path: '/configuracao' }).lazy(() =>
+  import('../features/finance/onboarding/OnboardingPage.tsx').then((m) => m.Route),
+);
+const methodsRoute = createRoute({ getParentRoute: () => financeRoute, path: '/metodos' }).lazy(() =>
+  import('../features/finance/methods/MethodsPage.tsx').then((m) => m.Route),
+);
+const newMethodRoute = createRoute({ getParentRoute: () => financeRoute, path: '/metodos/novo' }).lazy(() =>
+  import('../features/finance/methods/MethodFormPage.tsx').then((m) => m.NewRoute),
+);
+const methodRoute = createRoute({ getParentRoute: () => financeRoute, path: '/metodos/$id' }).lazy(() =>
+  import('../features/finance/methods/MethodFormPage.tsx').then((m) => m.EditRoute),
+);
+const categoriesRoute = createRoute({ getParentRoute: () => financeRoute, path: '/categorias' }).lazy(() =>
+  import('../features/finance/categories/CategoriesPage.tsx').then((m) => m.Route),
+);
+const newCategoryRoute = createRoute({ getParentRoute: () => financeRoute, path: '/categorias/nova' }).lazy(() =>
+  import('../features/finance/categories/CategoryFormPage.tsx').then((m) => m.NewRoute),
+);
+const categoryRoute = createRoute({ getParentRoute: () => financeRoute, path: '/categorias/$id' }).lazy(() =>
+  import('../features/finance/categories/CategoryFormPage.tsx').then((m) => m.EditRoute),
+);
+const starterRulesRoute = createRoute({ getParentRoute: () => financeRoute, path: '/regras/iniciais' }).lazy(() =>
+  import('../features/finance/rules/StarterRulesPage.tsx').then((m) => m.Route),
+);
+const newAccountRoute = createRoute({
+  getParentRoute: () => financeRoute,
+  path: '/contas/nova',
+  validateSearch: newAccountSearch,
+}).lazy(() => import('../features/finance/accounts/AccountFormPage.tsx').then((m) => m.NewRoute));
 const techRoute = createRoute({ getParentRoute: () => rootRoute, path: '/tech' }).lazy(() =>
   import('../features/tech/route.tsx').then((m) => m.Route),
 );
@@ -142,6 +184,19 @@ export const router = createRouter({
       thirdPartyRoute,
       editThirdPartyRoute,
       settlementRoute,
+      accountsRoute,
+      accountRoute,
+      editAccountRoute,
+      financeSettingsRoute,
+      setupRoute,
+      methodsRoute,
+      newMethodRoute,
+      methodRoute,
+      categoriesRoute,
+      newCategoryRoute,
+      categoryRoute,
+      starterRulesRoute,
+      newAccountRoute,
     ]),
     techRoute,
     testRoute,
