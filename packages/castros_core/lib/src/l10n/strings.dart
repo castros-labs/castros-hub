@@ -23,6 +23,12 @@ abstract final class CoreStrings {
   static String signOutLosesFiles(int count) => count == 1
       ? '1 ficheiro ainda não foi enviado para o Google Drive e perde-se.'
       : '$count ficheiros ainda não foram enviados para o Google Drive e perdem-se.';
+  static const pendingSync = 'Por sincronizar';
+  static const loadFailed = 'Não foi possível ler os dados.';
+  static const writeRefused = 'O servidor recusou uma alteração. Confirme os dados.';
+  static String invalidDocuments(int count) =>
+      count == 1 ? 'Há 1 registo que não foi possível ler.' : 'Há $count registos que não foi possível ler.';
+  static const undo = 'Desfazer';
   static const cancel = 'Cancelar';
   static const settings = 'Definições';
   static const theme = 'Tema';

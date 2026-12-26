@@ -15,7 +15,7 @@
 | Instants | `timestamp` (`*At`), written with `serverTimestamp()` when possible |
 | Common fields | Every mutable document has `createdAt`, `updatedAt` (`timestamp`) and `schemaVersion` (`int`, starts at `1`) |
 | Soft delete | `deletedAt: timestamp \| null` on transactions, trades, warranties, work orders, parts, payments and overhead expenses. Physical deletes are rare and always audited |
-| Changes only | Clients keep a local copy of the finance reference collections (`accounts`, `paymentMethods`, `categories`, `portfolios`, `entities`, `categoryRules`, `cardStatements`, `thirdParties`, `recurring`) and ask the server only for `updatedAt >` their last sync. **Every write there sets `updatedAt: serverTimestamp()`, and every physical delete also sets `finance/main.lastDeletionAt`**, in the same batch: a deleted document never shows up in a query of changes. A script or a client that skips this leaves the others with old data for up to 30 days |
+| Changes only | Clients keep a local copy of the finance reference collections (`accounts`, `paymentMethods`, `categories`, `portfolios`, `entities`, `categoryRules`, `cardStatements`, `thirdParties`, `recurring`) and of the tech ones (`clients`, `devices`) and ask the server only for `updatedAt >` their last sync. **Every write there sets `updatedAt: serverTimestamp()`, and every physical delete also sets `lastDeletionAt` of the domain (`finance/main` or `tech/main`)**, in the same batch: a deleted document never shows up in a query of changes. A script or a client that skips this leaves the others with old data for up to 30 days |
 | Optional fields | Written as absent (not `null`) unless `null` carries meaning (`woNumber`, `deletedAt`) |
 | Text limits | `description` ≤ 120 chars, `notes` ≤ 1000 chars, `summary` ≤ 200 chars (validated in rules for critical paths) |
 
@@ -254,6 +254,8 @@ Written by the app at the first open of a new month: `liquidityCents`, `emergenc
 
 ### `tech/main` (document): Tech settings
 
+> `security` and `lastDeletionAt`, `clients` and `devices` are contracts: [`tech-setup.schema.json`](../../contracts/tech-setup.schema.json) is the source and the clients use the generated models. The other settings join the contract with their slices of R2.
+
 | Field | Type | Notes |
 |---|---|---|
 | `fundingSources` | array `[{key, label}]` | e.g. `cash` "Numerário", `checking` "Conta à ordem", `cardB` "Cartão B". Keys travel in bridge events |
@@ -262,18 +264,19 @@ Written by the app at the first open of a new month: `liquidityCents`, `emergenc
 | `carriers` | array | `[{name: "Correio registado", trackingUrlTemplate: "…{tracking}…"}]` |
 | `pricing` | map | `{ brackets: [{upToCents: 5000, rateBp: 1000}, {upToCents: 15000, rateBp: 600}, {upToCents: null, rateBp: 300}], minMarginCents: 100, maxMarginCents: null, lineRoundingStepCents: 100, totalStepCents: 500, defaultLaborCents: 2000, competitorBrackets: [{upToCents: 5000, rateBp: 8500}, {upToCents: 15000, rateBp: 8000}, {upToCents: 30000, rateBp: 7500}, {upToCents: null, rateBp: 7000}], competitorCeilingGapBp: 1000, competitorStepCents: 500, minProfitCents: 2000, referenceShops: [{id, name, includesLabor, active}], referenceStaleAfterDays: 60, marginProfiles: [{id, name, mode, value}] }`. Shop names live only here (real data). Internal only |
 | `defaultRepairWarrantyDays` | int | 90 |
-| `security` | map | `{ biometricLock: false, flagSecure: false }` |
+| `security` | map | `{ biometricLock: false, flagSecure: false }`. The phone keeps a copy, to lock before there is a session |
+| `lastDeletionAt` | timestamp | Last physical delete of a client or a device (see "Changes only" above) |
 | `uploads` | map | `{ videosWifiOnly: true }` |
 | `intakeConditions` | array<string> | Printed on the intake receipt |
-| `branding` | map | `{ name: "Castro's Tech", logoAsset: "logo-v1" }` |
+| `branding` | map | `{ name: "castro's tech", logoAsset: "logo-v1" }` |
 
 ### `tech/main/clients/{clientId}`
 
-`name`, `nameNormalized` (lower-case, no accents: search and dedupe), `phoneE164`, `email`, `notes`, `woCount` (`increment`), `lastWorkOrderAt`, `anonymizedAt`, `referral {source: client|person|socialMedia|search|walkIn|site|businessCard|returning|other|unknown, referredByClientId, referredByName, note, recordedAt, history: [{at, from, to}]}`, `referralCount` (`increment`, clients this one recommended), `referralRewards [{on, note}]`. Anonymisation replaces `name` with "Cliente anonimizado", deletes `phoneE164`, `email`, `notes`, `referral.referredByName`, `referral.note` and `referralRewards`, keeps referral links between clients for statistics, and propagates to `clientSnapshot` in the WOs.
+`name`, `nameNormalized` (lower-case, no accents: search and dedupe), `phoneE164`, `email`, `notes`, `woCount` (`increment`), `lastWorkOrderAt`, `anonymizedAt`, `referral {answer: {source: client|person|socialMedia|search|walkIn|site|businessCard|returning|other|unknown, referredByClientId, referredByName, note}, recordedAt, history: [{at, from, to}]}` (`from` and `to` are answers; the last 50), `referralRewards [{on, note}]`. How many clients this one recommended is counted from their answers, never stored. `woCount`, `lastWorkOrderAt` and `anonymizedAt` arrive with their slices. A client is physically deleted only when it never had a WO and recommended nobody, with its devices. Anonymisation replaces `name` with "Cliente anonimizado", deletes `phoneE164`, `email`, `notes`, `referral.answer.referredByName`, `referral.answer.note`, the same fields in `referral.history` and `referralRewards`, keeps referral links between clients for statistics, and propagates to `clientSnapshot` in the WOs.
 
 ### `tech/main/devices/{deviceId}`
 
-`clientId`, `category` (`accessory`, `phone`, `laptop`, `desktop`, `tablet`, `smartwatch`, `console`, `other`), `brand`, `model`, `serialOrImei`, `notes`, `unlockCode {type: pin|password|pattern, value, updatedAt, updatedInWo}` (hobby scope, owner-only, hidden in the UI until "Mostrar", never in documents or exports; deleted on anonymisation, [ADR-0010](../adr/0010-device-unlock-code-hobby-scope.md)).
+`clientId`, `category` (`accessory`, `phone`, `laptop`, `desktop`, `tablet`, `smartwatch`, `console`, `other`; required), `brand`, `model` (at least one of the two), `serialOrImei`, `notes`, `unlockCode {type: pin|password|pattern, value, updatedAt, updatedInWo}` (hobby scope, owner-only, hidden in the UI until "Mostrar", never in documents or exports; deleted on anonymisation, [ADR-0010](../adr/0010-device-unlock-code-hobby-scope.md)).
 
 ### `tech/main/suppliers/{supplierId}`
 

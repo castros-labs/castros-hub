@@ -319,7 +319,6 @@ classDiagram
     +Instant lastWorkOrderAt
     +Instant anonymizedAt
     +Referral referral
-    +int referralCount
     +anonymize()
   }
   class Device {

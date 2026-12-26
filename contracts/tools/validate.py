@@ -181,6 +181,43 @@ if sv["sessions"][0]["expected"]["canonicalJson"] != vectors["cases"][0]["canoni
 for i, ev in enumerate(load("examples/bridge-events.example.json")):
     check("bridge-event.schema.json", ev, f"bridge[{i}]")
 
+# ---------------------------------------------------------------- Tech setup
+def check_def(ref: str, doc, label: str) -> None:
+    v = Draft202012Validator({"$ref": BASE + ref}, registry=registry, format_checker=FormatChecker())
+    errors.extend(f"{label}: {'/'.join(map(str, e.path))}: {e.message}" for e in v.iter_errors(doc))
+
+
+workshop = load("examples/tech-setup.example.json")
+check_def("tech-setup.schema.json#/$defs/techSettings", workshop["settings"], "tech settings")
+for client_id, client in workshop["clients"].items():
+    check_def("tech-setup.schema.json#/$defs/techClient", client, f"tech client {client_id}")
+    if client["nameNormalized"] != normalize_text(client["name"]):
+        errors.append(f"tech client {client_id}: nameNormalized")
+    if client["referral"]["answer"].get("referredByClientId") == client_id:
+        errors.append(f"tech client {client_id}: recommends itself")
+for device_id, device in workshop["devices"].items():
+    check_def("tech-setup.schema.json#/$defs/techDevice", device, f"tech device {device_id}")
+    if device["clientId"] not in workshop["clients"] or not (device.get("brand") or device.get("model")):
+        errors.append(f"tech device {device_id}: needs its client, and a brand or a model")
+
+
+def normalize_phone(text: str) -> str | None:
+    digits = re.sub(r"^00", "+", re.sub(r"[\s().-]", "", text))
+    if re.fullmatch(r"[239][0-9]{8}", digits):
+        digits = "+351" + digits
+    return digits if re.fullmatch(r"\+[1-9][0-9]{7,14}", digits) else None
+
+
+phones = load("test-vectors/phone-numbers.json")
+tracking = load("test-vectors/public-tracking.json")
+for text, expected in [
+    *((c["input"], c["phoneE164"]) for c in phones["cases"]),
+    *((c["input"], None) for c in phones["rejected"]),
+    *((c["contactInput"], c["contact"]) for c in tracking["cases"] if "@" not in c["contact"]),
+]:
+    if normalize_phone(text) != expected:
+        errors.append(f"phone-numbers: {text!r} -> {normalize_phone(text)}, expected {expected}")
+
 # ---------------------------------------------------------------- WO documents
 for name in ("wo-document.intake.example.json", "wo-document.summary.example.json"):
     d = load(f"examples/{name}")

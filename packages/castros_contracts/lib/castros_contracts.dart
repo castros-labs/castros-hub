@@ -12,5 +12,6 @@ export 'src/money/micros.dart';
 export 'src/pairing/ctp1.dart';
 export 'src/runtime/json.dart' show ContractViolation, Nullable;
 export 'src/text/normalize.dart';
+export 'src/text/phone.dart';
 export 'src/time/lisbon_date.dart';
 export 'src/time/year_month.dart';

@@ -1,11 +1,10 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:local_auth/local_auth.dart';
-import 'package:local_auth_android/local_auth_android.dart';
 
 import '../l10n/strings.dart';
 import '../widgets/centered_card.dart';
+import 'device_lock.dart';
 
 /// Biometric lock (RF-FIN-74, RF-TECH-59): asks for the fingerprint or the device PIN when the app
 /// starts and when it returns after more than [relockAfter] in the background. While locked, the
@@ -27,7 +26,6 @@ class BiometricGate extends StatefulWidget {
 }
 
 class _BiometricGateState extends State<BiometricGate> {
-  final _auth = LocalAuthentication();
   late final AppLifecycleListener _lifecycle;
   late bool _locked = widget.enabled;
   bool _authenticating = false;
@@ -74,31 +72,7 @@ class _BiometricGateState extends State<BiometricGate> {
       _authenticating = true;
       _error = null;
     });
-    String? error;
-    var ok = false;
-    try {
-      ok = await _auth.authenticate(
-        localizedReason: CoreStrings.unlockReason,
-        authMessages: const [
-          AndroidAuthMessages(
-            signInTitle: CoreStrings.lockedTitle,
-            signInHint: CoreStrings.unlockHint,
-            cancelButton: CoreStrings.cancel,
-          ),
-        ],
-        // false: the device PIN, pattern or password is accepted when there is no biometric.
-        biometricOnly: false,
-        persistAcrossBackgrounding: true,
-      );
-    } on LocalAuthException catch (e) {
-      error = switch (e.code) {
-        LocalAuthExceptionCode.noCredentialsSet => CoreStrings.noDeviceLock,
-        LocalAuthExceptionCode.temporaryLockout ||
-        LocalAuthExceptionCode.biometricLockout => CoreStrings.unlockLockedOut,
-        LocalAuthExceptionCode.userCanceled || LocalAuthExceptionCode.systemCanceled => null,
-        _ => CoreStrings.unlockFailed,
-      };
-    }
+    final (:ok, :error) = await DeviceLock.ask();
     if (!mounted) return;
     setState(() {
       _authenticating = false;

@@ -1,6 +1,8 @@
 package pt.castroslabs.core
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import android.view.WindowManager
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -10,11 +12,13 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * SecureWindow: sets or clears FLAG_SECURE on the app's activity (RF-FIN-75, RF-TECH-60). Storage: the
- * folder that Android leaves out of its backups, for the files waiting for Google Drive.
+ * folder that Android leaves out of its backups, for the files waiting for Google Drive. Links: opens
+ * one in the app that handles it.
  */
 class CastrosCorePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler {
     private lateinit var channel: MethodChannel
     private lateinit var storage: MethodChannel
+    private lateinit var links: MethodChannel
     private var activity: Activity? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -25,11 +29,23 @@ class CastrosCorePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCall
         storage.setMethodCallHandler { call, result ->
             if (call.method == "noBackupDir") result.success(context.noBackupFilesDir.path) else result.notImplemented()
         }
+        links = MethodChannel(binding.binaryMessenger, "castros_core/links")
+        links.setMethodCallHandler { call, result ->
+            val link = call.argument<String>("link")
+            if (call.method == "open" && link != null) result.success(open(link)) else result.notImplemented()
+        }
+    }
+
+    /** False when nothing on the phone opens it. ACTION_VIEW of a `tel:` link only opens the dialler. */
+    private fun open(link: String): Boolean {
+        val screen = activity ?: return false
+        return runCatching { screen.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }.isSuccess
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
         storage.setMethodCallHandler(null)
+        links.setMethodCallHandler(null)
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {

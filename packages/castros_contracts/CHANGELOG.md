@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.0
+
+- castro's tech setup: `TechSettings`, `TechClient` with its `TechReferral`, `TechDevice` with its `TechUnlockCode`.
+- `normalizePhone`: a phone number as people write it → E.164.
+
 ## 0.13.0
 
 - `FinanceTransaction.version` (`FinanceTransactionVersion`): two devices that change the same transaction no longer count twice. Clients before this version cannot read a transaction that has it.
