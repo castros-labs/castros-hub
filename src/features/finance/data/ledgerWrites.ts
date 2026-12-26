@@ -32,6 +32,7 @@ import {
   type FinanceTransaction,
 } from '../../../contracts/index.ts';
 import { lisbonDate } from '../../../core/i18n/format.ts';
+import { canSelect, changedBy, restoredFrom, type BulkChange } from '../../../domain/finance/bulk.ts';
 import { addEffects, effectsOf, reverse, type Effects, type LedgerDoc } from '../../../domain/finance/effects.ts';
 import { isActive } from '../../../domain/finance/entities.ts';
 import {
@@ -349,10 +350,20 @@ function countHit(ruleId: string): void {
 function transition(
   change: Change,
   next: (stored: FinanceTransaction) => FinanceTransaction | undefined,
-  { audit, also }: { audit?: Put['audit']; also?: (t: Transaction, stored: FinanceTransaction) => void } = {},
+  {
+    audit,
+    also,
+    personId,
+  }: {
+    audit?: Put['audit'];
+    also?: (t: Transaction, stored: FinanceTransaction) => void;
+    /** Someone it starts to be shared with, who has to exist. */
+    personId?: string | undefined;
+  } = {},
 ): Promise<FinanceTransaction> {
   return runVersion(change, async (t, version) => {
-    const stored = await readExisting(t, change);
+    const [stored, person] = await Promise.all([readExisting(t, change), read(t, 'thirdParties', FinanceThirdPartySchema, personId)]);
+    if (personId !== undefined && !person) throw new LedgerError('thirdPartyNotFound');
     const wanted = next(stored);
     if (!wanted) return stored;
     const category = await finder<FinanceCategory>(t, 'categories', FinanceCategorySchema, [stored.categoryId, wanted.categoryId]);
@@ -371,6 +382,26 @@ export async function categorize(change: Change, { categoryId, source, ruleId }:
   });
   if (isDone) countHit(ruleId);
   return isDone;
+}
+
+/** One of the transactions of a change of several (RF-FIN-88). Undo gives back only what this replaced. */
+export async function changeOne(change: Change, wanted: BulkChange): Promise<Written> {
+  const editable = (stored: FinanceTransaction) => {
+    if (stored.deletedAt) throw new LedgerError('gone');
+    if (!canSelect(stored)) throw new LedgerError('readOnly');
+    return stored;
+  };
+  const personId = 'part' in wanted ? wanted.part?.thirdPartyId : undefined;
+  const tx = await transition(change, (stored) => changedBy(editable(stored), wanted), { personId });
+  const { id, shown } = change;
+  const next = changeOf({ id, value: tx });
+  return {
+    tx,
+    undo: () =>
+      transition(next, (stored) => shown && restoredFrom(editable(stored), shown, wanted), {
+        personId: 'part' in wanted ? shown?.thirdParty?.thirdPartyId : undefined,
+      }),
+  };
 }
 
 /** Back to what was waiting, before it was confirmed here. */

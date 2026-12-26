@@ -1,6 +1,6 @@
 import { createLazyRoute, Link } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { HrefLink } from '../../../components/HrefLink.tsx';
 import { Button, buttonClass } from '../../../components/ui/button.tsx';
 import type { FinanceTransaction } from '../../../contracts/index.ts';
@@ -23,9 +23,11 @@ import type { Doc } from '../data/documents.ts';
 import { MonthPicker } from '../MonthPicker.tsx';
 import { transactionsHref, type TransactionsSearch } from '../search.ts';
 import { billText, counted, FLOW_LABELS, InvalidNotice, thirdPartyBalance, UNCATEGORIZED_LABEL } from '../texts.tsx';
+import { BulkChange } from './BulkChange.tsx';
+import { exportCsv } from './csv.ts';
 import { TransactionDetail } from './TransactionDetail.tsx';
 import { useNames, type LedgerNames } from './names.ts';
-import { TransactionRow } from './TransactionRow.tsx';
+import { SelectableRow, TransactionRow } from './TransactionRow.tsx';
 
 export const Route = createLazyRoute('/finance/movimentos')({ component: TransactionsPage });
 
@@ -67,6 +69,9 @@ function TransactionsPage() {
   const list = listOf(search);
   const [text, setText] = useState('');
   const names = useNames();
+  /** Undefined: nothing is being chosen, and a row opens its detail. */
+  const [selection, setSelection] = useState<ReadonlySet<string>>();
+  const [isChanging, setChanging] = useState(false);
   const { data, failed } = useLive(storeOf(list, search, month));
 
   const filter: TransactionFilter = {
@@ -82,6 +87,18 @@ function TransactionsPage() {
   const total = shown && totalOf(shown.map(({ value }) => value), filter);
   const isFiltered =
     text.trim() !== '' || Boolean(search.tipo ?? search.conta ?? search.categoria ?? search.terceiro ?? search.roundup);
+
+  // What a filter hides is not changed without being seen.
+  const selected = shown?.filter(({ id }) => selection?.has(id)) ?? [];
+  const select = (ids: Iterable<string>, isSelected: boolean) =>
+    setSelection((before) => {
+      const next = new Set(before);
+      for (const id of ids) {
+        if (isSelected) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
 
   const change = (next: TransactionsSearch) => void navigate({ search: { ...search, ...next, mov: undefined }, replace: true });
   const closeDetail = () => void navigate({ search: { ...search, mov: undefined }, replace: true });
@@ -127,16 +144,36 @@ function TransactionsPage() {
         !failed && <p className="text-muted-foreground text-sm">A carregar…</p>
       ) : (
         <>
-          <p role="status" className="text-muted-foreground text-sm">
-            {counted(shown.length, 'movimento', 'movimentos')}
-            {total !== undefined && (
-              <>
-                {' · '}
-                {filter.hasRoundUp ? 'Round Up' : FLOW_LABELS[filter.flow ?? 'neutral']}{' '}
-                <strong className="text-foreground font-semibold">{formatCents(total)}</strong>
-              </>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p role="status" className="text-muted-foreground text-sm">
+              {counted(shown.length, 'movimento', 'movimentos')}
+              {total !== undefined && (
+                <>
+                  {' · '}
+                  {filter.hasRoundUp ? 'Round Up' : FLOW_LABELS[filter.flow ?? 'neutral']}{' '}
+                  <strong className="text-foreground font-semibold">{formatCents(total)}</strong>
+                </>
+              )}
+            </p>
+            {(shown.length > 0 || selection) && (
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" disabled={isChanging} aria-pressed={selection !== undefined} onClick={() => setSelection(selection ? undefined : new Set())}>
+                  {selection ? 'Terminar seleção' : 'Selecionar'}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!names.isComplete || shown.length === 0}
+                  onClick={() => exportCsv(selected.length > 0 ? selected : shown, names, list === 'month' ? month : today)}
+                >
+                  {selected.length > 0 ? `Exportar ${selected.length} para CSV` : 'Exportar CSV'}
+                </Button>
+              </div>
             )}
-          </p>
+          </div>
+          {selection && (
+            <BulkChange list={shown} selected={selected} names={names} onSelect={select} onClear={() => setSelection(new Set())} onBusy={setChanging} />
+          )}
           {shown.length === 0 ? (
             <div className="space-y-3 rounded-lg border border-dashed p-6 text-center">
               <p className="text-muted-foreground text-sm">
@@ -149,7 +186,16 @@ function TransactionsPage() {
               )}
             </div>
           ) : (
-            <Days transactions={shown} names={names} search={search} />
+            <Days
+              transactions={shown}
+              row={({ id, value }) =>
+                selection ? (
+                  <SelectableRow id={id} tx={value} names={names} isSelected={selection.has(id)} disabled={isChanging} onSelect={(one, isSelected) => select([one], isSelected)} />
+                ) : (
+                  <TransactionRow id={id} tx={value} names={names} search={search} />
+                )
+              }
+            />
           )}
         </>
       )}
@@ -247,7 +293,7 @@ function ListIntro({ list, search, month, names, today }: { list: List; search: 
   }
 }
 
-function Days({ transactions, names, search }: { transactions: readonly Doc<FinanceTransaction>[]; names: LedgerNames; search: TransactionsSearch }) {
+function Days({ transactions, row }: { transactions: readonly Doc<FinanceTransaction>[]; row: (transaction: Doc<FinanceTransaction>) => ReactNode }) {
   const days = Map.groupBy(transactions, ({ value }) => value.transactionDate);
   return (
     <div className="space-y-4">
@@ -255,10 +301,8 @@ function Days({ transactions, names, search }: { transactions: readonly Doc<Fina
         <section key={date} aria-label={formatDay(date)}>
           <h2 className="text-muted-foreground mb-1 text-xs font-medium">{formatDay(date)}</h2>
           <ul className="bg-card divide-y rounded-lg border">
-            {items.map(({ id, value }) => (
-              <li key={id}>
-                <TransactionRow id={id} tx={value} names={names} search={search} />
-              </li>
+            {items.map((item) => (
+              <li key={item.id}>{row(item)}</li>
             ))}
           </ul>
         </section>
