@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
@@ -13,19 +15,25 @@ void showMessage(BuildContext context, String text) {
 }
 
 /// Message with "Desfazer" for 10 seconds (RF-FIN-20). It outlives the page that shows it.
-void showUndo(BuildContext context, String text, VoidCallback undo) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(text),
-        behavior: SnackBarBehavior.floating,
-        margin: _aboveButtons,
-        duration: const Duration(seconds: 10),
-        persist: false,
-        action: SnackBarAction(label: CoreStrings.undo, onPressed: undo),
-      ),
+/// [onExpired] is told when it can no longer be taken back.
+void showUndo(BuildContext context, String text, VoidCallback undo, {VoidCallback? onExpired}) {
+  final shown = (ScaffoldMessenger.of(context)..hideCurrentSnackBar()).showSnackBar(
+    SnackBar(
+      content: Text(text),
+      behavior: SnackBarBehavior.floating,
+      margin: _aboveButtons,
+      duration: const Duration(seconds: 10),
+      persist: false,
+      action: SnackBarAction(label: CoreStrings.undo, onPressed: undo),
+    ),
+  );
+  if (onExpired != null) {
+    unawaited(
+      shown.closed.then((reason) {
+        if (reason != SnackBarClosedReason.action) onExpired();
+      }),
     );
+  }
 }
 
 /// A question before something that cannot be taken back. Closing it is a no.

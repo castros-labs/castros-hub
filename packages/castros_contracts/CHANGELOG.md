@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.0
+
+- Invoices of the suppliers in castro's tech: `TechInvoice`, a collection of its own. Clients before this version read everything else as before.
+
 ## 0.23.0
 
 - Photos and PDFs of a repair: `TechPhoto`, `TechDocument`.

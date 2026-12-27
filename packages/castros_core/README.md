@@ -14,7 +14,7 @@ Shared Flutter code for **castros-finance** and **castros-tech** ([ADR-0011](../
 | `EuroField` | Amount in euros that hands over `Money` |
 | `ComingSoon`, `CoreSettingsSection`, `CenteredCard` | Shared widgets |
 | `AsyncDocs`, `InvalidNotice`, `PendingIcon`, `FormScaffold` | A page over a collection (loading, failure, unreadable documents), the "Por sincronizar" icon, and a form with its button always in sight |
-| `showMessage`, `showUndo`, `confirm`, `openLink` | Messages, "Desfazer", confirmation, and links opened by another app (WhatsApp, phone, Drive) |
+| `showMessage`, `showUndo`, `confirm`, `openLink` | Messages, "Desfazer" (`onExpired`: what can only be done when it is too late to undo), confirmation, and links opened by another app (WhatsApp, phone, Drive) |
 | `alerts.dart` | `Alert`, `AlertScheduler`: pure Dart, for the rules of each app |
 | `notifications.dart` | `LocalAlertScheduler`: schedules a list of alerts for 09:00 in Lisbon and cancels the ones that left it, one Android category per kind |
 | `home.dart` | `HomeLayout`, `PreviousMonth`, `HomeRepository`: order of the cards and the month to compare with |
@@ -23,6 +23,7 @@ Shared Flutter code for **castros-finance** and **castros-tech** ([ADR-0011](../
 | `doc.dart` | `Doc`, `DocList`: pure Dart, for the use cases of the apps |
 | `DriveUploads`, `UploadTarget` | Files on their way to the owner's Google Drive: persistent queue, WorkManager task, folders and trash ([seq-drive-upload](../../docs/04-flows/seq-drive-upload.md)) |
 | `uploadNotices`, `uploadState`, `UploadsPage` | What was not sent, on the first screen and on a page of its own with "Repetir" and "Descartar". The app gives its words (`UploadWords`) |
+| `pdfOfPhotos` | One PDF from the photos of a paper: upright, readable, without EXIF, small enough for the Drive. The same photos always give the same file |
 | `KeptFiles` | Copies of files on this phone: `always`, or `whilePossible` (Android may take the space back). Signing out deletes them |
 | `shrinkImage`, `viewFile`, `shareFile` | A photo made smaller, upright and without EXIF; a file opened or shared with another app |
 

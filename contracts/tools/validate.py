@@ -1019,10 +1019,34 @@ for c in files["names"]:
 for c in files["photoRoom"]:
     if min(c["adding"], max(20 - c["count"], 0)) != c["accepted"]:
         errors.append(f"photo room: {c}")
+for c in files["invoicePlaces"]:
+    year, end = c["boughtOn"][:4], f"fatura_{c['boughtOn']}_{c['invoiceId'][-4:]}.pdf"
+    found = {
+        "parts": lambda: {"folder": f"Tech/WO/{c['number']}", "name": f"{c['number']}_{end}"},
+        "stock": lambda: {"folder": f"Tech/Stock/{year}", "name": end},
+        "overhead": lambda: {"folder": f"Tech/Consumiveis/{year}", "name": end},
+    }[c["purchase"]]()
+    if found != c["expected"]:
+        errors.append(f"invoice name: {c}: {found}")
+for c in files["samePurchase"]:
+    bought = lambda p: (p.get("supplierId"), p.get("orderedOn"), p.get("orderRef"))
+    this = next(p for p in c["parts"] if p["id"] == c["partId"])
+    if [p["id"] for p in c["parts"] if p is this or (this.get("supplierId") and not p.get("deleted") and bought(p) == bought(this))] != c["expected"]:
+        errors.append(f"same purchase: {c['note']}")
+for c in files["invoiceRoom"]:
+    if min(c["adding"], max(5 - c["count"], 0)) != c["accepted"]:
+        errors.append(f"invoice room: {c}")
+for c in files["invoicesAfterAnnul"]:
+    left = {i["id"]: [p for p in i["partIds"] if p != c["partId"]] for i in c["invoices"] if c["partId"] in i["partIds"]}
+    if {"trash": [i for i, p in left.items() if not p], "keep": {i: p for i, p in left.items() if p}} != c["expected"]:
+        errors.append(f"invoices after annulling: {c['note']}: {left}")
 stored_files = load("examples/tech-files.example.json")
-for group, name in (("photos", "techPhoto"), ("documents", "techDocument")):
+for group, name in (("photos", "techPhoto"), ("documents", "techDocument"), ("invoices", "techInvoice")):
     for file_id, f in stored_files[group].items():
         check_def(f"tech-files.schema.json#/$defs/{name}", f, f"{name} {file_id}")
+for invoice_id, i in stored_files["invoices"].items():
+    if {k for k in i if k.endswith(("Id", "Ids"))} not in ({"woId", "partIds"}, {"stockItemId", "movementId"}, {"expenseId"}):
+        errors.append(f"techInvoice {invoice_id}: one purchase, and only one")
 
 # ---------------------------------------------------------------- public site
 site = load("examples/site-content.example.json")

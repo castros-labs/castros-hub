@@ -15,6 +15,7 @@ import android.os.Looper
 import androidx.core.content.FileProvider
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.max
@@ -23,8 +24,11 @@ import kotlin.math.roundToInt
 /** Lets other apps read what is in the "shared" folder of the cache, and only what they are given. */
 class SharedFileProvider : FileProvider()
 
-/** Makes photos smaller, and gives files to other apps. */
+/** Makes photos and pages smaller, and gives files to other apps. */
 internal object PhoneFiles {
+    /** 150 dots per inch in an A4 page. */
+    private const val PAGE_WIDTH = 1240
+
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
@@ -46,7 +50,44 @@ internal object PhoneFiles {
                 val type = call.argument<String>("mimeType")!!
                 result.success(activity != null && runCatching { give(activity, call.method, file, name, type) }.isSuccess)
             }
+            "pages" -> {
+                val paths = call.argument<List<String>>("paths")!!
+                val maxBytes = call.argument<Int>("maxBytes")!!
+                worker.execute {
+                    val pages = runCatching { paths.map { page(it, maxBytes) } }.getOrNull()
+                    main.post { result.success(pages) }
+                }
+            }
             else -> result.notImplemented()
+        }
+    }
+
+    /**
+     * A page of paper small enough to keep: at most [maxBytes], upright, and without the place where it was
+     * taken (RF-HUB-15). The width is what makes it readable: a long till receipt keeps its whole length.
+     */
+    private fun page(path: String, maxBytes: Int): Map<String, Any> {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        val shortest = minOf(bounds.outWidth, bounds.outHeight)
+        val options = BitmapFactory.Options().apply { inSampleSize = maxOf(1, Integer.highestOneBit(maxOf(1, shortest / PAGE_WIDTH))) }
+        val stored = requireNotNull(BitmapFactory.decodeFile(path, options))
+        val turned = Matrix().apply {
+            val exif = androidx.exifinterface.media.ExifInterface(path)
+            if (exif.isFlipped) postScale(-1f, 1f)
+            postRotate(exif.rotationDegrees.toFloat())
+            val scale = PAGE_WIDTH.toFloat() / minOf(stored.width, stored.height)
+            if (scale < 1) postScale(scale, scale)
+        }
+        var bitmap = Bitmap.createBitmap(stored, 0, 0, stored.width, stored.height, turned, true)
+        while (true) {
+            for (quality in 80 downTo 50 step 10) {
+                val jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it) }
+                if (jpeg.size() <= maxBytes) {
+                    return mapOf("jpeg" to jpeg.toByteArray(), "width" to bitmap.width, "height" to bitmap.height)
+                }
+            }
+            bitmap = Bitmap.createScaledBitmap(bitmap, bitmap.width * 4 / 5, bitmap.height * 4 / 5, true)
         }
     }
 

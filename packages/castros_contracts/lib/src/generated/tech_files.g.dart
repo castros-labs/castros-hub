@@ -7,7 +7,7 @@ import 'defs.g.dart';
 
 final _re0 = RegExp(r'^[0-9a-f]{64}$', unicode: true);
 
-/// intake: Entrada/Danos. during: Durante. output: Saída. supplierInvoice: Fatura do fornecedor.
+/// intake: Entrada/Danos. during: Durante. output: Saída. supplierInvoice: Fatura do fornecedor, only in old photos: an invoice belongs to a purchase (techInvoice).
 enum TechPhotoKind {
   intake('intake'),
   during('during'),
@@ -46,7 +46,7 @@ final class TechPhoto {
     );
   }
 
-  /// intake: Entrada/Danos. during: Durante. output: Saída. supplierInvoice: Fatura do fornecedor.
+  /// intake: Entrada/Danos. during: Durante. output: Saída. supplierInvoice: Fatura do fornecedor, only in old photos: an invoice belongs to a purchase (techInvoice).
   final TechPhotoKind kind;
 
   /// When it was added.
@@ -203,6 +203,124 @@ final class TechDocument {
     'generatedAt': J.instantToJson(generatedAt),
     'numberAtGeneration': numberAtGeneration,
     'inputHash': inputHash,
+    if (file case final x0?) 'file': x0.toJson(),
+    'schemaVersion': schemaVersion,
+  };
+}
+
+/// tech/main/invoices/{invoiceId}. Invoice of a supplier, always a PDF, of one purchase: parts of a work order, a lot of the stock, or a consumable or tool. It has woId and partIds, or stockItemId and movementId, or expenseId. At most 5 per purchase. Rules in test-vectors/tech-documents.json.
+final class TechInvoice {
+  const TechInvoice({
+    this.woId,
+    this.partIds,
+    this.stockItemId,
+    this.movementId,
+    this.expenseId,
+    required this.addedAt,
+    this.file,
+    required this.schemaVersion,
+  });
+
+  factory TechInvoice.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {'woId', 'partIds', 'stockItemId', 'movementId', 'expenseId', 'addedAt', 'file', 'schemaVersion'},
+      required: const ['addedAt', 'schemaVersion'],
+    );
+    return TechInvoice(
+      woId: m.containsKey('woId') ? J.string(m['woId'], '$path/woId', minLength: 1) : null,
+      partIds: m.containsKey('partIds')
+          ? J.list(
+              m['partIds'],
+              '$path/partIds',
+              (e1, p1) => J.string(e1, p1, minLength: 1),
+              minItems: 1,
+              maxItems: 100,
+              unique: true,
+            )
+          : null,
+      stockItemId: m.containsKey('stockItemId') ? J.string(m['stockItemId'], '$path/stockItemId', minLength: 1) : null,
+      movementId: m.containsKey('movementId') ? J.string(m['movementId'], '$path/movementId', minLength: 1) : null,
+      expenseId: m.containsKey('expenseId') ? J.string(m['expenseId'], '$path/expenseId', minLength: 1) : null,
+      addedAt: Defs.instant(m['addedAt'], '$path/addedAt'),
+      file: m.containsKey('file') ? DriveFileRef.fromJson(m['file'], '$path/file') : null,
+      schemaVersion: J.integer(m['schemaVersion'], '$path/schemaVersion', minimum: 1),
+    );
+  }
+
+  /// Work order of the parts.
+  final String? woId;
+
+  /// Every part that it is the invoice of. One whose purchase is annulled leaves the list.
+  final List<String>? partIds;
+
+  /// Item of the lot.
+  final String? stockItemId;
+
+  /// The movement that brought the lot in.
+  final String? movementId;
+
+  /// Consumable or tool.
+  final String? expenseId;
+
+  /// When it was added.
+  final DateTime addedAt;
+
+  /// Absent while it waits on the phone that added it.
+  final DriveFileRef? file;
+
+  /// Document version, starts at 1.
+  final int schemaVersion;
+
+  TechInvoice copyWith({
+    Object? woId = J.unset,
+    Object? partIds = J.unset,
+    Object? stockItemId = J.unset,
+    Object? movementId = J.unset,
+    Object? expenseId = J.unset,
+    DateTime? addedAt,
+    Object? file = J.unset,
+    int? schemaVersion,
+  }) => TechInvoice(
+    woId: identical(woId, J.unset) ? this.woId : woId as String?,
+    partIds: identical(partIds, J.unset) ? this.partIds : partIds as List<String>?,
+    stockItemId: identical(stockItemId, J.unset) ? this.stockItemId : stockItemId as String?,
+    movementId: identical(movementId, J.unset) ? this.movementId : movementId as String?,
+    expenseId: identical(expenseId, J.unset) ? this.expenseId : expenseId as String?,
+    addedAt: addedAt ?? this.addedAt,
+    file: identical(file, J.unset) ? this.file : file as DriveFileRef?,
+    schemaVersion: schemaVersion ?? this.schemaVersion,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TechInvoice &&
+          woId == other.woId &&
+          J.eq(partIds, other.partIds) &&
+          stockItemId == other.stockItemId &&
+          movementId == other.movementId &&
+          expenseId == other.expenseId &&
+          addedAt == other.addedAt &&
+          file == other.file &&
+          schemaVersion == other.schemaVersion;
+
+  @override
+  int get hashCode =>
+      Object.hashAll([woId, J.hash(partIds), stockItemId, movementId, expenseId, addedAt, file, schemaVersion]);
+
+  @override
+  String toString() =>
+      'TechInvoice(woId: $woId, partIds: $partIds, stockItemId: $stockItemId, movementId: $movementId, expenseId: $expenseId, addedAt: $addedAt, file: $file, schemaVersion: $schemaVersion)';
+
+  Map<String, Object?> toJson() => {
+    'woId': ?woId,
+    'partIds': ?partIds,
+    'stockItemId': ?stockItemId,
+    'movementId': ?movementId,
+    'expenseId': ?expenseId,
+    'addedAt': J.instantToJson(addedAt),
     if (file case final x0?) 'file': x0.toJson(),
     'schemaVersion': schemaVersion,
   };
