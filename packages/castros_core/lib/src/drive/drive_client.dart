@@ -155,10 +155,21 @@ class DriveClient {
     }
   }
 
+  Future<Uint8List> download(String id) async =>
+      (await _request('GET', '/drive/v3/files/$id', query: {'alt': 'media'})).bodyBytes;
+
   static DriveFile _file(Map<String, Object?> json) =>
       (id: json['id']! as String, link: json['webViewLink']! as String);
 
   Future<Map<String, Object?>> _send(
+    String method,
+    String path, {
+    Map<String, String> query = const {},
+    List<int>? body,
+    String contentType = 'application/json; charset=UTF-8',
+  }) async => _decode((await _request(method, path, query: query, body: body, contentType: contentType)).body);
+
+  Future<http.Response> _request(
     String method,
     String path, {
     Map<String, String> query = const {},
@@ -180,9 +191,8 @@ class DriveClient {
     } on Exception {
       throw const DriveException(DriveFailure.transient);
     }
-    final json = _decode(response.body);
-    if (response.statusCode ~/ 100 == 2) return json;
-    throw DriveException(_failure(response.statusCode, json), response.statusCode);
+    if (response.statusCode ~/ 100 == 2) return response;
+    throw DriveException(_failure(response.statusCode, _decode(response.body)), response.statusCode);
   }
 
   static Map<String, Object?> _decode(String body) {

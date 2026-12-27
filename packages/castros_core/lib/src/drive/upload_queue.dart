@@ -65,7 +65,8 @@ class UploadQueue {
 
   File fileOf(Upload upload) => File('${_folder.path}/${upload.localName}');
 
-  /// Takes [file] away from where it is. A target has one file waiting at most: the last one.
+  /// Takes [file] away from where it is. A target has one file waiting at most: the last one. A
+  /// [isBlocked] one is not sent before [release].
   Future<void> add({
     required String target,
     required String folder,
@@ -73,6 +74,7 @@ class UploadQueue {
     required String mimeType,
     required File file,
     Map<String, Object?> details = const {},
+    bool isBlocked = false,
   }) async {
     final bytes = await file.readAsBytes();
     final sha256 = crypto.sha256.convert(bytes).toString();
@@ -93,10 +95,17 @@ class UploadQueue {
             sizeBytes: Value(bytes.length),
             localName: Value(localName),
             details: Value(jsonEncode(details)),
+            state: Value(isBlocked ? UploadState.blocked : UploadState.queued),
           ),
         );
     await file.delete();
   }
+
+  /// Its folder is known now. False when it is not waiting for one.
+  Future<bool> release(int id, {required String folder, required String name}) async =>
+      await (_db.update(_db.uploads)..where((row) => row.id.equals(id) & row.state.equalsValue(UploadState.blocked)))
+          .write(UploadsCompanion(folder: Value(folder), name: Value(name), state: const Value(UploadState.queued))) >
+      0;
 
   Future<void> addTrash({required String target, required String driveId, required String name}) => _db
       .into(_db.uploads)

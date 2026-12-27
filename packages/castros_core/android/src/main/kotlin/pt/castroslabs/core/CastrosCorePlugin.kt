@@ -12,13 +12,14 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * SecureWindow: sets or clears FLAG_SECURE on the app's activity (RF-FIN-75, RF-TECH-60). Storage: the
- * folder that Android leaves out of its backups, for the files waiting for Google Drive. Links: opens
- * one in the app that handles it.
+ * folders of the app, one of them left out of the backups of Android. Links: opens one in the app that
+ * handles it. Files: see [PhoneFiles].
  */
 class CastrosCorePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler {
     private lateinit var channel: MethodChannel
     private lateinit var storage: MethodChannel
     private lateinit var links: MethodChannel
+    private lateinit var files: MethodChannel
     private var activity: Activity? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -27,13 +28,23 @@ class CastrosCorePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCall
         val context = binding.applicationContext
         storage = MethodChannel(binding.binaryMessenger, "castros_core/storage")
         storage.setMethodCallHandler { call, result ->
-            if (call.method == "noBackupDir") result.success(context.noBackupFilesDir.path) else result.notImplemented()
+            when (call.method) {
+                "noBackupDir" -> result.success(context.noBackupFilesDir.path)
+                "cacheDir" -> result.success(context.cacheDir.path)
+                "clearShared" -> {
+                    PhoneFiles.clear(context)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
         }
         links = MethodChannel(binding.binaryMessenger, "castros_core/links")
         links.setMethodCallHandler { call, result ->
             val link = call.argument<String>("link")
             if (call.method == "open" && link != null) result.success(open(link)) else result.notImplemented()
         }
+        files = MethodChannel(binding.binaryMessenger, "castros_core/files")
+        files.setMethodCallHandler { call, result -> PhoneFiles.handle(activity, call, result) }
     }
 
     /** False when nothing on the phone opens it. ACTION_VIEW of a `tel:` link only opens the dialler. */
@@ -46,6 +57,7 @@ class CastrosCorePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCall
         channel.setMethodCallHandler(null)
         storage.setMethodCallHandler(null)
         links.setMethodCallHandler(null)
+        files.setMethodCallHandler(null)
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {

@@ -22,6 +22,9 @@ Shared Flutter code for **castros-finance** and **castros-tech** ([ADR-0011](../
 | `store.dart` | `DomainStore`: the reference collections of a domain with few reads (below) |
 | `doc.dart` | `Doc`, `DocList`: pure Dart, for the use cases of the apps |
 | `DriveUploads`, `UploadTarget` | Files on their way to the owner's Google Drive: persistent queue, WorkManager task, folders and trash ([seq-drive-upload](../../docs/04-flows/seq-drive-upload.md)) |
+| `uploadNotices`, `uploadState`, `UploadsPage` | What was not sent, on the first screen and on a page of its own with "Repetir" and "Descartar". The app gives its words (`UploadWords`) |
+| `KeptFiles` | Copies of files on this phone: `always`, or `whilePossible` (Android may take the space back). Signing out deletes them |
+| `shrinkImage`, `viewFile`, `shareFile` | A photo made smaller, upright and without EXIF; a file opened or shared with another app |
 
 ## Reference collections
 
@@ -40,6 +43,8 @@ The manifest of the app declares `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` 
 ## Google Drive
 
 The app gives `bootstrapCastrosApp` an `uploadWorker`: a top-level function with `@pragma('vm:entry-point')` that calls `DriveUploads.runWorker(() => const MyTarget())`. `MyTarget` writes the reference where it belongs and says whether a file is still in use. The permission (`drive.file`) is asked for with the first file (`askOnce`) and again only from the app (`authorize`).
+
+A file added with `isBlocked: true` has no folder yet: it waits until the app calls `release` with its folder and name. `download` gives a file that was sent.
 
 With `USE_EMULATORS=true` the calls go to `http://<EMULATOR_HOST>:9250`, for a pretend Drive on the PC. Google is never contacted.
 

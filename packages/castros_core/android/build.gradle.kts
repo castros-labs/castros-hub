@@ -1,4 +1,4 @@
-// castros_core Android side: only SecureWindow (FLAG_SECURE) for now.
+// castros_core Android side: FLAG_SECURE, folders, links and files.
 group = "pt.castroslabs.core"
 version = "0.1.0"
 
@@ -43,6 +43,10 @@ android {
     defaultConfig {
         minSdk = 26
     }
+}
+
+dependencies {
+    implementation("androidx.core:core:1.13.1")
 }
 
 kotlin {

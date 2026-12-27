@@ -10,7 +10,12 @@ enum UploadKind {
   trash,
 }
 
-enum UploadState { queued, failed }
+enum UploadState {
+  /// Its folder does not exist yet: it stays here until [UploadQueue.release] (RF-HUB-18).
+  blocked,
+  queued,
+  failed,
+}
 
 /// Why something is still here.
 enum UploadIssue {
