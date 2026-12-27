@@ -19,8 +19,8 @@ import {
   statementTransactions,
   thirdPartyTransactions,
 } from '../data/finance.ts';
-import type { Doc } from '../data/documents.ts';
-import { MonthPicker } from '../MonthPicker.tsx';
+import type { Doc } from '../../../core/firebase/documents.ts';
+import { MonthPicker } from '../../../core/MonthPicker.tsx';
 import { transactionsHref, type TransactionsSearch } from '../search.ts';
 import { billText, counted, FLOW_LABELS, InvalidNotice, thirdPartyBalance, UNCATEGORIZED_LABEL } from '../texts.tsx';
 import { BulkChange } from './BulkChange.tsx';

@@ -5,7 +5,7 @@ import { download } from '../../../core/download.ts';
 import { toCsv, type Cell } from '../../../core/i18n/csv.ts';
 import { formatDate } from '../../../core/i18n/format.ts';
 import { ownCents } from '../../../domain/finance/transactions.ts';
-import type { Doc } from '../data/documents.ts';
+import type { Doc } from '../../../core/firebase/documents.ts';
 import { counted, TYPE_LABELS, UNCATEGORIZED_LABEL } from '../texts.tsx';
 import { signOf } from './amount.ts';
 import type { LedgerNames } from './names.ts';

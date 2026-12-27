@@ -4,7 +4,7 @@ import { doc, getDocs, increment, limit, query, where } from 'firebase/firestore
 import { FinanceThirdPartySchema } from '../../../contracts/index.ts';
 import { LedgerError } from '../../../domain/finance/record.ts';
 import { cleanName, isNameTaken } from '../../../domain/finance/thirdParties.ts';
-import { docsOf } from './documents.ts';
+import { docsOf } from '../../../core/firebase/documents.ts';
 import { created, deleteForGood, inFinance, read, run, stamp } from './server.ts';
 
 const people = () => inFinance('thirdParties');

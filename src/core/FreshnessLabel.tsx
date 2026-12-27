@@ -1,11 +1,11 @@
-import { formatDate, formatInstantDate, formatTime } from '../../core/i18n/format.ts';
-import { useLive } from '../../core/live.ts';
-import { useToday } from '../../core/today.ts';
-import { freshness } from './data/finance.ts';
+import { freshness, type FreshDomain } from './freshness.ts';
+import { formatDate, formatInstantDate, formatTime } from './i18n/format.ts';
+import { useLive } from './live.ts';
+import { useToday } from './today.ts';
 
 /** "Atualizado agora", or when the server last answered while the data comes from the local copy (RF-HUB-42). */
-export function FreshnessLabel() {
-  const { data } = useLive(freshness);
+export function FreshnessLabel({ domain }: { domain: FreshDomain }) {
+  const { data } = useLive(freshness(domain));
   const today = useToday();
   if (!data) return null;
   const { at } = data;

@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import type { FinanceAccount, FinancePaymentMethod } from '../../../contracts/index.ts';
-import type { Doc, Docs } from '../data/documents.ts';
+import type { Doc, Docs } from '../../../core/firebase/documents.ts';
 import { METHOD_LABELS } from '../texts.tsx';
 
 /** A payment method in a list, with the account it debits. */

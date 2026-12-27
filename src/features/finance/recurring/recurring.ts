@@ -4,7 +4,7 @@ import { formatCents, formatDate, formatMonth } from '../../../core/i18n/format.
 import { useLive } from '../../../core/live.ts';
 import { hasEnded, remaining } from '../../../domain/finance/recurring.ts';
 import { needsReview } from '../../../domain/finance/recurringTemplate.ts';
-import type { Doc } from '../data/documents.ts';
+import type { Doc } from '../../../core/firebase/documents.ts';
 import { accounts, categories, paymentMethods, recurring, thirdParties } from '../data/finance.ts';
 import { signedAmount } from '../transactions/amount.ts';
 

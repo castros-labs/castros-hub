@@ -19,7 +19,7 @@ import { advance, datesUntil } from '../../../domain/finance/recurring.ts';
 import { needsReview, occurrence, recurringOf, restarted, type RecurringSchedule } from '../../../domain/finance/recurringTemplate.ts';
 import { monthOf } from '../../../domain/shared/dates.ts';
 import { stable } from '../../../domain/shared/stable.ts';
-import { parse, type Doc } from './documents.ts';
+import { parse, type Doc } from '../../../core/firebase/documents.ts';
 import { entityNamed, finder, readSetup } from './ledgerWrites.ts';
 import { created, deleteForGood, differences, inFinance, newId, run, stamp } from './server.ts';
 

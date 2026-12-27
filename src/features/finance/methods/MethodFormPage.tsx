@@ -7,7 +7,7 @@ import type { FinanceAccount, FinancePaymentMethod, FinancePaymentMethodKind } f
 import { useLive } from '../../../core/live.ts';
 import { useOnline } from '../../../core/online.ts';
 import { allowsKind, allowsRoundUp, defaultKind } from '../../../domain/finance/setup.ts';
-import type { Doc, Docs } from '../data/documents.ts';
+import type { Doc, Docs } from '../../../core/firebase/documents.ts';
 import { accounts, paymentMethods, settings } from '../data/finance.ts';
 import { newId } from '../data/server.ts';
 import { deleteMethod, saveMethod, setMethodArchived } from '../data/setupWrites.ts';

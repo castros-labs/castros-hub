@@ -1,7 +1,7 @@
 import type { FinanceEntity } from '../../../contracts/index.ts';
 import { useLive } from '../../../core/live.ts';
 import { isActive } from '../../../domain/finance/entities.ts';
-import type { Doc, Docs } from '../data/documents.ts';
+import type { Doc, Docs } from '../../../core/firebase/documents.ts';
 import { entities } from '../data/finance.ts';
 
 export type EntityDoc = Doc<FinanceEntity>;

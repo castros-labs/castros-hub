@@ -8,7 +8,7 @@ import { useOnline } from '../../../core/online.ts';
 import { applyRules, type Applied } from '../../../domain/finance/rules.ts';
 import { useBatch, type Batch } from '../batch.ts';
 import { BatchProgress, moves, skippedText } from '../BatchProgress.tsx';
-import type { Doc } from '../data/documents.ts';
+import type { Doc } from '../../../core/firebase/documents.ts';
 import { categories, categoryRules, entities, uncategorizedTransactions } from '../data/finance.ts';
 import { categorize, changeOf } from '../data/ledgerWrites.ts';
 import { auditApply } from '../data/ruleWrites.ts';

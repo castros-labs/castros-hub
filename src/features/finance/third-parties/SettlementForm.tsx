@@ -10,7 +10,7 @@ import { uncategorized } from '../../../domain/finance/categorize.ts';
 import { MAX_NOTES } from '../../../domain/finance/entities.ts';
 import { balanceAfter, type Direction } from '../../../domain/finance/thirdParties.ts';
 import { parseEuros } from '../../../domain/shared/money.ts';
-import type { Doc } from '../data/documents.ts';
+import type { Doc } from '../../../core/firebase/documents.ts';
 import { changeOf, save, versionOf } from '../data/ledgerWrites.ts';
 import { AmountField, Choice, control, Field, Select } from '../fields.tsx';
 import { thirdPartyBalance } from '../texts.tsx';

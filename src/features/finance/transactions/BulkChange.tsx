@@ -8,7 +8,7 @@ import { canSelect, planChange, suitsAll, type BulkChange as Wanted } from '../.
 import { LedgerError } from '../../../domain/finance/record.ts';
 import { useBatch } from '../batch.ts';
 import { BatchProgress, moves, skippedText } from '../BatchProgress.tsx';
-import type { Doc } from '../data/documents.ts';
+import type { Doc } from '../../../core/firebase/documents.ts';
 import { changeOf, changeOne, type Written } from '../data/ledgerWrites.ts';
 import { CategorySelect, Choice, control, Field, Select } from '../fields.tsx';
 import { errorText } from './ledger.ts';

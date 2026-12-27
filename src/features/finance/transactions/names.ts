@@ -1,6 +1,6 @@
 import type { FinanceAccount, FinanceCardStatement, FinanceCategory, FinancePaymentMethod, FinanceThirdParty } from '../../../contracts/index.ts';
 import { useLive } from '../../../core/live.ts';
-import type { Doc, Docs } from '../data/documents.ts';
+import type { Doc, Docs } from '../../../core/firebase/documents.ts';
 import { accounts, cardStatements, categories, paymentMethods, thirdParties } from '../data/finance.ts';
 
 type Option = readonly [id: string, name: string];

@@ -15,7 +15,7 @@ import { formatMonth } from '../../../core/i18n/format.ts';
 import { useLive } from '../../../core/live.ts';
 import { LedgerError, type LedgerIssue } from '../../../domain/finance/record.ts';
 import { monthOf } from '../../../domain/shared/dates.ts';
-import type { Docs } from '../data/documents.ts';
+import type { Docs } from '../../../core/firebase/documents.ts';
 import {
   accounts,
   cardStatements,

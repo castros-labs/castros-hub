@@ -1,7 +1,7 @@
 import { createLazyRoute, Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { cn } from '../../components/cn.ts';
-import { FreshnessLabel } from './FreshnessLabel.tsx';
+import { FreshnessLabel } from '../../core/FreshnessLabel.tsx';
 
 export const Route = createLazyRoute('/finance')({ component: FinanceLayout });
 
@@ -88,7 +88,7 @@ function FinanceLayout() {
             Definições
           </Link>
         </nav>
-        <FreshnessLabel />
+        <FreshnessLabel domain="finance" />
       </div>
       <Outlet />
     </div>

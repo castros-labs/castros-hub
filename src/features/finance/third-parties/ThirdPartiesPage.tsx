@@ -4,7 +4,7 @@ import { Section } from '../../../components/Section.tsx';
 import { buttonClass } from '../../../components/ui/button.tsx';
 import type { FinanceThirdParty } from '../../../contracts/index.ts';
 import { useLive } from '../../../core/live.ts';
-import type { Doc } from '../data/documents.ts';
+import type { Doc } from '../../../core/firebase/documents.ts';
 import { thirdParties } from '../data/finance.ts';
 import { Waiting } from '../FormPage.tsx';
 import { InvalidNotice, thirdPartyBalance } from '../texts.tsx';

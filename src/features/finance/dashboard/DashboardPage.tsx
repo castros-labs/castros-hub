@@ -1,5 +1,6 @@
 import { createLazyRoute } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { Figure } from '../../../components/Figure.tsx';
 import { HrefLink } from '../../../components/HrefLink.tsx';
 import { Section } from '../../../components/Section.tsx';
 import type { FinanceAccount, FinanceCategory, FinanceMonthSummary } from '../../../contracts/index.ts';
@@ -11,9 +12,9 @@ import { UNCATEGORIZED } from '../../../domain/finance/transactions.ts';
 import { dateIn, daysInMonth, monthOf, monthsUntil, yearUntil } from '../../../domain/shared/dates.ts';
 import { ratio, sum } from '../../../domain/shared/money.ts';
 import { CardBills, CardUsage } from '../accounts/CardDetails.tsx';
-import type { Docs } from '../data/documents.ts';
+import type { Docs } from '../../../core/firebase/documents.ts';
 import { accounts, cardStatements, categories, summaries, summaryKey, thirdParties } from '../data/finance.ts';
-import { MonthPicker } from '../MonthPicker.tsx';
+import { MonthPicker } from '../../../core/MonthPicker.tsx';
 import { transactionsHref } from '../search.ts';
 import {
   ACCOUNT_LABELS,
@@ -105,19 +106,21 @@ function MonthFiguresRow({ today, month, data }: { today: string; month: string;
   const hasActivity = Boolean(summary && (summary.activityInCents !== 0 || summary.activityOutCents !== 0)) || Boolean(previous?.activity);
   return (
     <dl className="grid grid-cols-2 gap-3 lg:col-span-4 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
-      <Figure label="Rendimentos" value={formatCents(current.income)} detail={change('income')} href={transactionsHref({ mes: month, tipo: 'income' })} />
-      <Figure label="Gastos" value={formatCents(current.expense)} detail={change('expense')} href={transactionsHref({ mes: month, tipo: 'expense' })} />
+      <Figure isCard label="Rendimentos" value={formatCents(current.income)} detail={change('income')} href={transactionsHref({ mes: month, tipo: 'income' })} />
+      <Figure isCard label="Gastos" value={formatCents(current.expense)} detail={change('expense')} href={transactionsHref({ mes: month, tipo: 'expense' })} />
       <Figure
+          isCard
         label="Taxa de poupança"
         value={rate === null ? '—' : `${rate} %`}
         detail={`Poupança ${formatCents(savings(current))}${rate === null || typeof previousRate !== 'number' ? '' : ` · ${comparedPoints(rate - previousRate, since).toLowerCase()}`}`}
         href={transactionsHref({ mes: month })}
       />
       {hasActivity && (
-        <Figure label="Atividades" value={formatCents(current.activity)} detail={change('activity')} href={transactionsHref({ mes: month, tipo: 'activity' })} />
+        <Figure isCard label="Atividades" value={formatCents(current.activity)} detail={change('activity')} href={transactionsHref({ mes: month, tipo: 'activity' })} />
       )}
       {roundUps !== 0 && (
         <Figure
+          isCard
           label="Round Up"
           value={formatCents(summary?.roundUpCents ?? 0)}
           detail={`${formatCents(roundUps)} em 12 meses`}
@@ -125,22 +128,6 @@ function MonthFiguresRow({ today, month, data }: { today: string; month: string;
         />
       )}
     </dl>
-  );
-}
-
-function Figure({ label, value, detail, href }: { label: string; value: string; detail: string; href: string }) {
-  return (
-    <div className="bg-card hover:bg-accent focus-within:ring-ring/50 relative rounded-lg border p-3 sm:p-4 focus-within:ring-[3px]">
-      <dt className="text-muted-foreground text-sm">
-        <HrefLink href={href} className="outline-none after:absolute after:inset-0">
-          {label}
-        </HrefLink>
-      </dt>
-      <dd>
-        <span className="block text-xl font-semibold tracking-tight sm:text-2xl">{value}</span>
-        <span className="text-muted-foreground block text-xs">{detail}</span>
-      </dd>
-    </div>
   );
 }
 

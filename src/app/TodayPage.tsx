@@ -3,7 +3,7 @@ import { AttentionList } from '../components/AttentionList.tsx';
 import { Section } from '../components/Section.tsx';
 import { useToday } from '../core/today.ts';
 import { formatDay } from '../core/i18n/format.ts';
-import { FreshnessLabel } from '../features/finance/FreshnessLabel.tsx';
+import { FreshnessLabel } from '../core/FreshnessLabel.tsx';
 import { InvalidNotice } from '../features/finance/texts.tsx';
 import { FinanceTodayCard, useFinanceAttention } from '../features/finance/today.tsx';
 import { SystemCard, useBackupAttention } from '../features/backup/today.tsx';
@@ -24,7 +24,7 @@ function TodayPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Hoje</h1>
         <p className="text-muted-foreground text-sm">{formatDay(today)}</p>
       </header>
-      <Section title="Atenção" action={<FreshnessLabel />}>
+      <Section title="Atenção" action={<FreshnessLabel domain="finance" />}>
         {finance.failed && (
           <p role="alert" className="text-destructive text-sm">
             Não foi possível ler todos os dados da Finance. Verifique a ligação e volte a abrir a página.

@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Button } from '../../components/ui/button.tsx';
-import { formatMonth } from '../../core/i18n/format.ts';
-import { addMonths } from '../../domain/shared/dates.ts';
+import { Button } from '../components/ui/button.tsx';
+import { formatMonth } from './i18n/format.ts';
+import { addMonths } from '../domain/shared/dates.ts';
 
 /** Previous and next month; the name goes back to the current one. */
 export function MonthPicker({ month, current, onChange }: { month: string; current: string; onChange: (month: string) => void }) {

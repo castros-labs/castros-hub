@@ -5,7 +5,7 @@ import { Button } from '../../../components/ui/button.tsx';
 import type { FinanceCategory, FinanceCategoryGroup } from '../../../contracts/index.ts';
 import { useLive } from '../../../core/live.ts';
 import { useOnline } from '../../../core/online.ts';
-import type { Doc } from '../data/documents.ts';
+import type { Doc } from '../../../core/firebase/documents.ts';
 import { categories } from '../data/finance.ts';
 import { newId } from '../data/server.ts';
 import { saveCategory, setCategoryArchived } from '../data/setupWrites.ts';

@@ -6,7 +6,7 @@ import { formatCents, formatDate, formatMonth } from '../../../core/i18n/format.
 import { useOnline } from '../../../core/online.ts';
 import { cardPeriodOf } from '../../../domain/finance/accountingMonth.ts';
 import { allocatePayment, isPending } from '../../../domain/finance/record.ts';
-import type { Doc } from '../data/documents.ts';
+import type { Doc } from '../../../core/firebase/documents.ts';
 import { changeOf, save, skip, versionOf } from '../data/ledgerWrites.ts';
 import type { Learnable } from '../rules/SaveRule.tsx';
 import { UNCATEGORIZED_LABEL } from '../texts.tsx';
