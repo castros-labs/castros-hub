@@ -47,6 +47,7 @@ android {
 
 dependencies {
     implementation("androidx.core:core:1.13.1")
+    implementation("androidx.exifinterface:exifinterface:1.4.1")
 }
 
 kotlin {

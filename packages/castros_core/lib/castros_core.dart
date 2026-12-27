@@ -18,6 +18,7 @@ export 'src/l10n/strings.dart';
 export 'src/last_sync.dart';
 export 'src/open_link.dart';
 export 'src/phone_files.dart';
+export 'src/photo_pdf.dart';
 export 'src/preferences.dart' show sharedPreferencesProvider;
 export 'src/security/biometric_gate.dart';
 export 'src/security/device_lock.dart';
