@@ -2,6 +2,7 @@
   "settings": {
     "security": { "biometricLock": false, "flagSecure": false },
     "alerts": { "stalledDays": 14, "readyDays": 7, "partLateDays": 14 },
+    "documents": { "phoneE164": "+351910000000", "website": "exemplo.pt", "conditions": ["Condição escrita pelo dono."] },
     "fundingSources": [
       { "key": "cash", "label": "Numerário" },
       { "key": "checking", "label": "Conta à ordem" }

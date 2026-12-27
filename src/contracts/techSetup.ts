@@ -108,6 +108,17 @@ export const TechMethodFundingSchema = z.strictObject({
 });
 export type TechMethodFunding = z.infer<typeof TechMethodFundingSchema>;
 
+/** What the PDFs for the client say about the owner (Definições → Documentos). */
+export const TechDocumentSettingsSchema = z.strictObject({
+  /** In the header. Absent: not shown. */
+  phoneE164: z.string().regex(new RegExp("^\\+[1-9][0-9]{7,14}$", "u")).optional(),
+  /** In the header, without https://. Absent: not shown. */
+  website: z.string().regex(new RegExp("^[^\\s:]+\\.[^\\s:]+$", "u")).refine((s) => cpLen(s) >= 4, "Must have at least 4 characters").refine((s) => cpLen(s) <= 60, "Must have at most 60 characters").optional(),
+  /** Of the intake receipt. Absent means the default (castros-tech docs/07-seed-data.md). */
+  conditions: z.array(z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 300, "Must have at most 300 characters")).max(10).optional(),
+});
+export type TechDocumentSettings = z.infer<typeof TechDocumentSettingsSchema>;
+
 /** tech/main */
 export const TechSettingsSchema = z.strictObject({
   security: TechSecuritySchema.optional(),
@@ -118,6 +129,8 @@ export const TechSettingsSchema = z.strictObject({
   paymentMethodFunding: TechMethodFundingSchema.optional(),
   /** Absent means the default: 14, 7 and 14 days. */
   alerts: TechAlertsSchema.optional(),
+  /** Absent: the PDFs have only the logo, and the default conditions. */
+  documents: TechDocumentSettingsSchema.optional(),
   /** Server time of the last physical delete in a collection that clients keep in sync by updatedAt. A new value makes them read those collections again. */
   lastDeletionAt: InstantSchema.optional(),
   /** Document version, starts at 1. */

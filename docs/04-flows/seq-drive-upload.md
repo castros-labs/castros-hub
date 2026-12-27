@@ -2,9 +2,9 @@
 
 > Files never go to Firestore and Cloud Storage is not available on Spark ([ADR-0004](../adr/0004-google-drive-file-storage.md)). Uploads go from the client to the owner's Drive with scope `drive.file`, through a **persistent local queue** that survives offline periods and restarts.
 
-## Sequence — Android (castros-finance / Castro's Tech)
+## Sequence — Android (castros-finance / castros-tech)
 
-The queue, the worker and the Drive calls are shared: `castros_core/lib/src/drive`. The app gives an `UploadTarget`, which knows where a file is referenced.
+The queue, the worker and the Drive calls are shared: `castros_core/lib/src/drive`. The app gives an `UploadTarget`, which knows where a file is referenced. The diagram has a receipt of Finance; the photos and PDFs of a repair (`workOrders/{id}/photos` and `/documents` → `Tech/WO/{woNumber}`) follow the same steps, one queue item per file.
 
 ```mermaid
 sequenceDiagram
@@ -110,14 +110,15 @@ stateDiagram-v2
 - **Every step can be repeated.** Android stops the worker when it wants, so the ids of files and folders are chosen before they are created: a second attempt finds the first (409) instead of making a copy. `uploading` is not stored on Android: an item is `queued` until it is done.
 - **One sender.** Everything goes through one unique WorkManager task, also with the app open. A new file replaces a task that is waiting for its backoff.
 - **A file is never thrown away because its document is missing:** recorded offline, the transaction may still be on its way. That counts as a failed attempt. The file goes to the trash only when the item was discarded, or when the document no longer waits for it.
+- **Provisional number (RF-HUB-18):** the files of such a WO are `blocked`, with no folder. The phone that has them releases them when it sees the final number: a photo gets its folder and name, a PDF is made again and only the new version goes. If the WO no longer exists on the server, they are thrown away.
 - **Removing** a file queues a `trash` item: `files.update {trashed: true}`, unless another document uses the same `fileId`. Google deletes it for good after 30 days.
 - **Where the queue is (Android):** the `no_backup` folder of the app, one database per environment. The apps also turn Android backups off. Signing out empties the queue, after a warning with the number of files that are lost.
-- Multipart uploads take up to 5 MB. Bigger files need the resumable upload, which arrives with the videos of Castro's Tech; until then Finance refuses a bigger PDF.
+- Multipart uploads take up to 5 MB. Bigger files need the resumable upload, which arrives with the videos of castro's tech; until then Finance refuses a bigger PDF.
 - Folder IDs are cached in `system/settings.driveFolders` and **never searched by name**. With `drive.file`, a folder created by another OAuth client would not be visible anyway.
 - `appProperties.sha256` on each Drive file makes deduplication a single `files.list` query.
 - Photos: max 20 per WO (`photoCount`, enforced by rules).
 - The token is **never stored in Firestore**. On Android, the Google Play services authorisation API refreshes it. On the web, GIS gives a 1-hour token in memory.
 
-## Videos (Castro's Tech warranty claims)
+## Videos (warranty claims of castro's tech)
 
 Videos are not compressed. They use the Drive **resumable upload** (session URI kept in the queue item, so an interrupted upload continues from the last confirmed byte), run only on an unmetered network by default, and are limited to 200 MB each and 5 per WO (RF-HUB-40, RF-TECH-80).

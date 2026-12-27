@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.23.0
+
+- Photos and PDFs of a repair: `TechPhoto`, `TechDocument`.
+- What the PDFs say about the owner: `TechDocumentSettings` in `TechSettings.documents`. Clients before this version cannot read the settings once it was filled in.
+- `WoDocument`: the issuer has `phone` and `website` instead of `contact`, and a device needs a brand or a model, not both.
+
 ## 0.22.0
 
 - Days of the alerts of castro's tech: `TechAlerts` in `TechSettings.alerts`. Clients before this version cannot read the settings once a day was changed.

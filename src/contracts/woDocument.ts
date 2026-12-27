@@ -13,7 +13,8 @@ export const WoDocumentIssuerSchema = z.strictObject({
   brandName: z.string().refine((s) => cpLen(s) <= 40, "Must have at most 40 characters"),
   /** Id of the logo bundled with both renderers. */
   logoAsset: z.string().regex(new RegExp("^[a-z0-9-]{3,32}$", "u")),
-  contact: z.string().refine((s) => cpLen(s) <= 80, "Must have at most 80 characters").optional(),
+  phone: z.string().regex(new RegExp("^\\+[1-9][0-9]{7,14}$", "u")).optional(),
+  website: z.string().refine((s) => cpLen(s) <= 60, "Must have at most 60 characters").optional(),
 });
 export type WoDocumentIssuer = z.infer<typeof WoDocumentIssuerSchema>;
 
@@ -23,10 +24,11 @@ export const WoDocumentClientSchema = z.strictObject({
 });
 export type WoDocumentClient = z.infer<typeof WoDocumentClientSchema>;
 
+/** With a brand or a model, or both. */
 export const WoDocumentDeviceSchema = z.strictObject({
   category: DeviceCategorySchema,
-  brand: z.string().refine((s) => cpLen(s) <= 40, "Must have at most 40 characters"),
-  model: z.string().refine((s) => cpLen(s) <= 60, "Must have at most 60 characters"),
+  brand: z.string().refine((s) => cpLen(s) <= 40, "Must have at most 40 characters").optional(),
+  model: z.string().refine((s) => cpLen(s) <= 60, "Must have at most 60 characters").optional(),
   serialOrImei: z.string().refine((s) => cpLen(s) <= 40, "Must have at most 40 characters").optional(),
 });
 export type WoDocumentDevice = z.infer<typeof WoDocumentDeviceSchema>;
@@ -42,8 +44,8 @@ export const WoDocumentIntakeSchema = z.strictObject({
 export type WoDocumentIntake = z.infer<typeof WoDocumentIntakeSchema>;
 
 export const WoDocumentServiceSchema = z.strictObject({
-  diagnosis: z.string().refine((s) => cpLen(s) <= 1000, "Must have at most 1000 characters").optional(),
-  resolution: z.string().refine((s) => cpLen(s) <= 1000, "Must have at most 1000 characters"),
+  diagnosis: z.string().refine((s) => cpLen(s) <= 2000, "Must have at most 2000 characters").optional(),
+  resolution: z.string().refine((s) => cpLen(s) <= 2000, "Must have at most 2000 characters"),
   deliveredOn: IsoDateSchema.optional(),
 });
 export type WoDocumentService = z.infer<typeof WoDocumentServiceSchema>;
@@ -101,7 +103,7 @@ export const WoDocumentRepairWarrantySchema = z.strictObject({
 });
 export type WoDocumentRepairWarranty = z.infer<typeof WoDocumentRepairWarrantySchema>;
 
-/** Client-facing data only (no costs, no margins). Single input model for BOTH PDF renderers (Flutter 'pdf' and '@react-pdf/renderer'). Built from the WO; never stored as-is (the generated PDF goes to Drive). Visual parity is checked with snapshot tests over contracts/examples/wo-document.*.json. */
+/** Client-facing data only (no costs, no margins). Single input model for BOTH PDF renderers (Flutter 'pdf' and '@react-pdf/renderer'). Built from the WO; never stored as-is (the generated PDF goes to Drive). How it is built: test-vectors/tech-documents.json. */
 export const WoDocumentSchema = z.strictObject({
   /** intakeReceipt = Comprovativo de Receção; serviceSummary = Resumo de Reparação / Comprovativo de Serviço. */
   kind: WoDocumentKindSchema,
@@ -110,6 +112,7 @@ export const WoDocumentSchema = z.strictObject({
   number: z.union([WoNumberSchema, ProvisionalWoNumberSchema]),
   issuer: WoDocumentIssuerSchema,
   client: WoDocumentClientSchema,
+  /** With a brand or a model, or both. */
   device: WoDocumentDeviceSchema,
   intake: WoDocumentIntakeSchema.optional(),
   service: WoDocumentServiceSchema.optional(),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -12,6 +13,7 @@ import '../firebase/castros_firebase.dart';
 import '../preferences.dart';
 import 'drive_access.dart';
 import 'drive_client.dart';
+import 'kept_files.dart';
 import 'upload_database.dart';
 import 'upload_queue.dart';
 import 'upload_runner.dart';
@@ -49,6 +51,7 @@ class DriveUploads {
     required String mimeType,
     required File file,
     Map<String, Object?> details = const {},
+    bool isBlocked = false,
   }) async {
     await (await _queue).add(
       target: target,
@@ -57,8 +60,36 @@ class DriveUploads {
       mimeType: mimeType,
       file: file,
       details: details,
+      isBlocked: isBlocked,
     );
-    await _start();
+    if (!isBlocked) await _start();
+  }
+
+  /// See [UploadQueue.release].
+  Future<void> release(Upload upload, {required String folder, required String name}) async {
+    if (await (await _queue).release(upload.id, folder: folder, name: name)) await _start();
+  }
+
+  /// The file of one that was not sent yet.
+  Future<File> fileOf(Upload upload) async => (await _queue).fileOf(upload);
+
+  /// The content of a file that was sent, from any phone. Throws a [DriveException].
+  Future<Uint8List> download(String driveId) async {
+    const access = DriveAccess();
+    for (var isRetry = false; ; isRetry = true) {
+      final token = await access.token();
+      if (token == null) throw const DriveException(DriveFailure.unauthorized);
+      final drive = DriveClient(token);
+      try {
+        return await drive.download(driveId);
+      } on DriveException catch (error) {
+        // Expired, most of the time.
+        if (error.failure != DriveFailure.unauthorized || isRetry) rethrow;
+        await access.forget(token);
+      } finally {
+        drive.close();
+      }
+    }
   }
 
   /// To the trash of the Drive, unless something else uses it.
@@ -99,6 +130,7 @@ class DriveUploads {
     await Workmanager().cancelByUniqueName(_task);
     await _prefs.remove(CorePrefs.driveAsked);
     await (await _queue).clear();
+    await KeptFiles.clear();
   }
 
   /// Shows Google's window with the first file only: after a "no", the home screen says what is missing.

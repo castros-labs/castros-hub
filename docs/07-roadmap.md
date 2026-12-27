@@ -80,9 +80,9 @@ Decided on 2026-12-21.
 - **Quote window**: client prices from part costs with the degressive internal margin (whole euros), manual margins and profiles, gift lines, labour 20 € by default, totals in multiples of 5 € adjusted towards a bracketed target below the cheapest reference shop
 - **Price book** fed by every quote, with reference-shop prices and history
 - Part orders: buying, arrival and late orders are in the Tech app, with the suppliers
-- Stock with average cost, and cancelled WOs whose parts are kept in inventory or returned to the supplier, with the loss and the bridge events of returns and refunds: in the Tech app. The invoice of a lot comes with the Drive folders
-- Parts, payments, bridge producer + inbox in the Finance app, consumables & tools tab with the register of tools (their invoice comes with the Drive folders). The "Ponte" page of the Hub, which confirms several at once, comes with the Tech on the Hub
-- Drive folders for WOs, photos, intake and service-summary PDFs (client prices only); Drive and the upload queue of the apps already exist from R1
+- Stock with average cost, and cancelled WOs whose parts are kept in inventory or returned to the supplier, with the loss and the bridge events of returns and refunds: in the Tech app. The invoice of a lot is still to come
+- Parts, payments, bridge producer + inbox in the Finance app, consumables & tools tab with the register of tools (their invoice is still to come). The "Ponte" page of the Hub, which confirms several at once, comes with the Tech on the Hub
+- Drive folders for WOs, photos, intake and service-summary PDFs (client prices only): in the Tech app. Next, the invoice of the supplier linked to a part, a lot or an expense
 - Upload queue of the Hub, for photos taken without a connection, with "Enviar pendentes (n)" (RF-HUB-16, 17): in R1 the Hub sends a receipt at once
 - Profit of the month and of the year in the Tech app, worked out on the phone: no totals are stored
 - Tech dashboard v1 and alerts

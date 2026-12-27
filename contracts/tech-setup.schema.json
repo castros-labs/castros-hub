@@ -295,6 +295,36 @@
         }
       }
     },
+    "techDocumentSettings": {
+      "x-type-name": "TechDocumentSettings",
+      "description": "What the PDFs for the client say about the owner (Definições → Documentos).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "phoneE164": {
+          "description": "In the header. Absent: not shown.",
+          "type": "string",
+          "pattern": "^\\+[1-9][0-9]{7,14}$"
+        },
+        "website": {
+          "description": "In the header, without https://. Absent: not shown.",
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 60,
+          "pattern": "^[^\\s:]+\\.[^\\s:]+$"
+        },
+        "conditions": {
+          "description": "Of the intake receipt. Absent means the default (castros-tech docs/07-seed-data.md).",
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        }
+      }
+    },
     "techSettings": {
       "x-type-name": "TechSettings",
       "description": "tech/main",
@@ -326,6 +356,10 @@
         "alerts": {
           "description": "Absent means the default: 14, 7 and 14 days.",
           "$ref": "#/$defs/techAlerts"
+        },
+        "documents": {
+          "description": "Absent: the PDFs have only the logo, and the default conditions.",
+          "$ref": "#/$defs/techDocumentSettings"
         },
         "lastDeletionAt": {
           "description": "Server time of the last physical delete in a collection that clients keep in sync by updatedAt. A new value makes them read those collections again.",

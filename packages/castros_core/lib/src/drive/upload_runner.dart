@@ -16,8 +16,9 @@ abstract interface class UploadTarget {
   /// Stores where the file is. It ends when the server has it. False when nobody waits for it any more.
   Future<bool> attach(Upload upload, DriveFileRef file);
 
-  /// Whether something still points to a file: the same one can be used twice (RF-HUB-14).
-  Future<bool> isUsed(String driveId);
+  /// Whether something still points to the file [driveId] of [upload]: the same one can be used twice in
+  /// a folder (RF-HUB-14).
+  Future<bool> isUsed(Upload upload, String driveId);
 }
 
 /// Goes once through what is waiting (docs/04-flows/seq-drive-upload.md). Everything it does can be
@@ -143,13 +144,13 @@ class UploadRunner {
     );
     // Discarded while it was on its way.
     final isWanted = await _queue.find(item.id) != null && await _target.attach(item, ref);
-    if (!isWanted && !await _target.isUsed(file.id)) await drive.trash(file.id);
+    if (!isWanted && !await _target.isUsed(item, file.id)) await drive.trash(file.id);
     await _queue.remove(item);
   }
 
   Future<void> _trash(Upload item, DriveClient drive) async {
     final id = item.driveId!;
-    if (!await _target.isUsed(id)) await drive.trash(id);
+    if (!await _target.isUsed(item, id)) await drive.trash(id);
     await _queue.remove(item);
   }
 

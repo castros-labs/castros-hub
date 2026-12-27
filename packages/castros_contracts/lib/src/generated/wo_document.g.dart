@@ -29,19 +29,20 @@ enum WoDocumentKind {
 }
 
 final class WoDocumentIssuer {
-  const WoDocumentIssuer({required this.brandName, required this.logoAsset, this.contact});
+  const WoDocumentIssuer({required this.brandName, required this.logoAsset, this.phone, this.website});
 
   factory WoDocumentIssuer.fromJson(Object? json, [String path = r'$']) {
     final m = J.object(
       json,
       path,
-      allowed: const {'brandName', 'logoAsset', 'contact'},
+      allowed: const {'brandName', 'logoAsset', 'phone', 'website'},
       required: const ['brandName', 'logoAsset'],
     );
     return WoDocumentIssuer(
       brandName: J.string(m['brandName'], '$path/brandName', maxLength: 40),
       logoAsset: J.string(m['logoAsset'], '$path/logoAsset', pattern: _re0),
-      contact: m.containsKey('contact') ? J.string(m['contact'], '$path/contact', maxLength: 80) : null,
+      phone: m.containsKey('phone') ? J.string(m['phone'], '$path/phone', pattern: _re1) : null,
+      website: m.containsKey('website') ? J.string(m['website'], '$path/website', maxLength: 60) : null,
     );
   }
 
@@ -50,12 +51,20 @@ final class WoDocumentIssuer {
   /// Id of the logo bundled with both renderers.
   final String logoAsset;
 
-  final String? contact;
+  final String? phone;
 
-  WoDocumentIssuer copyWith({String? brandName, String? logoAsset, Object? contact = J.unset}) => WoDocumentIssuer(
+  final String? website;
+
+  WoDocumentIssuer copyWith({
+    String? brandName,
+    String? logoAsset,
+    Object? phone = J.unset,
+    Object? website = J.unset,
+  }) => WoDocumentIssuer(
     brandName: brandName ?? this.brandName,
     logoAsset: logoAsset ?? this.logoAsset,
-    contact: identical(contact, J.unset) ? this.contact : contact as String?,
+    phone: identical(phone, J.unset) ? this.phone : phone as String?,
+    website: identical(website, J.unset) ? this.website : website as String?,
   );
 
   @override
@@ -64,15 +73,22 @@ final class WoDocumentIssuer {
       other is WoDocumentIssuer &&
           brandName == other.brandName &&
           logoAsset == other.logoAsset &&
-          contact == other.contact;
+          phone == other.phone &&
+          website == other.website;
 
   @override
-  int get hashCode => Object.hashAll([brandName, logoAsset, contact]);
+  int get hashCode => Object.hashAll([brandName, logoAsset, phone, website]);
 
   @override
-  String toString() => 'WoDocumentIssuer(brandName: $brandName, logoAsset: $logoAsset, contact: $contact)';
+  String toString() =>
+      'WoDocumentIssuer(brandName: $brandName, logoAsset: $logoAsset, phone: $phone, website: $website)';
 
-  Map<String, Object?> toJson() => {'brandName': brandName, 'logoAsset': logoAsset, 'contact': ?contact};
+  Map<String, Object?> toJson() => {
+    'brandName': brandName,
+    'logoAsset': logoAsset,
+    'phone': ?phone,
+    'website': ?website,
+  };
 }
 
 final class WoDocumentClient {
@@ -106,20 +122,21 @@ final class WoDocumentClient {
   Map<String, Object?> toJson() => {'name': name, 'phone': ?phone};
 }
 
+/// With a brand or a model, or both.
 final class WoDocumentDevice {
-  const WoDocumentDevice({required this.category, required this.brand, required this.model, this.serialOrImei});
+  const WoDocumentDevice({required this.category, this.brand, this.model, this.serialOrImei});
 
   factory WoDocumentDevice.fromJson(Object? json, [String path = r'$']) {
     final m = J.object(
       json,
       path,
       allowed: const {'category', 'brand', 'model', 'serialOrImei'},
-      required: const ['category', 'brand', 'model'],
+      required: const ['category'],
     );
     return WoDocumentDevice(
       category: DeviceCategory.fromJson(m['category'], '$path/category'),
-      brand: J.string(m['brand'], '$path/brand', maxLength: 40),
-      model: J.string(m['model'], '$path/model', maxLength: 60),
+      brand: m.containsKey('brand') ? J.string(m['brand'], '$path/brand', maxLength: 40) : null,
+      model: m.containsKey('model') ? J.string(m['model'], '$path/model', maxLength: 60) : null,
       serialOrImei: m.containsKey('serialOrImei')
           ? J.string(m['serialOrImei'], '$path/serialOrImei', maxLength: 40)
           : null,
@@ -128,19 +145,23 @@ final class WoDocumentDevice {
 
   final DeviceCategory category;
 
-  final String brand;
+  final String? brand;
 
-  final String model;
+  final String? model;
 
   final String? serialOrImei;
 
-  WoDocumentDevice copyWith({DeviceCategory? category, String? brand, String? model, Object? serialOrImei = J.unset}) =>
-      WoDocumentDevice(
-        category: category ?? this.category,
-        brand: brand ?? this.brand,
-        model: model ?? this.model,
-        serialOrImei: identical(serialOrImei, J.unset) ? this.serialOrImei : serialOrImei as String?,
-      );
+  WoDocumentDevice copyWith({
+    DeviceCategory? category,
+    Object? brand = J.unset,
+    Object? model = J.unset,
+    Object? serialOrImei = J.unset,
+  }) => WoDocumentDevice(
+    category: category ?? this.category,
+    brand: identical(brand, J.unset) ? this.brand : brand as String?,
+    model: identical(model, J.unset) ? this.model : model as String?,
+    serialOrImei: identical(serialOrImei, J.unset) ? this.serialOrImei : serialOrImei as String?,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -160,8 +181,8 @@ final class WoDocumentDevice {
 
   Map<String, Object?> toJson() => {
     'category': category.wire,
-    'brand': brand,
-    'model': model,
+    'brand': ?brand,
+    'model': ?model,
     'serialOrImei': ?serialOrImei,
   };
 }
@@ -260,8 +281,8 @@ final class WoDocumentService {
       required: const ['resolution'],
     );
     return WoDocumentService(
-      diagnosis: m.containsKey('diagnosis') ? J.string(m['diagnosis'], '$path/diagnosis', maxLength: 1000) : null,
-      resolution: J.string(m['resolution'], '$path/resolution', maxLength: 1000),
+      diagnosis: m.containsKey('diagnosis') ? J.string(m['diagnosis'], '$path/diagnosis', maxLength: 2000) : null,
+      resolution: J.string(m['resolution'], '$path/resolution', maxLength: 2000),
       deliveredOn: m.containsKey('deliveredOn') ? Defs.isoDate(m['deliveredOn'], '$path/deliveredOn') : null,
     );
   }
@@ -618,7 +639,7 @@ final class WoDocumentRepairWarranty {
   Map<String, Object?> toJson() => {'days': days, 'until': until.toJson()};
 }
 
-/// Client-facing data only (no costs, no margins). Single input model for BOTH PDF renderers (Flutter 'pdf' and '@react-pdf/renderer'). Built from the WO; never stored as-is (the generated PDF goes to Drive). Visual parity is checked with snapshot tests over contracts/examples/wo-document.*.json.
+/// Client-facing data only (no costs, no margins). Single input model for BOTH PDF renderers (Flutter 'pdf' and '@react-pdf/renderer'). Built from the WO; never stored as-is (the generated PDF goes to Drive). How it is built: test-vectors/tech-documents.json.
 final class WoDocument {
   const WoDocument({
     required this.kind,
@@ -704,6 +725,7 @@ final class WoDocument {
 
   final WoDocumentClient client;
 
+  /// With a brand or a model, or both.
   final WoDocumentDevice device;
 
   final WoDocumentIntake? intake;

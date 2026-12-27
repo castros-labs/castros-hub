@@ -36,7 +36,8 @@ Checks beyond JSON Schema:
   * Recommendations: ranking, sources and the summary of the home screen follow the rules.
   * Work orders: changes of state and the last day of warranty follow the rules.
   * Site content: checksum matches; public tracking ids are the SHA-256 of their input.
-  * WO document: subtotal/total/labour arithmetic is consistent.
+  * WO document: subtotal/total/labour arithmetic is consistent; its model, versions, file names
+    and the room for photos follow the rules.
 """
 import binascii
 import calendar
@@ -919,6 +920,8 @@ for c in referrals["summaries"]:
 for name in ("wo-document.intake.example.json", "wo-document.summary.example.json"):
     d = load(f"examples/{name}")
     check("wo-document.schema.json", d, name)
+    if not d["device"].keys() & {"brand", "model"}:
+        errors.append(f"{name}: brand or model")
     c = d.get("costs")
     if c:
         parts = sum(p["totalCents"] for p in c["parts"])
@@ -928,6 +931,98 @@ for name in ("wo-document.intake.example.json", "wo-document.summary.example.jso
             errors.append(f"{name}: subtotal != parts + shipping")
         if c["totalCents"] != c["subtotalCents"] + c["laborCents"]:
             errors.append(f"{name}: total != subtotal + labour")
+
+# ---------------------------------------------------------------- files of a repair
+def code_provided(order_id: str, order: dict, code: dict | None) -> bool:
+    if code is None:
+        return False
+    if "updatedInWo" in code:
+        return code["updatedInWo"] == order_id
+    return code["updatedOn"] >= order["receivedOn"]
+
+
+def document_issue(kind: str, w: dict) -> str | None:
+    if kind == "intakeReceipt":
+        return None
+    if w["status"] == "closed":
+        return "cancelled"
+    if w["status"] not in ("ready", "delivered", "inWarranty"):
+        return "notReady"
+    if "finalPriceCents" not in w:
+        return "needsPrice"
+    return None if w.get("resolution") else "needsResolution"
+
+
+def wo_document(kind: str, order_id: str, w: dict, code: dict | None, settings: dict, defaults: list[str], issued_at: str) -> dict:
+    def only(source: dict, *keys: str) -> dict:
+        return {k: source[k] for k in keys if k in source}
+
+    client = {"name": w["clientSnapshot"]["name"]}
+    if "phoneE164" in w["clientSnapshot"]:
+        client["phone"] = w["clientSnapshot"]["phoneE164"]
+    issuer = {"brandName": "castro's", "logoAsset": "logo-v1"}
+    if "phoneE164" in settings:
+        issuer["phone"] = settings["phoneE164"]
+    issuer |= only(settings, "website")
+    doc = {"kind": kind, "issuedAt": issued_at, "number": w["woNumber"] or w["provisionalNumber"], "issuer": issuer,
+           "client": client, "device": only(w["deviceSnapshot"], "category", "brand", "model", "serialOrImei")}
+    if kind == "intakeReceipt":
+        doc["intake"] = only(w, "receivedOn", "reportedProblem", "visibleDamage") | {
+            "conditions": settings.get("conditions", defaults), "unlockCodeProvided": code_provided(order_id, w, code)}
+        return doc | {"footerNotice": "Documento informativo sem valor fiscal."}
+    doc["service"] = only(w, "diagnosis", "resolution", "deliveredOn")
+    lines = w["quote"]["lines"] if w.get("quote", {}).get("approvedOn") else []
+    parts = [{"description": x["description"], "quantity": x["quantity"], "unitPriceCents": x["clientUnitCents"],
+              "totalCents": x["quantity"] * x["clientUnitCents"]} | ({"isGift": True} if x["isGift"] else {}) for x in lines]
+    shipping, total = w.get("shippingClientCents", 0), w["finalPriceCents"]
+    subtotal = sum(p["totalCents"] for p in parts) + shipping
+    paid = payment_totals(list(w.get("payments", {}).values()), total)
+    doc["costs"] = {"parts": parts, "shippingCents": shipping, "laborCents": total - subtotal, "subtotalCents": subtotal,
+                    "totalCents": total, "paidCents": max(paid["paidCents"], 0), "dueCents": max(total - paid["paidCents"], 0)}
+    if w["repairWarranty"]["enabled"] and "until" in w["repairWarranty"]:
+        doc["repairWarranty"] = only(w["repairWarranty"], "days", "until")
+    return doc | {"footerNotice": "Documento informativo sem valor fiscal \u2014 não serve de fatura"}
+
+
+def document_hash(doc: dict) -> str:
+    """What the owner sets for every document does not make the old ones out of date."""
+    said = {k: v for k, v in doc.items() if k not in ("issuedAt", "issuer")}
+    if "intake" in said:
+        said["intake"] = {k: v for k, v in said["intake"].items() if k not in ("conditions", "unlockCodeProvided")}
+    return hashlib.sha256(canon(said).encode()).hexdigest()
+
+
+def document_versions(stored: list[dict], kind: str, now: str | None) -> dict:
+    latest = max((d for d in stored if d["kind"] == kind), key=lambda d: (d["version"], d["generatedAt"]), default=None)
+    return {"latest": latest and latest["version"], "isStale": latest is not None and now is not None and latest["inputHash"] != now,
+            "next": latest["version"] + 1 if latest else 1}
+
+
+files = load("test-vectors/tech-documents.json")
+for c in files["models"]:
+    w = c["workOrder"]
+    if "expectedIssue" in c:
+        if document_issue(c["kind"], w) != c["expectedIssue"]:
+            errors.append(f"WO document: {c['note']}")
+        continue
+    found = wo_document(c["kind"], c["workOrderId"], w, c.get("unlockCode"), c["settings"], files["defaultConditions"], c["issuedAt"])
+    check("wo-document.schema.json", found, f"WO document: {c['note']}")
+    if document_issue(c["kind"], w) or found != c["expected"] or document_hash(found) != c["expectedHash"]:
+        errors.append(f"WO document: {c['note']}: {json.dumps(found, ensure_ascii=False)} {document_hash(found)}")
+for c in files["versions"]:
+    if (found := document_versions(c["documents"], c["kind"], c.get("inputHash"))) != c["expected"]:
+        errors.append(f"WO document versions: {c['note']}: {found}")
+for c in files["names"]:
+    suffix = f"{'rececao' if c['kind'] == 'intakeReceipt' else 'resumo'}_v{c['version']}.pdf" if "kind" in c else f"{c['takenOn']}_{c['takenTime']}_{c['photoId'][-4:]}.jpg"
+    if {"folder": f"Tech/WO/{c['number']}", "name": f"{c['number']}_{suffix}"} != c["expected"]:
+        errors.append(f"file name: {c}")
+for c in files["photoRoom"]:
+    if min(c["adding"], max(20 - c["count"], 0)) != c["accepted"]:
+        errors.append(f"photo room: {c}")
+stored_files = load("examples/tech-files.example.json")
+for group, name in (("photos", "techPhoto"), ("documents", "techDocument")):
+    for file_id, f in stored_files[group].items():
+        check_def(f"tech-files.schema.json#/$defs/{name}", f, f"{name} {file_id}")
 
 # ---------------------------------------------------------------- public site
 site = load("examples/site-content.example.json")
