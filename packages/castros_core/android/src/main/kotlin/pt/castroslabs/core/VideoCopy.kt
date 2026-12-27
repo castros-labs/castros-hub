@@ -9,8 +9,9 @@ import java.io.File
 import java.nio.ByteBuffer
 
 /**
- * Copies a video into a new MP4 with its picture and sound exactly as they were, and nothing else: no place,
- * date or phone (RF-HUB-15). Throws when the phone cannot put that kind of video in an MP4.
+ * Copies a video into a new MP4 with its picture and sound exactly as they were, and without the place, the
+ * date or the phone of the recording (RF-HUB-15). Android writes when the copy was made and its own version.
+ * Throws when the phone cannot put that kind of video in an MP4.
  */
 internal object VideoCopy {
     /** Of phones that do not say how big a frame can be. */

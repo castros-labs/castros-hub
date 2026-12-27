@@ -67,7 +67,7 @@ Reads of a normal open in R1: 11, plus one per pending, at least one (`main`, `s
 
 The Tech app opens on **Hoje**; the Bancada is the next tab.
 
-> **State (R2):** quote requests join with S2, supplier claims with RMA, test sessions and "Importar relatório" with R3.
+> **State (R2):** quote requests join with S2, test sessions and "Importar relatório" with R3.
 
 | Card | Content |
 |---|---|

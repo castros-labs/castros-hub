@@ -108,12 +108,12 @@ stateDiagram-v2
 ## Notes
 
 - **Every step can be repeated.** Android stops the worker when it wants, so the ids of files and folders are chosen before they are created: a second attempt finds the first (409) instead of making a copy. `uploading` is not stored on Android: an item is `queued` until it is done.
-- **One sender.** Everything goes through one unique WorkManager task, also with the app open. A new file replaces a task that is waiting for its backoff.
+- **One sender.** Everything goes through one unique WorkManager task, also with the app open, and the videos through another. A new file replaces a task that is waiting for its backoff.
 - **A file is never thrown away because its document is missing:** recorded offline, the transaction may still be on its way. That counts as a failed attempt. The file goes to the trash only when the item was discarded, or when the document no longer waits for it.
 - **Provisional number (RF-HUB-18):** the files of such a WO are `blocked`, with no folder. The phone that has them releases them when it sees the final number: a photo or an invoice gets its folder and name, a PDF is made again and only the new version goes. If the WO no longer exists on the server, they are thrown away.
 - **Removing** a file queues a `trash` item: `files.update {trashed: true}`, unless another document uses the same `fileId`. Google deletes it for good after 30 days.
 - **Where the queue is (Android):** the `no_backup` folder of the app, one database per environment. The apps also turn Android backups off. Signing out empties the queue, after a warning with the number of files that are lost.
-- Multipart uploads take up to 5 MB. Bigger files need the resumable upload, which arrives with the videos of castro's tech; until then both apps refuse a bigger PDF.
+- Multipart uploads take up to 5 MB. Bigger files need the resumable upload, which only the videos use: both apps refuse a bigger PDF.
 - Folder IDs are cached in `system/settings.driveFolders` and **never searched by name**. With `drive.file`, a folder created by another OAuth client would not be visible anyway.
 - `appProperties.sha256` on each Drive file makes deduplication a single `files.list` query.
 - Photos: max 20 per WO (`photoCount`, enforced by rules).
@@ -122,4 +122,39 @@ stateDiagram-v2
 
 ## Videos (warranty claims of castro's tech)
 
-Videos are not compressed. They use the Drive **resumable upload** (session URI kept in the queue item, so an interrupted upload continues from the last confirmed byte), run only on an unmetered network by default, and are limited to 200 MB each and 5 per WO (RF-HUB-40, RF-TECH-80).
+Videos are not compressed and are limited to 200 MB each and 5 per WO (RF-HUB-40, RF-TECH-80). They belong to a claim (`tech/main/claims/{partId}.videos.{id}`) and go to `Tech/WO/{woNumber}`.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant APP as castro's tech
+  participant Q as Upload queue (Drift)
+  participant WM as WorkManager
+  participant D as Drive API v3
+  participant FS as Firestore
+
+  APP->>APP: copyVideo: same picture and sound, without place, date or phone
+  APP->>FS: claims/{partId}.videos.{id} without file
+  APP->>Q: move the copy to the queue (never read whole into memory)
+  APP->>WM: task of the videos (constraint: UNMETERED, or CONNECTED if this phone allows mobile data)
+  WM->>D: same file already there? (as for any file)
+  WM->>D: files.create (uploadType=resumable, chosen id) → session
+  WM->>Q: keep the session
+  loop pieces of 4 MB
+    WM->>D: PUT Content-Range
+    D-->>WM: 308 and how much it has, or the file
+    WM->>Q: keep how much was sent
+  end
+  opt Stopped: no Wi-Fi, app killed, Android ended the task
+    WM->>D: ask the session how much it has, and go on from there
+    Note over WM,D: The session expired (404/410): a new one, from the start
+  end
+  WM->>FS: videos.{id}.file = DriveFileRef
+```
+
+- **A task of their own**, so that the photos never wait for a video. Android ends long tasks; the next one goes on from the last piece.
+- **Attempts:** only the ones that send nothing count, because a long video can lose the connection many times.
+- **Wi-Fi only** is a choice of each phone, kept in its preferences: the data plan is of the phone, not of the owner's account.
+- **Not sent yet:** the phone that has it can already play and share it. After it is sent the local copy goes and the video opens in the Drive.
+- **When Android retries** is up to Android. Opening the app goes on at once.
+- A form that is left without saving deletes its copies.

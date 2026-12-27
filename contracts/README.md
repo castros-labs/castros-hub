@@ -14,6 +14,7 @@ JSON Schema (draft 2020-12) is the **single source of truth** for every data str
 | [`tech-setup.schema.json`](tech-setup.schema.json) | Castro's Tech ↔ Hub Tech module (through Firestore) | Both | Both. Settings (with what the PDFs say about the owner), clients with who recommended them, devices with their unlock code. `createdAt` and `updatedAt` are left out: the repositories write them |
 | [`tech-work-order.schema.json`](tech-work-order.schema.json) | Castro's Tech ↔ Hub Tech module (through Firestore) | Both | Both. Work orders with their quote, their payments, their parts, what was sent back to suppliers and the counter that numbers them |
 | [`tech-files.schema.json`](tech-files.schema.json) | Castro's Tech ↔ Hub Tech module (through Firestore) | Both | Both. Photos and PDFs of a work order, and the invoices of the suppliers: what they are, what they belong to and where they are in the owner's Google Drive |
+| [`tech-claims.schema.json`](tech-claims.schema.json) | Castro's Tech ↔ Hub Tech module (through Firestore) | Both | Both. Claims to the suppliers about a part (RMA): steps, shipment, refunds, replacement and videos. Internal only |
 | [`tech-stock.schema.json`](tech-stock.schema.json) | Castro's Tech ↔ Hub Tech module (through Firestore) | Both | Both. Parts at home with their average cost, and the movements that explain them, which are only created. Internal only |
 | [`tech-overhead.schema.json`](tech-overhead.schema.json) | Castro's Tech ↔ Hub Tech module (through Firestore) | Both | Both. Consumables and tools, which belong to no repair. Their invoices are in `tech-files`. Internal only |
 | [`tech-price-book.schema.json`](tech-price-book.schema.json) | Castro's Tech ↔ Hub Tech module (through Firestore) | Both | Both. Parts already quoted, with their last cost and the service price in each reference shop, and the history of those prices. Internal only |
@@ -41,6 +42,7 @@ JSON Schema (draft 2020-12) is the **single source of truth** for every data str
 | [`examples/tech-setup.example.json`](examples/tech-setup.example.json) | Tech settings with the default pricing rules, two clients (one recommended the other) and their devices |
 | [`examples/tech-work-order.example.json`](examples/tech-work-order.example.json) | Work orders with a provisional and a final number, with an approved quote and its parts, delivered and cancelled, the price book and the counter |
 | [`examples/tech-files.example.json`](examples/tech-files.example.json) | A photo already in the Drive, one that waits, two versions of a PDF, and the invoice of each kind of purchase |
+| [`examples/tech-claims.example.json`](examples/tech-claims.example.json) | Claims in different steps, with their videos |
 | [`examples/tech-stock.example.json`](examples/tech-stock.example.json) | Stock items and their movements |
 | [`examples/tech-overhead.example.json`](examples/tech-overhead.example.json) | A consumable and tools, one of them gone |
 | [`test-vectors/phone-numbers.json`](test-vectors/phone-numbers.json) | Phone numbers as people write them → E.164, and those that are refused. Shared by Castro's Tech, the Hub and the site |
