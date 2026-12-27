@@ -260,7 +260,7 @@ Written by the app at the first open of a new month: `liquidityCents`, `emergenc
 |---|---|---|
 | `fundingSources` | array `[{key, label}]` | Absent until the owner changes them, with the defaults `cash` and `checking`. A key never changes. e.g. `cash` "Numerário", `checking` "Conta à ordem", `cardB` "Cartão B". Keys travel in bridge events |
 | `paymentMethodFunding` | map | WO payment method → funding key, e.g. `{cash: "cash", mbway: "checking", transfer: "checking"}` |
-| `alerts` | map | `{ stalledDays: 14, readyDays: 7, testSessionOpenHours: 24, partLateDays: 14, claimStalledDays: 14, claimExceptionWindowDays: 30 }` |
+| `alerts` | map | `{ stalledDays: 14, readyDays: 7, partLateDays: 14 }`, 1 to 90 each; without it, these defaults. Contract: `techAlerts` of [`tech-setup.schema.json`](../../contracts/tech-setup.schema.json). `testSessionOpenHours: 24`, `claimStalledDays: 14` and `claimExceptionWindowDays: 30` join with test sessions and claims |
 | `carriers` | array | `[{name: "Correio registado", trackingUrlTemplate: "…{tracking}…"}]` |
 | `pricing` | map | `{ brackets: [{upToCents: 5000, rateBp: 1000}, {upToCents: 15000, rateBp: 600}, {upToCents: null, rateBp: 300}], minMarginCents: 100, maxMarginCents: null, lineRoundingStepCents: 100, totalStepCents: 500, defaultLaborCents: 2000, competitorBrackets: [{upToCents: 5000, rateBp: 8500}, {upToCents: 15000, rateBp: 8000}, {upToCents: 30000, rateBp: 7500}, {upToCents: null, rateBp: 7000}], competitorCeilingGapBp: 1000, competitorStepCents: 500, minProfitCents: 2000, referenceShops: [{id, name, includesLabor, active}], referenceStaleAfterDays: 60, marginProfiles: [{id, name, mode, value}] }`. Shop names live only here (real data). Internal only |
 | `defaultRepairWarrantyDays` | int | 90 |
@@ -362,7 +362,7 @@ The platform `tech` marks manual checklists (Consola, Desktop, Smartwatch, Outro
 | Path | Content |
 |---|---|
 | `bridge/main/events/{eventId}` | Exactly [`bridge-event.schema.json`](../../contracts/bridge-event.schema.json), plus `createdAt`/`updatedAt` |
-| `notifications/main/schedule/{itemId}` | ID deterministic (e.g. `fin-vdl-{deadlineId}`, `tech-wo-{woId}-ready`). `module` (`finance`, `tech`), `kind`, `dueAt`, `offsetsDays` (array<int>), `active`, `lastNotified {offset, at}`. **No names, amounts or text** |
+| `notifications/main/schedule/{itemId}` | ID deterministic (e.g. `fin-vdl-{deadlineId}`, `tech-wo-{woId}-ready`). `module` (`finance`, `tech`), `kind`, `dueAt`, `offsetsDays` (array<int>), `active`, `lastNotified {offset, at}`. **No names, amounts or text**. Not written yet: it comes with the Web Push |
 | `notifications/main/pushSubscriptions/{subId}` | `endpoint`, `keys {p256dh, auth}`, `deviceLabel`, `createdAt`, `invalidAt` |
 | `audit/main/entries/{entryId}` | `at` (= request time), `app` (`hub`, `finance`, `tech`, `script`), `action` (`delete`, `bridgeReversal`, `anonymize`, `catalogPublish`, `restore`, `securitySetting`, `recategorize`, `ownerClaim`), `targetPath`, `summary` (≤ 200, no amounts or personal data) |
 

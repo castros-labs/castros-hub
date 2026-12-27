@@ -18,9 +18,9 @@ Full analysis (12-month charts, drill-downs) stays in the Hub dashboards of each
 | Tap-through | Every number opens the list behind it, with the same filter (e.g. "3 por pagar" → WOs delivered with payment ≠ paid) |
 | Data | Only aggregates (`summaries`, counters), the copy on the device and small indexed queries; **≤ 30 document reads** per normal open; no full scans. Reference data comes from the local copy, and only its changes are read ([Changes only](03-data/firestore-schema.md)). The first open on a device, after signing out or after something was deleted reads everything once |
 | Offline | Rendered from the local cache in < 1 s; a "atualizado às hh:mm" label shows freshness |
-| Privacy | No client names in notifications. In castros-finance, an eye button on Início replaces the amounts of that screen with "•••"; the choice stays on the device |
-| Customisation | Cards can be hidden and reordered per app (`system/settings.dashboards.{app}`); the "Atenção" card is always first and cannot be hidden. The Finance app has it; the Hub gets it with the Tech cards, in R2 |
-| Same day last month | The current month so far is compared with the previous month **up to the same day**. On the last day of the month, or on a day that the previous month does not have, with the whole previous month (`finance-month-comparison.json`) |
+| Privacy | No client names in notifications. In castros-finance, an eye button on Início replaces the amounts of that screen with "•••"; the choice stays on the device. In castros-tech, which is used next to clients, the amounts and the name of the top referrer are hidden on every opening, and the eye shows them until the app is left |
+| Customisation | Cards can be hidden and reordered per app (`system/settings.dashboards.{app}`); the "Atenção" card is always first and cannot be hidden. Both apps have it; the Hub gets it with the Tech cards, in R2 |
+| Same day last month | The current month so far is compared with the previous month **up to the same day**. On the last day of the month, or on a day that the previous month does not have, with the whole previous month (`finance-month-comparison.json`, `comparisons` of `tech-profit.json`) |
 | Available balance | Cash and current accounts that are not archived. Emergency fund, broker and credit card debt are left out |
 | Same numbers everywhere | Each figure comes from the same rule as its vector (`finance-*.json`, `tech-*.json`), so the app, the Hub and the PDFs never disagree |
 
@@ -65,15 +65,19 @@ Reads of a normal open in R1: 11, plus one per pending, at least one (`main`, `s
 
 ## Castro's Tech app — "Hoje"
 
-The Tech app opens on **Hoje**; the Bancada (kanban) is the next tab.
+The Tech app opens on **Hoje**; the Bancada is the next tab.
+
+> **State (R2):** quote requests join with S2, supplier claims with RMA, test sessions and "Importar relatório" with R3.
 
 | Card | Content |
 |---|---|
-| **Atenção** | Pedidos de orçamento do site · Prontas por levantar (≥ 7 days highlighted) · Entregues por pagar · Sinais por devolver · Encomendas atrasadas · Peças previstas para hoje · Reclamações ao fornecedor paradas · Sessões de teste abertas · WOs paradas |
+| **Atenção** | Pedidos de orçamento do site · Prontas por levantar (≥ 7 days highlighted) · Entregues por pagar · Sinais por devolver · Encomendas atrasadas · Peças previstas para hoje · Reclamações ao fornecedor paradas · Sessões de teste abertas · WOs paradas · Canceladas com peças por decidir |
 | Bancada | Count per status, **Aguarda Reparação** highlighted (ready to work on), oldest WO in each column |
-| Este mês | Delivered, revenue, net profit and average profit per WO vs. last month; amount due |
-| Recomendações | New clients this month and how many came by recommendation; top referrer of the year |
-| Atalhos | Nova WO · Importar relatório · Registar despesa (consumíveis & ferramentas) |
+| Este mês | Delivered, revenue, net profit and average profit per WO vs. the same day last month; amount due now |
+| Recomendações | New clients this month and how many came by recommendation; top referrer among the new clients of the year. Opens the ranking |
+| Atalhos | Nova WO · Importar relatório · Novo gasto (consumíveis & ferramentas) |
+
+It reads one document (`system/settings`) more than the bench: the rest is already on the phone. Its notifications are in [dashboards & alerts](https://github.com/castros-labs/castros-tech/blob/main/docs/04-domain/dashboards-alerts.md#notifications).
 
 ## castros-finance app — "Início"
 
