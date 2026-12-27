@@ -110,7 +110,7 @@ function TransactionsPage() {
   return (
     <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">Movimentos</h1>
           <Link to="/finance/movimentos/novo" title="Tecla N" className={buttonClass({ size: 'sm' })}>
             <Plus aria-hidden />
@@ -156,7 +156,7 @@ function TransactionsPage() {
               )}
             </p>
             {(shown.length > 0 || selection) && (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" disabled={isChanging} aria-pressed={selection !== undefined} onClick={() => setSelection(selection ? undefined : new Set())}>
                   {selection ? 'Terminar seleção' : 'Selecionar'}
                 </Button>

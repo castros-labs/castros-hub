@@ -17,7 +17,7 @@ import { ClaimDetails, claimMoneyRows } from '../claims/ClaimDetails.tsx';
 import { claims, clients, devices, documents, parts, photos, settings, workOrders } from '../data/tech.ts';
 import { UnlockCode } from '../devices/UnlockCode.tsx';
 import { useAlertDays } from '../hooks.ts';
-import { Amount, BackLink, Contacts, DeviceIcon, Field, InTheApp, linkClass, OwnerOnly, Waiting } from '../parts.tsx';
+import { Amount, BackLink, Contacts, DeviceIcon, Field, InTheApp, linkClass, Missing, OwnerOnly, Waiting } from '../parts.tsx';
 import { benchHref, clientHref, deviceHref } from '../search.ts';
 import { CATEGORY_LABELS, claimCostText, closureText, lossBreakdown, STATUS_LABELS } from '../texts.tsx';
 import { FilesSection } from './FilesSection.tsx';
@@ -34,7 +34,7 @@ function WorkOrderPage() {
   return (
     <div className="space-y-4">
       <BackLink href={benchHref()}>Bancada</BackLink>
-      {data && value ? <Ficha key={id} id={id} order={value} orders={data} /> : data ? <p className="text-sm">Esta reparação já não existe.</p> : <Waiting failed={failed} />}
+      {data && value ? <Ficha key={id} id={id} order={value} orders={data} /> : data ? <Missing what="Esta reparação" invalid={data.invalid} /> : <Waiting failed={failed} />}
     </div>
   );
 }
@@ -50,7 +50,7 @@ function Ficha({ id, order, orders }: { id: string; order: TechWorkOrder; orders
   const ofPhotos = useLive(photos(id));
   const ofDocuments = useLive(documents(id));
 
-  const { deviceSnapshot, closure, repairWarranty: warranty, warrantyReopenCount: returns, finalPriceCents } = order;
+  const { deviceSnapshot, closure, warrantyReopenCount: returns, finalPriceCents } = order;
   const own = allClaims?.list.filter(({ value }) => value.woId === id) ?? [];
   const isToDecide = needsDecision(order) && (ofParts.data?.list.some(({ value }) => isUndecided(value)) ?? false);
   const code = device?.unlockCode;
@@ -82,13 +82,7 @@ function Ficha({ id, order, orders }: { id: string; order: TechWorkOrder; orders
               <Field label="Recebida">{formatDate(order.receivedOn)}</Field>
               <Field label="Entregue">{order.deliveredOn && formatDate(order.deliveredOn)}</Field>
               <Field label="Entregue outra vez">{order.redeliveredOn && formatDate(order.redeliveredOn)}</Field>
-              <Field label="Garantia da reparação">
-                {!warranty.enabled
-                  ? 'Sem garantia'
-                  : warranty.until === undefined
-                    ? `${counted(warranty.days, 'dia', 'dias')}, a contar da entrega`
-                    : `${counted(warranty.days, 'dia', 'dias')}, ${isCovered(order, today) ? 'até' : 'terminou a'} ${formatDate(warranty.until)}`}
-              </Field>
+              <Field label="Garantia da reparação">{!closure && warrantyText(order, today)}</Field>
             </dl>
           </Section>
           <QuoteSection order={order} />
@@ -150,6 +144,13 @@ function Ficha({ id, order, orders }: { id: string; order: TechWorkOrder; orders
       </div>
     </>
   );
+}
+
+function warrantyText(order: TechWorkOrder, today: string): string {
+  const { enabled, days, until } = order.repairWarranty;
+  if (!enabled) return 'Sem garantia';
+  const length = counted(days, 'dia', 'dias');
+  return until === undefined ? `${length}, a contar da entrega` : `${length}, ${isCovered(order, today) ? 'até' : 'terminou a'} ${formatDate(until)}`;
 }
 
 const Rows = ({ rows }: { rows: readonly (readonly [string, string])[] }): ReactNode =>

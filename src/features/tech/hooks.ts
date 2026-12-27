@@ -3,17 +3,11 @@ import { useEffect, useState } from 'react';
 import { useLive } from '../../core/live.ts';
 import { DEFAULT_ALERTS } from '../../domain/tech/alerts.ts';
 import type { TechAlerts } from '../../contracts/index.ts';
-import { clients, settings } from './data/tech.ts';
+import { settings } from './data/tech.ts';
 
 /** The days of "Definições → Avisos". */
 export function useAlertDays(): TechAlerts {
   return useLive(settings).data?.alerts ?? DEFAULT_ALERTS;
-}
-
-/** The name today, not the one at intake. */
-export function useClientName(): (id: string) => string | undefined {
-  const { data } = useLive(clients);
-  return (id) => data?.find(id)?.name;
 }
 
 const typed = new Map<string, string>();

@@ -35,9 +35,14 @@ export function Waiting({ failed }: { failed: boolean }) {
   );
 }
 
+/** An address of something that was deleted, or that cannot be read. */
+export const Missing = ({ what, invalid }: { what: string; invalid: number }) => (
+  <p className="text-sm">{invalid > 0 ? `${what} já não existe, ou não foi possível ler os seus dados. Confirme na app.` : `${what} já não existe.`}</p>
+);
+
 /** Label above its text, inside a `dl`. Nothing when there is no text. */
 export function Field({ label, children }: { label: string; children: ReactNode }) {
-  if (children === undefined || children === null || children === '') return null;
+  if (children === undefined || children === null || children === '' || children === false) return null;
   return (
     <div>
       <dt className="text-muted-foreground text-xs">{label}</dt>

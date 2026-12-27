@@ -42,14 +42,40 @@ export const claims = whole('claims', TechClaimSchema, { compare: byId, keep: (c
 
 /** Null when there are none, or they cannot be read. */
 export const settings = liveStore<TechSettings | null>((next, fail) =>
-  onSnapshot(main(), (snap) => next(parse(TechSettingsSchema, snap.data() ?? {}, 'main') ?? null), fail),
+  onSnapshot(
+    main(),
+    (snap) => {
+      const data = snap.data();
+      // It can exist only with the mark of the last deletion.
+      next(data?.schemaVersion === undefined ? null : (parse(TechSettingsSchema, data, 'main') ?? null));
+    },
+    fail,
+  ),
 );
+
+/** Time for the server to confirm that there is nothing. */
+const OFFLINE_MS = 3000;
 
 function ofWorkOrder<T>(name: string, schema: z.ZodType<T>, options?: Options<T>) {
   return liveStores((woId) =>
-    liveStore<Docs<T>>((next, fail) =>
-      onSnapshot(collection(main(), 'workOrders', woId, name), (snap) => next(docsOf(snap.docs, schema, options)), fail),
-    ),
+    liveStore<Docs<T>>((next, fail) => {
+      let unknown: ReturnType<typeof setTimeout> | undefined;
+      const stop = onSnapshot(
+        collection(main(), 'workOrders', woId, name),
+        { includeMetadataChanges: true },
+        (snap) => {
+          clearTimeout(unknown);
+          // Offline, nothing in the local copy may only mean that this page was never opened here.
+          if (snap.empty && snap.metadata.fromCache) unknown = setTimeout(fail, OFFLINE_MS);
+          else next(docsOf(snap.docs, schema, options));
+        },
+        fail,
+      );
+      return () => {
+        clearTimeout(unknown);
+        stop();
+      };
+    }),
   );
 }
 

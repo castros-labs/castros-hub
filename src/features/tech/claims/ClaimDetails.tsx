@@ -64,14 +64,16 @@ export function ClaimDetails({ claim, today, days }: { claim: TechClaim; today: 
         {partRefund && <Field label="Reembolso da peça">{refundText(partRefund)}</Field>}
         {shippingRefund && <Field label="Reembolso dos portes">{refundText(shippingRefund)}</Field>}
         <Field label="Ficheiros">
-          <span className="flex flex-col items-start">
-            {videos.map(([id, { file }], i) => (
-              <span key={id}>
-                {file ? <Outside href={file.webViewLink}>Vídeo {i + 1}</Outside> : `Vídeo ${i + 1}: ${WAITING}`}
-              </span>
-            ))}
-            {proof && <span>{proof.file ? <Outside href={proof.file.webViewLink}>Prova do envio</Outside> : `Prova do envio: ${WAITING}`}</span>}
-          </span>
+          {(videos.length > 0 || proof) && (
+            <span className="flex flex-col items-start">
+              {videos.map(([id, { file }], i) => (
+                <span key={id}>
+                  {file ? <Outside href={file.webViewLink}>Vídeo {i + 1}</Outside> : `Vídeo ${i + 1}: ${WAITING}`}
+                </span>
+              ))}
+              {proof && <span>{proof.file ? <Outside href={proof.file.webViewLink}>Prova do envio</Outside> : `Prova do envio: ${WAITING}`}</span>}
+            </span>
+          )}
         </Field>
       </dl>
     </div>

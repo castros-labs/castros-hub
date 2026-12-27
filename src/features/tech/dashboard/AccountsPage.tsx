@@ -1,5 +1,6 @@
 import { createLazyRoute } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { cn } from '../../../components/cn.ts';
 import { HrefLink } from '../../../components/HrefLink.tsx';
 import { Empty, InvalidNotice } from '../../../components/states.tsx';
 import type { TechOverheadExpense } from '../../../contracts/index.ts';
@@ -66,7 +67,7 @@ function AccountsPage() {
         aria-label="Mostrar"
         value={linha ?? ''}
         onChange={(e) => change(of, ACCOUNT_LINES.find((line) => line === e.target.value))}
-        className={selectClass}
+        className={cn(selectClass, 'max-w-full')}
       >
         <option value="">Lucro: tudo o que conta</option>
         {ACCOUNT_LINES.map((line) => (

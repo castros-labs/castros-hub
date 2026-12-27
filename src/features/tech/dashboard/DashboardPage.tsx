@@ -223,6 +223,8 @@ const shareText = (count: number, total: number) => (total === 0 ? '0' : `${coun
 /** By the day of the last quote that was sent. */
 function Quotes({ books, of }: { books: Books; of: string }) {
   const count = (list: List) => listOf(list, books.orders, { of }).length;
+  // Labour alone has no price to compare.
+  const compared = POSITIONS.reduce((sum, [status]) => sum + count(status), 0);
   const href = (list: List) => benchHref({ lista: list, em: of });
   const sent = count('quoted');
   return (
@@ -240,9 +242,10 @@ function Quotes({ books, of }: { books: Books; of: string }) {
           <h3 className="border-t pt-3 text-sm font-medium">Face às lojas de referência</h3>
           <dl className="space-y-1.5">
             {POSITIONS.map(([status, label]) => (
-              <Amount key={status} label={label} value={shareText(count(status), sent)} href={href(status)} />
+              <Amount key={status} label={label} value={shareText(count(status), compared)} href={href(status)} />
             ))}
           </dl>
+          {compared < sent && <p className="text-muted-foreground text-xs">Só conta os orçamentos com peças para comparar: {compared} de {sent}.</p>}
         </>
       )}
     </Section>

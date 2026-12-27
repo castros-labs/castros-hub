@@ -8,7 +8,7 @@ import { useLive } from '../../../core/live.ts';
 import { useToday } from '../../../core/today.ts';
 import { deviceName, numberOf, possibleWarranty } from '../../../domain/tech/workOrders.ts';
 import { clients, devices, workOrders } from '../data/tech.ts';
-import { BackLink, Field, InTheApp, linkClass, Waiting } from '../parts.tsx';
+import { BackLink, Field, InTheApp, linkClass, Missing, Waiting } from '../parts.tsx';
 import { clientHref, clientsHref, orderHref } from '../search.ts';
 import { CATEGORY_LABELS } from '../texts.tsx';
 import { OrderHistory } from '../workorders/OrderHistory.tsx';
@@ -23,7 +23,7 @@ function DevicePage() {
   return (
     <div className="space-y-4">
       <BackLink href={value ? clientHref(value.clientId) : clientsHref({})}>{value ? 'Cliente' : 'Clientes'}</BackLink>
-      {value ? <Ficha key={id} id={id} device={value} /> : data ? <p className="text-sm">Este equipamento já não existe.</p> : <Waiting failed={failed} />}
+      {value ? <Ficha key={id} id={id} device={value} /> : data ? <Missing what="Este equipamento" invalid={data.invalid} /> : <Waiting failed={failed} />}
     </div>
   );
 }

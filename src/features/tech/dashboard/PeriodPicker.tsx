@@ -10,7 +10,7 @@ export function PeriodPicker({ of, today, onChange }: { of: string; today: strin
   const isYear = of.length === 4;
   const step = (count: number) => onChange(String(Number(of) + count));
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
       <div role="group" aria-label="Período" className="flex gap-1">
         <Button
           size="sm"

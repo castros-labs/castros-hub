@@ -9,7 +9,7 @@ import { useToday } from '../../../core/today.ts';
 import { recommendedBy } from '../../../domain/tech/clients.ts';
 import { deviceName, possibleWarranty } from '../../../domain/tech/workOrders.ts';
 import { clients, devices, workOrders } from '../data/tech.ts';
-import { BackLink, Contacts, DeviceIcon, Field, InTheApp, linkClass, Waiting } from '../parts.tsx';
+import { BackLink, Contacts, DeviceIcon, Field, InTheApp, linkClass, Missing, Waiting } from '../parts.tsx';
 import { clientHref, clientsHref, deviceHref } from '../search.ts';
 import { CATEGORY_LABELS, referralText } from '../texts.tsx';
 import { OrderHistory } from '../workorders/OrderHistory.tsx';
@@ -23,7 +23,7 @@ function ClientPage() {
   return (
     <div className="space-y-4">
       <BackLink href={clientsHref({})}>Clientes</BackLink>
-      {data && value ? <Ficha key={id} id={id} client={value} all={data} /> : data ? <p className="text-sm">Este cliente já não existe.</p> : <Waiting failed={failed} />}
+      {data && value ? <Ficha key={id} id={id} client={value} all={data} /> : data ? <Missing what="Este cliente" invalid={data.invalid} /> : <Waiting failed={failed} />}
     </div>
   );
 }
