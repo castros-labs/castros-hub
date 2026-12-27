@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '../../../components/ui/button.tsx';
 import type { FinanceTransaction } from '../../../contracts/index.ts';
 import { formatDay } from '../../../core/i18n/format.ts';
-import type { Doc } from '../data/documents.ts';
+import type { Doc } from '../../../core/firebase/documents.ts';
 import type { TransactionsSearch } from '../search.ts';
 import type { LedgerNames } from './names.ts';
 import { TransactionRow } from './TransactionRow.tsx';

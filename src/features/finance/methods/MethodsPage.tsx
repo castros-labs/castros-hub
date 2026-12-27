@@ -8,7 +8,7 @@ import { useOnline } from '../../../core/online.ts';
 import { reordered } from '../../../domain/finance/setup.ts';
 import { Arrows } from '../Arrows.tsx';
 import { SettingsLink } from '../BackLink.tsx';
-import type { Doc } from '../data/documents.ts';
+import type { Doc } from '../../../core/firebase/documents.ts';
 import { accounts, paymentMethods, settings } from '../data/finance.ts';
 import { savePlaces } from '../data/setupWrites.ts';
 import { Waiting } from '../FormPage.tsx';

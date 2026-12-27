@@ -1,7 +1,8 @@
 // Firestore documents → contract types. One that breaks its contract is counted, never hidden.
 import type { z } from 'zod';
+import type { Entry } from '../../domain/shared/entry.ts';
 
-export type Doc<T> = { id: string; value: T };
+export type Doc<T> = Entry<T>;
 
 export type Docs<T> = {
   list: readonly Doc<T>[];
@@ -32,9 +33,12 @@ export function parse<T>(schema: z.ZodType<T>, data: Record<string, unknown>, co
   const fields = Object.entries(data).filter(([key]) => !REPOSITORY_FIELDS.has(key));
   const result = schema.safeParse(plain(Object.fromEntries(fields)));
   // The field only: values are personal data.
-  if (!result.success) console.warn(`finance: invalid document in ${collection} at ${result.error.issues[0]?.path.join('.')}`);
+  if (!result.success) console.warn(`invalid document in ${collection} at ${result.error.issues[0]?.path.join('.')}`);
   return result.data;
 }
+
+const instantOf = (value: unknown) =>
+  typeof value === 'object' && value !== null && isTimestamp(value) ? value.toDate().toISOString() : undefined;
 
 export function docsOf<T>(
   snapshots: readonly Snapshot[],
@@ -44,9 +48,10 @@ export function docsOf<T>(
   const list: Doc<T>[] = [];
   let invalid = 0;
   for (const snapshot of snapshots) {
-    const value = parse(schema, snapshot.data(), snapshot.ref.parent.id);
+    const data = snapshot.data();
+    const value = parse(schema, data, snapshot.ref.parent.id);
     if (value === undefined) invalid += 1;
-    else if (!keep || keep(value)) list.push({ id: snapshot.id, value });
+    else if (!keep || keep(value)) list.push({ id: snapshot.id, value, createdAt: instantOf(data.createdAt) });
   }
   if (compare) list.sort(compare);
   const byId = new Map(list.map(({ id, value }) => [id, value]));

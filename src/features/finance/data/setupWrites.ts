@@ -45,7 +45,7 @@ import {
   type AccountDraft,
   type MethodDraft,
 } from '../../../domain/finance/setup.ts';
-import { docsOf } from './documents.ts';
+import { docsOf } from '../../../core/firebase/documents.ts';
 import { ifMissing, openedStatement } from './ledgerWrites.ts';
 import { created, deleteForGood, differences, inFinance, main, read, run, setMain, stamp } from './server.ts';
 

@@ -30,10 +30,10 @@ import {
   type FinanceSettings,
   type FinanceTransaction,
 } from '../../../contracts/index.ts';
-import { SYNC_KEY_PREFIX, watchCached } from '../../../core/firebase/cachedCollection.ts';
+import { watchCached } from '../../../core/firebase/cachedCollection.ts';
 import { getDb } from '../../../core/firebase/firestore.ts';
 import { liveStore, liveStores, type LiveStore } from '../../../core/live.ts';
-import { docsOf, parse, type Doc, type Docs } from './documents.ts';
+import { docsOf, parse, type Doc, type Docs } from '../../../core/firebase/documents.ts';
 
 const main = () => doc(getDb(), 'finance', 'main');
 const inFinance = (name: string) => collection(main(), name);
@@ -62,31 +62,6 @@ export const recurring = reference('recurring', FinanceRecurringSchema, byId);
 /** Also the ones that were merged into another: they say where to (domain/finance/entities.ts). */
 export const entities = reference('entities', FinanceEntitySchema, byName);
 export const categoryRules = reference('categoryRules', FinanceCategoryRuleSchema, (a, b) => a.value.priority - b.value.priority || byId(a, b));
-
-/** Time of the last answer of the server, kept for the next time without a connection. */
-const FRESH_KEY = `${SYNC_KEY_PREFIX}finance`;
-
-/** `at` is null while the server answers; otherwise, when it last did. Undefined: never on this device. */
-export type Freshness = { at: Date | null | undefined };
-
-function lastAnswer(): Date | undefined {
-  const at = Number(localStorage.getItem(FRESH_KEY));
-  return at > 0 ? new Date(at) : undefined;
-}
-
-export const freshness = liveStore<Freshness>((next, fail) => {
-  let isFresh = false;
-  return onSnapshot(
-    main(),
-    { includeMetadataChanges: true },
-    ({ metadata }) => {
-      if (!metadata.fromCache || isFresh) localStorage.setItem(FRESH_KEY, String(Date.now()));
-      isFresh = !metadata.fromCache;
-      next({ at: isFresh ? null : lastAnswer() });
-    },
-    fail,
-  );
-});
 
 /** Null when there are none, or they cannot be read. */
 export const settings = liveStore<FinanceSettings | null>((next, fail) =>

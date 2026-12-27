@@ -3,7 +3,7 @@ import { useId, type ReactNode } from 'react';
 import { cn } from '../../components/cn.ts';
 import type { FinanceCategory, FinanceCategoryGroup, FinanceTransactionType } from '../../contracts/index.ts';
 import { allowsCategory } from '../../domain/finance/categorize.ts';
-import type { Doc } from './data/documents.ts';
+import type { Doc } from '../../core/firebase/documents.ts';
 import { GROUP_LABELS } from './texts.tsx';
 
 export const control =

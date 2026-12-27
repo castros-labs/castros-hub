@@ -6,7 +6,7 @@ import type {
   FinanceEntity,
   FinanceRuleKind,
 } from '../../../contracts/index.ts';
-import type { Docs } from '../data/documents.ts';
+import type { Docs } from '../../../core/firebase/documents.ts';
 import { TYPE_LABELS } from '../texts.tsx';
 
 /** In the order they count: the first level that knows the transaction decides. */

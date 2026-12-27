@@ -14,7 +14,7 @@ import type { z } from 'zod';
 import { getServerDb } from '../../../core/firebase/firestoreLite.ts';
 import { trackWrite } from '../../../core/firebase/pendingWrites.ts';
 import { stable } from '../../../domain/shared/stable.ts';
-import { parse } from './documents.ts';
+import { parse } from '../../../core/firebase/documents.ts';
 
 export const main = () => doc(getServerDb(), 'finance', 'main');
 export const inFinance = (name: string) => collection(main(), name);

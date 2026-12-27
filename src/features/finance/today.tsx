@@ -1,6 +1,6 @@
 // What the Finance module gives to "Hoje" (RF-HUB-41, 42).
 import type { AttentionItem } from '../../components/AttentionList.tsx';
-import { HrefLink } from '../../components/HrefLink.tsx';
+import { Figure } from '../../components/Figure.tsx';
 import { Section } from '../../components/Section.tsx';
 import type { FinanceAccount, FinanceCardStatement, FinanceRecurring } from '../../contracts/index.ts';
 import { formatCents, formatDate, formatDay, formatMonth, monthName } from '../../core/i18n/format.ts';
@@ -13,7 +13,7 @@ import { billsOf } from '../../domain/finance/statements.ts';
 import { addDays, addMonths, monthOf } from '../../domain/shared/dates.ts';
 import { sum } from '../../domain/shared/money.ts';
 import { accounts, cardStatements, pendingTransactions, settings, summaries, summaryKey } from './data/finance.ts';
-import type { Doc, Docs } from './data/documents.ts';
+import type { Doc, Docs } from '../../core/firebase/documents.ts';
 import { plainAmount, recurringName, useReview } from './recurring/recurring.ts';
 import { transactionsHref } from './search.ts';
 import { billText, comparedAmount, comparedPoints, comparedSince, counted, InvalidNotice } from './texts.tsx';
@@ -167,40 +167,20 @@ export function FinanceTodayCard({ today }: { today: string }) {
   const since = comparedSince(comparison);
   const rate = savingsRatePct(current);
   const previousRate = previous && savingsRatePct(previous);
+  const none = `Sem comparação com ${monthName(before)}`;
   return (
     <Section title={title}>
       <InvalidNotice count={months.data.invalid} />
       <dl className="grid gap-3 sm:grid-cols-3">
-        <Figure label="Disponível" href="/finance" value={formatCents(availableBalance(all.data.list.map((a) => a.value)))}>
-          Numerário e contas à ordem
-        </Figure>
-        <Figure label="Gastos" href={transactionsHref({ mes: month, tipo: 'expense' })} value={formatCents(current.expense)}>
-          {previous ? comparedAmount(current.expense - previous.expense, since) : `Sem comparação com ${monthName(before)}`}
-        </Figure>
-        <Figure label="Taxa de poupança" href={transactionsHref({ mes: month })} value={rate === null ? '—' : `${rate} %`}>
-          {rate === null
-            ? 'Sem rendimentos este mês'
-            : previousRate === null
-              ? `Sem comparação com ${monthName(before)}`
-              : comparedPoints(rate - previousRate, since)}
-        </Figure>
+        <Figure label="Disponível" href="/finance" value={formatCents(availableBalance(all.data.list.map((a) => a.value)))} detail="Numerário e contas à ordem" />
+        <Figure label="Gastos" href={transactionsHref({ mes: month, tipo: 'expense' })} value={formatCents(current.expense)} detail={previous ? comparedAmount(current.expense - previous.expense, since) : none} />
+        <Figure
+          label="Taxa de poupança"
+          href={transactionsHref({ mes: month })}
+          value={rate === null ? '—' : `${rate} %`}
+          detail={rate === null ? 'Sem rendimentos este mês' : previousRate === null ? none : comparedPoints(rate - previousRate, since)}
+        />
       </dl>
     </Section>
-  );
-}
-
-function Figure({ label, value, href, children }: { label: string; value: string; href: string; children: string }) {
-  return (
-    <div className="hover:bg-accent focus-within:ring-ring/50 relative rounded-md border p-3 focus-within:ring-[3px]">
-      <dt className="text-muted-foreground text-sm">
-        <HrefLink href={href} className="outline-none after:absolute after:inset-0">
-          {label}
-        </HrefLink>
-      </dt>
-      <dd>
-        <span className="block text-2xl font-semibold tracking-tight">{value}</span>
-        <span className="text-muted-foreground block text-xs">{children}</span>
-      </dd>
-    </div>
   );
 }

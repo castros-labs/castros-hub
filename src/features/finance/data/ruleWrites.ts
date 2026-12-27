@@ -12,7 +12,7 @@ import {
 import { FinanceCategoryRuleSchema, type FinanceCategoryRule, type FinanceTransactionType } from '../../../contracts/index.ts';
 import { trackWrite } from '../../../core/firebase/pendingWrites.ts';
 import { identityOf, PRIORITIES } from '../../../domain/finance/rules.ts';
-import { docsOf, parse, type Doc } from './documents.ts';
+import { docsOf, parse, type Doc } from '../../../core/firebase/documents.ts';
 import { auditEntries, auditEntry, created, deleteForGood, inFinance, run, stamp } from './server.ts';
 
 const rules = () => inFinance('categoryRules');

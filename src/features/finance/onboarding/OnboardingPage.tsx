@@ -13,7 +13,7 @@ import { DEFAULT_BUFFER, holdsBuffer } from '../../../domain/finance/setup.ts';
 import { parseEuros } from '../../../domain/shared/money.ts';
 import { AccountRow } from '../accounts/AccountRow.tsx';
 import { SettingsLink } from '../BackLink.tsx';
-import type { Doc } from '../data/documents.ts';
+import type { Doc } from '../../../core/firebase/documents.ts';
 import { accounts, categories, paymentMethods, settings } from '../data/finance.ts';
 import { completeSetup, createInitialCategories, saveBuffer } from '../data/setupWrites.ts';
 import { AmountField, BAD_AMOUNT } from '../fields.tsx';

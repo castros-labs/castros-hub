@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import type { FinanceAccount } from '../../../contracts/index.ts';
-import type { Doc } from '../data/documents.ts';
+import type { Doc } from '../../../core/firebase/documents.ts';
 import { ACCOUNT_LABELS } from '../texts.tsx';
 
 export const accountDetail = ({ type, institution }: FinanceAccount) => [ACCOUNT_LABELS[type], institution].filter(Boolean).join(' · ');

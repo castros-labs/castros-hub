@@ -7,7 +7,7 @@ import { useLive } from '../../../core/live.ts';
 import { useToday } from '../../../core/today.ts';
 import { DEFAULT_CLOSING_DAY, DEFAULT_PAYMENT_DAY, holdsBuffer, type AccountDraft } from '../../../domain/finance/setup.ts';
 import { parseEuros, parseSignedEuros } from '../../../domain/shared/money.ts';
-import type { Docs } from '../data/documents.ts';
+import type { Docs } from '../../../core/firebase/documents.ts';
 import { accounts } from '../data/finance.ts';
 import { newId } from '../data/server.ts';
 import { saveAccount } from '../data/setupWrites.ts';

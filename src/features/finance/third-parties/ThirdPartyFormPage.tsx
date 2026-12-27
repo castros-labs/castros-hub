@@ -8,7 +8,7 @@ import { useLive } from '../../../core/live.ts';
 import { useOnline } from '../../../core/online.ts';
 import { cleanName, isNameTaken } from '../../../domain/finance/thirdParties.ts';
 import { parseEuros } from '../../../domain/shared/money.ts';
-import type { Doc, Docs } from '../data/documents.ts';
+import type { Doc, Docs } from '../../../core/firebase/documents.ts';
 import { thirdParties } from '../data/finance.ts';
 import { newId } from '../data/server.ts';
 import { savePerson } from '../data/thirdPartyWrites.ts';

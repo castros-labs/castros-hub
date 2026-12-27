@@ -9,7 +9,7 @@ import { useOnline } from '../../../core/online.ts';
 import { LEVELS, suggestKeyword, type Rule } from '../../../domain/finance/categorize.ts';
 import { MAX_KEYWORD, SHORT_KEYWORD, tryRule } from '../../../domain/finance/rules.ts';
 import { normalizeText } from '../../../domain/shared/text.ts';
-import type { Docs } from '../data/documents.ts';
+import type { Docs } from '../../../core/firebase/documents.ts';
 import { categories, categoryRules, LATEST, latestTransactions, oneTransaction } from '../data/finance.ts';
 import { deleteRule, newRuleId, ruleFrom, saveRule, type RuleDraft } from '../data/ruleWrites.ts';
 import { useEntities, type EntityDoc } from '../entities/entities.ts';

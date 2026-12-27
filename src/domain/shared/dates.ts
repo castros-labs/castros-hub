@@ -47,3 +47,32 @@ export function monthsUntil(last: string, count: number): string[] {
 export function yearUntil(month: string): string[] {
   return monthsUntil(month, Number(month.slice(5, 7)));
 }
+
+/** What the current month is compared with (docs/08-daily-dashboards.md). */
+export type PreviousMonth = {
+  /** Same day of the previous month, or its last one when all of it counts. */
+  previousDate: string;
+  isWholeMonth: boolean;
+};
+
+/** All of the previous month on the last day of this one, or on a day that the previous one does not have. */
+export function previousMonth(today: string): PreviousMonth {
+  const month = monthOf(today);
+  const before = addMonths(month, -1);
+  const day = dayOf(today);
+  const lastDay = daysInMonth(before);
+  const isWholeMonth = day >= lastDay || day === daysInMonth(month);
+  return { previousDate: dateIn(before, isWholeMonth ? lastDay : day), isWholeMonth };
+}
+
+/** How many days from one to the other; negative when `last` is before. */
+export function daysBetween(first: string, last: string): number {
+  return Math.round((Date.parse(`${last}T00:00:00Z`) - Date.parse(`${first}T00:00:00Z`)) / DAY_MS);
+}
+
+const lisbon = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** The Lisbon day of an instant of a contract. */
+export function dateOfInstant(instant: string): string {
+  return lisbon.format(new Date(instant));
+}

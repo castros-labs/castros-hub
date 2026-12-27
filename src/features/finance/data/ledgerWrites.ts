@@ -49,7 +49,7 @@ import {
 } from '../../../domain/finance/record.ts';
 import { canCategorize, type Applied } from '../../../domain/finance/rules.ts';
 import { normalizeText } from '../../../domain/shared/text.ts';
-import { docsOf, parse, type Doc } from './documents.ts';
+import { docsOf, parse, type Doc } from '../../../core/firebase/documents.ts';
 import { created, differences, inFinance, newId, read, run, stamp, writeAudit } from './server.ts';
 
 const COLLECTIONS: Record<LedgerDoc, string> = {

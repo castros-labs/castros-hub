@@ -1,5 +1,6 @@
 // Addresses of the Finance pages (RF-FIN-41): the filters live in the URL. No Firebase here: the router imports it.
 import { defaultStringifySearch } from '@tanstack/react-router';
+import { idParam, monthParam, oneOf } from '../../core/searchParams.ts';
 import { FLOWS, type Flow } from '../../domain/finance/transactions.ts';
 
 /** Ids and months only. The text of a search is never written in the address. */
@@ -44,42 +45,25 @@ export type NewTransactionSearch = { cartao?: string | undefined };
 
 export type DashboardSearch = { mes?: string | undefined; ver?: 'ano' | undefined };
 
-/** An address can be typed by hand, and the router reads "123" as a number. */
-function text(value: unknown): string | undefined {
-  if (typeof value === 'number') return String(value);
-  return typeof value === 'string' && value.length <= 200 ? value : undefined;
-}
-
-/** Part of a document path, so no slashes. */
-function id(value: unknown): string | undefined {
-  const found = text(value);
-  return found && !found.includes('/') ? found : undefined;
-}
-
-function month(value: unknown): string | undefined {
-  const found = text(value);
-  return found && /^\d{4}-(0[1-9]|1[0-2])$/.test(found) ? found : undefined;
-}
-
 export function transactionsSearch(raw: Record<string, unknown>): TransactionsSearch {
   return {
-    mes: month(raw.mes),
-    de: month(raw.de),
-    tipo: FLOWS.find((flow) => flow === raw.tipo),
-    conta: id(raw.conta),
-    categoria: raw.categoria === '' ? '' : id(raw.categoria),
-    terceiro: id(raw.terceiro),
+    mes: monthParam(raw.mes),
+    de: monthParam(raw.de),
+    tipo: oneOf(FLOWS, raw.tipo),
+    conta: idParam(raw.conta),
+    categoria: raw.categoria === '' ? '' : idParam(raw.categoria),
+    terceiro: idParam(raw.terceiro),
     roundup: raw.roundup === 'sim' ? 'sim' : undefined,
-    extrato: id(raw.extrato),
-    recorrente: id(raw.recorrente),
-    pessoa: id(raw.pessoa),
+    extrato: idParam(raw.extrato),
+    recorrente: idParam(raw.recorrente),
+    pessoa: idParam(raw.pessoa),
     estado: raw.estado === 'pendentes' ? 'pendentes' : undefined,
-    mov: id(raw.mov),
+    mov: idParam(raw.mov),
   };
 }
 
 export function newTransactionSearch(raw: Record<string, unknown>): NewTransactionSearch {
-  return { cartao: id(raw.cartao) };
+  return { cartao: idParam(raw.cartao) };
 }
 
 export function newAccountSearch(raw: Record<string, unknown>): NewAccountSearch {
@@ -87,11 +71,11 @@ export function newAccountSearch(raw: Record<string, unknown>): NewAccountSearch
 }
 
 export function newRecurringSearch(raw: Record<string, unknown>): NewRecurringSearch {
-  return { mov: id(raw.mov) };
+  return { mov: idParam(raw.mov) };
 }
 
 export function dashboardSearch(raw: Record<string, unknown>): DashboardSearch {
-  return { mes: month(raw.mes), ver: raw.ver === 'ano' ? 'ano' : undefined };
+  return { mes: monthParam(raw.mes), ver: raw.ver === 'ano' ? 'ano' : undefined };
 }
 
 export function entitiesSearch(raw: Record<string, unknown>): EntitiesSearch {
@@ -99,11 +83,11 @@ export function entitiesSearch(raw: Record<string, unknown>): EntitiesSearch {
 }
 
 export function rulesSearch(raw: Record<string, unknown>): RulesSearch {
-  return { categoria: id(raw.categoria), ver: raw.ver === 'desligadas' ? 'desligadas' : undefined };
+  return { categoria: idParam(raw.categoria), ver: raw.ver === 'desligadas' ? 'desligadas' : undefined };
 }
 
 export function newRuleSearch(raw: Record<string, unknown>): NewRuleSearch {
-  return { mov: id(raw.mov), entidade: id(raw.entidade) };
+  return { mov: idParam(raw.mov), entidade: idParam(raw.entidade) };
 }
 
 export function transactionsHref(search: TransactionsSearch): string {

@@ -74,7 +74,7 @@ Decided on 2026-12-21.
 ### R2 — Tech MVP
 
 - Clients and devices, first in the app and then on the Hub (with "quem recomendou" and the referrer ranking, device unlock code), WO lifecycle (8 states incl. Aguarda Reparação + Concluída/cancelled + Em Garantia), provisional → final numbering
-- Hiding and reordering the cards of the Hub's "Hoje" (RF-HUB-43): in R1 it only has two besides "Atenção". Both apps already have it
+- Hiding and reordering the cards of the Hub's "Hoje" (RF-HUB-43): on the Hub, with the Tech card
 - Tech **"Hoje"** screen with the notifications of the phone, the days of each alert and the referrer ranking: in the Tech app
 - Suppliers with warranty terms, and claims to them (RMA) with video, tracking, refunds and the replacement part: in the Tech app
 - **Quote window**: client prices from part costs with the degressive internal margin (whole euros), manual margins and profiles, gift lines, labour 20 € by default, totals in multiples of 5 € adjusted towards a bracketed target below the cheapest reference shop
@@ -86,7 +86,7 @@ Decided on 2026-12-21.
 - Invoice of the supplier linked to what was bought (parts, a lot, a consumable or a tool), from paper or a PDF: in the Tech app
 - Upload queue of the Hub, for photos taken without a connection, with "Enviar pendentes (n)" (RF-HUB-16, 17): in R1 the Hub sends a receipt at once
 - Profit of the month and of the year in the Tech app, worked out on the phone: no totals are stored
-- Tech dashboard v1 and alerts
+- Tech on the Hub, first to read: bench in columns or as a table, WOs, clients, devices, claims and the dashboard, with the Tech in "Hoje". Changing the status, creating and editing come next, with the other pages. Parts still under the warranty of the supplier and stale reference prices join with their pages
 
 ### R3 — Test MVP
 

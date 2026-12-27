@@ -1,7 +1,7 @@
 // Figures of a month, from its summary only (castros-finance docs/04-domain/net-worth-and-dashboards.md;
 // finance-month-comparison.json). The app has the same rules in lib/domain/home/month_comparison.dart.
 import type { FinanceMonthSummary } from '../../contracts/index.ts';
-import { addMonths, dateIn, dayOf, daysInMonth, monthOf } from '../shared/dates.ts';
+import { dayOf, previousMonth, type PreviousMonth } from '../shared/dates.ts';
 import { ratio, sum } from '../shared/money.ts';
 
 export type MonthFigures = {
@@ -43,13 +43,10 @@ export function savingsRatePct(figures: MonthFigures): number | null {
   return figures.income > 0 ? ratio(savings(figures), 100, figures.income) : null;
 }
 
-export type MonthComparison = {
+export type MonthComparison = PreviousMonth & {
   current: MonthFigures;
   /** The previous month up to `previousDate`; null when there is nothing fair to compare with. */
   previous: MonthFigures | null;
-  /** Same day of the previous month, or its last one when all of it counts. */
-  previousDate: string;
-  isWholeMonth: boolean;
 };
 
 export function compareMonth(
@@ -57,16 +54,11 @@ export function compareMonth(
   current: MonthTotals | undefined,
   previous: MonthTotals | undefined,
 ): MonthComparison {
-  const month = monthOf(today);
-  const before = addMonths(month, -1);
-  const day = dayOf(today);
-  const lastDay = daysInMonth(before);
-  const isWhole = day >= lastDay || day === daysInMonth(month);
+  const compared = previousMonth(today);
   return {
+    ...compared,
     current: figuresOf(current),
-    previous: previous === undefined ? null : isWhole ? figuresOf(previous) : upTo(day, previous),
-    previousDate: dateIn(before, isWhole ? lastDay : day),
-    isWholeMonth: isWhole,
+    previous: previous === undefined ? null : compared.isWholeMonth ? figuresOf(previous) : upTo(dayOf(today), previous),
   };
 }
 
