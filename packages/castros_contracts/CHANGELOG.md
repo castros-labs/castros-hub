@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.0
+
+- Days of the alerts of castro's tech: `TechAlerts` in `TechSettings.alerts`. Clients before this version cannot read the settings once a day was changed.
+
 ## 0.21.0
 
 - Consumables and tools of castro's tech: `TechOverheadExpense`.

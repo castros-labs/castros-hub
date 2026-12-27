@@ -49,6 +49,56 @@ final class TechSecurity {
   Map<String, Object?> toJson() => {'biometricLock': biometricLock, 'flagSecure': flagSecure};
 }
 
+/// Days until something needs attention (RF-TECH-53, 54, 85). Rules in test-vectors/tech-dates-alerts.json.
+final class TechAlerts {
+  const TechAlerts({required this.stalledDays, required this.readyDays, required this.partLateDays});
+
+  factory TechAlerts.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {'stalledDays', 'readyDays', 'partLateDays'},
+      required: const ['stalledDays', 'readyDays', 'partLateDays'],
+    );
+    return TechAlerts(
+      stalledDays: J.integer(m['stalledDays'], '$path/stalledDays', minimum: 1, maximum: 90),
+      readyDays: J.integer(m['readyDays'], '$path/readyDays', minimum: 1, maximum: 90),
+      partLateDays: J.integer(m['partLateDays'], '$path/partLateDays', minimum: 1, maximum: 90),
+    );
+  }
+
+  /// In the same state, neither ready nor finished. Default 14.
+  final int stalledDays;
+
+  /// Ready and not picked up. Default 7.
+  final int readyDays;
+
+  /// After the order, for a part without an expected date. Default 14.
+  final int partLateDays;
+
+  TechAlerts copyWith({int? stalledDays, int? readyDays, int? partLateDays}) => TechAlerts(
+    stalledDays: stalledDays ?? this.stalledDays,
+    readyDays: readyDays ?? this.readyDays,
+    partLateDays: partLateDays ?? this.partLateDays,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TechAlerts &&
+          stalledDays == other.stalledDays &&
+          readyDays == other.readyDays &&
+          partLateDays == other.partLateDays;
+
+  @override
+  int get hashCode => Object.hashAll([stalledDays, readyDays, partLateDays]);
+
+  @override
+  String toString() => 'TechAlerts(stalledDays: $stalledDays, readyDays: $readyDays, partLateDays: $partLateDays)';
+
+  Map<String, Object?> toJson() => {'stalledDays': stalledDays, 'readyDays': readyDays, 'partLateDays': partLateDays};
+}
+
 /// Rate on the slice of an amount up to upToCents, from the end of the slice before.
 final class TechRateBracket {
   const TechRateBracket({required this.upToCents, required this.rateBp});
@@ -520,6 +570,7 @@ final class TechSettings {
     this.pricing,
     this.fundingSources,
     this.paymentMethodFunding,
+    this.alerts,
     this.lastDeletionAt,
     required this.schemaVersion,
   });
@@ -533,6 +584,7 @@ final class TechSettings {
         'pricing',
         'fundingSources',
         'paymentMethodFunding',
+        'alerts',
         'lastDeletionAt',
         'schemaVersion',
       },
@@ -553,6 +605,7 @@ final class TechSettings {
       paymentMethodFunding: m.containsKey('paymentMethodFunding')
           ? TechMethodFunding.fromJson(m['paymentMethodFunding'], '$path/paymentMethodFunding')
           : null,
+      alerts: m.containsKey('alerts') ? TechAlerts.fromJson(m['alerts'], '$path/alerts') : null,
       lastDeletionAt: m.containsKey('lastDeletionAt')
           ? Defs.instant(m['lastDeletionAt'], '$path/lastDeletionAt')
           : null,
@@ -570,6 +623,9 @@ final class TechSettings {
   /// Absent means the default: cash → cash, mbway and transfer → checking.
   final TechMethodFunding? paymentMethodFunding;
 
+  /// Absent means the default: 14, 7 and 14 days.
+  final TechAlerts? alerts;
+
   /// Server time of the last physical delete in a collection that clients keep in sync by updatedAt. A new value makes them read those collections again.
   final DateTime? lastDeletionAt;
 
@@ -581,6 +637,7 @@ final class TechSettings {
     Object? pricing = J.unset,
     Object? fundingSources = J.unset,
     Object? paymentMethodFunding = J.unset,
+    Object? alerts = J.unset,
     Object? lastDeletionAt = J.unset,
     int? schemaVersion,
   }) => TechSettings(
@@ -592,6 +649,7 @@ final class TechSettings {
     paymentMethodFunding: identical(paymentMethodFunding, J.unset)
         ? this.paymentMethodFunding
         : paymentMethodFunding as TechMethodFunding?,
+    alerts: identical(alerts, J.unset) ? this.alerts : alerts as TechAlerts?,
     lastDeletionAt: identical(lastDeletionAt, J.unset) ? this.lastDeletionAt : lastDeletionAt as DateTime?,
     schemaVersion: schemaVersion ?? this.schemaVersion,
   );
@@ -604,22 +662,31 @@ final class TechSettings {
           pricing == other.pricing &&
           J.eq(fundingSources, other.fundingSources) &&
           paymentMethodFunding == other.paymentMethodFunding &&
+          alerts == other.alerts &&
           lastDeletionAt == other.lastDeletionAt &&
           schemaVersion == other.schemaVersion;
 
   @override
-  int get hashCode =>
-      Object.hashAll([security, pricing, J.hash(fundingSources), paymentMethodFunding, lastDeletionAt, schemaVersion]);
+  int get hashCode => Object.hashAll([
+    security,
+    pricing,
+    J.hash(fundingSources),
+    paymentMethodFunding,
+    alerts,
+    lastDeletionAt,
+    schemaVersion,
+  ]);
 
   @override
   String toString() =>
-      'TechSettings(security: $security, pricing: $pricing, fundingSources: $fundingSources, paymentMethodFunding: $paymentMethodFunding, lastDeletionAt: $lastDeletionAt, schemaVersion: $schemaVersion)';
+      'TechSettings(security: $security, pricing: $pricing, fundingSources: $fundingSources, paymentMethodFunding: $paymentMethodFunding, alerts: $alerts, lastDeletionAt: $lastDeletionAt, schemaVersion: $schemaVersion)';
 
   Map<String, Object?> toJson() => {
     if (security case final x0?) 'security': x0.toJson(),
     if (pricing case final x0?) 'pricing': x0.toJson(),
     if (fundingSources case final x0?) 'fundingSources': [for (final x1 in x0) x1.toJson()],
     if (paymentMethodFunding case final x0?) 'paymentMethodFunding': x0.toJson(),
+    if (alerts case final x0?) 'alerts': x0.toJson(),
     if (lastDeletionAt case final x0?) 'lastDeletionAt': J.instantToJson(x0),
     'schemaVersion': schemaVersion,
   };

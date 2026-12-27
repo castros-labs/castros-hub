@@ -1,5 +1,5 @@
 {
-  "description": "Repair warranty until = deliveredOn + days; WO alerts: woStalled (status other than ready/delivered/closed unchanged >= stalledDays, includes awaitingRepair), woReadyNotPicked (ready >= readyDays), woDeliveredUnpaid (delivered and payment != paid), woClosedDepositToRefund (closed/cancelled with a deposit not refunded); part alerts: partOrderLate (ordered and today > expectedOn, or no expectedOn and today - orderedOn >= partLateDays).",
+  "description": "Repair warranty until = deliveredOn + days; WO alerts: woStalled (status other than ready/delivered/closed unchanged >= stalledDays, includes awaitingRepair), woReadyNotPicked (ready >= readyDays), woDeliveredUnpaid (delivered and payment != paid), woClosedDepositToRefund (closed/cancelled with a deposit not refunded); part alerts: partOrderLate (ordered and today > expectedOn, or no expectedOn and today - orderedOn >= partLateDays). reminders: the notifications of one work order from today to today + horizonDays, at 09:00 in Lisbon. Each alert starts on the first day its condition is true (woDeliveredUnpaid and woClosedDepositToRefund: the day after the change of state) and repeats every 7 days. One a day per work order: partOrderLate, woStalled, woReadyNotPicked, woDeliveredUnpaid, woClosedDepositToRefund, in this order. days: since the change of state, for the text. attention: what the home screen counts on a day; arriving is a part expected on that day.",
   "repairWarranty": [
     {
       "deliveredOn": "2026-11-20",
@@ -210,6 +210,584 @@
         "partLateDays": 14
       },
       "expectedAlerts": []
+    }
+  ],
+  "reminders": [
+    {
+      "note": "Pronta há 3 dias: a primeira no 7.º dia e depois todas as semanas",
+      "workOrder": {
+        "status": "ready",
+        "lastStatusChangeOn": "2026-11-10",
+        "paymentStatus": "unpaid"
+      },
+      "today": "2026-11-13",
+      "horizonDays": 28,
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7,
+        "partLateDays": 14
+      },
+      "expected": [
+        {
+          "on": "2026-11-17",
+          "alert": "woReadyNotPicked",
+          "days": 7
+        },
+        {
+          "on": "2026-11-24",
+          "alert": "woReadyNotPicked",
+          "days": 14
+        },
+        {
+          "on": "2026-12-01",
+          "alert": "woReadyNotPicked",
+          "days": 21
+        },
+        {
+          "on": "2026-12-08",
+          "alert": "woReadyNotPicked",
+          "days": 28
+        }
+      ]
+    },
+    {
+      "note": "Já passou do prazo: mantém o ritmo, sem repetir o que passou",
+      "workOrder": {
+        "status": "ready",
+        "lastStatusChangeOn": "2026-11-10",
+        "paymentStatus": "unpaid"
+      },
+      "today": "2026-11-18",
+      "horizonDays": 28,
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7,
+        "partLateDays": 14
+      },
+      "expected": [
+        {
+          "on": "2026-11-24",
+          "alert": "woReadyNotPicked",
+          "days": 14
+        },
+        {
+          "on": "2026-12-01",
+          "alert": "woReadyNotPicked",
+          "days": 21
+        },
+        {
+          "on": "2026-12-08",
+          "alert": "woReadyNotPicked",
+          "days": 28
+        },
+        {
+          "on": "2026-12-15",
+          "alert": "woReadyNotPicked",
+          "days": 35
+        }
+      ]
+    },
+    {
+      "note": "Hoje e o último dia do horizonte contam",
+      "workOrder": {
+        "status": "ready",
+        "lastStatusChangeOn": "2026-11-10",
+        "paymentStatus": "unpaid"
+      },
+      "today": "2026-11-17",
+      "horizonDays": 28,
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7,
+        "partLateDays": 14
+      },
+      "expected": [
+        {
+          "on": "2026-11-17",
+          "alert": "woReadyNotPicked",
+          "days": 7
+        },
+        {
+          "on": "2026-11-24",
+          "alert": "woReadyNotPicked",
+          "days": 14
+        },
+        {
+          "on": "2026-12-01",
+          "alert": "woReadyNotPicked",
+          "days": 21
+        },
+        {
+          "on": "2026-12-08",
+          "alert": "woReadyNotPicked",
+          "days": 28
+        },
+        {
+          "on": "2026-12-15",
+          "alert": "woReadyNotPicked",
+          "days": 35
+        }
+      ]
+    },
+    {
+      "note": "Parada: 14 dias no mesmo estado",
+      "workOrder": {
+        "status": "awaitingRepair",
+        "lastStatusChangeOn": "2026-11-01",
+        "paymentStatus": "unpaid"
+      },
+      "today": "2026-11-01",
+      "horizonDays": 28,
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7,
+        "partLateDays": 14
+      },
+      "expected": [
+        {
+          "on": "2026-11-15",
+          "alert": "woStalled",
+          "days": 14
+        },
+        {
+          "on": "2026-11-22",
+          "alert": "woStalled",
+          "days": 21
+        },
+        {
+          "on": "2026-11-29",
+          "alert": "woStalled",
+          "days": 28
+        }
+      ]
+    },
+    {
+      "note": "Prazos escolhidos pelo dono",
+      "workOrder": {
+        "status": "diagnosing",
+        "lastStatusChangeOn": "2026-11-01",
+        "paymentStatus": "unpaid"
+      },
+      "today": "2026-11-01",
+      "horizonDays": 14,
+      "thresholds": {
+        "stalledDays": 3,
+        "readyDays": 1,
+        "partLateDays": 5
+      },
+      "expected": [
+        {
+          "on": "2026-11-04",
+          "alert": "woStalled",
+          "days": 3
+        },
+        {
+          "on": "2026-11-11",
+          "alert": "woStalled",
+          "days": 10
+        }
+      ]
+    },
+    {
+      "note": "Entregue por pagar: na manhã seguinte",
+      "workOrder": {
+        "status": "delivered",
+        "lastStatusChangeOn": "2026-12-28",
+        "paymentStatus": "partial"
+      },
+      "today": "2026-12-28",
+      "horizonDays": 28,
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7,
+        "partLateDays": 14
+      },
+      "expected": [
+        {
+          "on": "2026-12-29",
+          "alert": "woDeliveredUnpaid",
+          "days": 1
+        },
+        {
+          "on": "2027-01-05",
+          "alert": "woDeliveredUnpaid",
+          "days": 8
+        },
+        {
+          "on": "2027-01-12",
+          "alert": "woDeliveredUnpaid",
+          "days": 15
+        },
+        {
+          "on": "2027-01-19",
+          "alert": "woDeliveredUnpaid",
+          "days": 22
+        }
+      ]
+    },
+    {
+      "note": "Entregue e paga: nenhuma",
+      "workOrder": {
+        "status": "delivered",
+        "lastStatusChangeOn": "2026-12-28",
+        "paymentStatus": "paid"
+      },
+      "today": "2026-12-28",
+      "horizonDays": 28,
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7,
+        "partLateDays": 14
+      },
+      "expected": []
+    },
+    {
+      "note": "Cancelada com sinal por devolver",
+      "workOrder": {
+        "status": "closed",
+        "lastStatusChangeOn": "2026-11-18",
+        "paymentStatus": "depositToRefund"
+      },
+      "today": "2026-11-20",
+      "horizonDays": 28,
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7,
+        "partLateDays": 14
+      },
+      "expected": [
+        {
+          "on": "2026-11-26",
+          "alert": "woClosedDepositToRefund",
+          "days": 8
+        },
+        {
+          "on": "2026-12-03",
+          "alert": "woClosedDepositToRefund",
+          "days": 15
+        },
+        {
+          "on": "2026-12-10",
+          "alert": "woClosedDepositToRefund",
+          "days": 22
+        },
+        {
+          "on": "2026-12-17",
+          "alert": "woClosedDepositToRefund",
+          "days": 29
+        }
+      ]
+    },
+    {
+      "note": "Cancelada e acertada: nenhuma",
+      "workOrder": {
+        "status": "closed",
+        "lastStatusChangeOn": "2026-11-18",
+        "paymentStatus": "settled"
+      },
+      "today": "2026-11-20",
+      "horizonDays": 28,
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7,
+        "partLateDays": 14
+      },
+      "expected": []
+    },
+    {
+      "note": "Encomenda com data: no dia seguinte ao previsto",
+      "workOrder": {
+        "status": "awaitingParts",
+        "lastStatusChangeOn": "2026-11-01",
+        "paymentStatus": "unpaid",
+        "openOrders": [
+          {
+            "orderedOn": "2026-11-01",
+            "expectedOn": "2026-11-05"
+          }
+        ]
+      },
+      "today": "2026-11-02",
+      "horizonDays": 12,
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7,
+        "partLateDays": 14
+      },
+      "expected": [
+        {
+          "on": "2026-11-06",
+          "alert": "partOrderLate",
+          "days": 5
+        },
+        {
+          "on": "2026-11-13",
+          "alert": "partOrderLate",
+          "days": 12
+        }
+      ]
+    },
+    {
+      "note": "Várias encomendas: conta a que se atrasa primeiro",
+      "workOrder": {
+        "status": "awaitingParts",
+        "lastStatusChangeOn": "2026-11-01",
+        "paymentStatus": "unpaid",
+        "openOrders": [
+          {
+            "orderedOn": "2026-11-01"
+          },
+          {
+            "orderedOn": "2026-11-02",
+            "expectedOn": "2026-11-09"
+          }
+        ]
+      },
+      "today": "2026-11-02",
+      "horizonDays": 12,
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7,
+        "partLateDays": 14
+      },
+      "expected": [
+        {
+          "on": "2026-11-10",
+          "alert": "partOrderLate",
+          "days": 9
+        }
+      ]
+    },
+    {
+      "note": "Dois assuntos no mesmo dia: só o mais urgente",
+      "workOrder": {
+        "status": "awaitingParts",
+        "lastStatusChangeOn": "2026-11-01",
+        "paymentStatus": "unpaid",
+        "openOrders": [
+          {
+            "orderedOn": "2026-11-01"
+          }
+        ]
+      },
+      "today": "2026-11-10",
+      "horizonDays": 14,
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7,
+        "partLateDays": 14
+      },
+      "expected": [
+        {
+          "on": "2026-11-15",
+          "alert": "partOrderLate",
+          "days": 14
+        },
+        {
+          "on": "2026-11-22",
+          "alert": "partOrderLate",
+          "days": 21
+        }
+      ]
+    },
+    {
+      "note": "Dois assuntos em dias diferentes: cada um no seu",
+      "workOrder": {
+        "status": "awaitingParts",
+        "lastStatusChangeOn": "2026-11-01",
+        "paymentStatus": "unpaid",
+        "openOrders": [
+          {
+            "orderedOn": "2026-11-01",
+            "expectedOn": "2026-11-05"
+          }
+        ]
+      },
+      "today": "2026-11-10",
+      "horizonDays": 14,
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7,
+        "partLateDays": 14
+      },
+      "expected": [
+        {
+          "on": "2026-11-13",
+          "alert": "partOrderLate",
+          "days": 12
+        },
+        {
+          "on": "2026-11-15",
+          "alert": "woStalled",
+          "days": 14
+        },
+        {
+          "on": "2026-11-20",
+          "alert": "partOrderLate",
+          "days": 19
+        },
+        {
+          "on": "2026-11-22",
+          "alert": "woStalled",
+          "days": 21
+        }
+      ]
+    }
+  ],
+  "attention": [
+    {
+      "note": "Nada pendente",
+      "workOrders": [
+        {
+          "status": "received",
+          "lastStatusChangeOn": "2026-11-19",
+          "paymentStatus": "unpaid"
+        },
+        {
+          "status": "delivered",
+          "lastStatusChangeOn": "2026-11-01",
+          "paymentStatus": "paid"
+        },
+        {
+          "status": "closed",
+          "lastStatusChangeOn": "2026-11-01",
+          "paymentStatus": "settled"
+        }
+      ],
+      "today": "2026-11-20",
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7,
+        "partLateDays": 14
+      },
+      "expected": {
+        "ready": 0,
+        "readyLong": 0,
+        "unpaid": 0,
+        "depositToRefund": 0,
+        "late": 0,
+        "arriving": 0,
+        "stalled": 0,
+        "undecided": 0
+      }
+    },
+    {
+      "note": "Uma de cada",
+      "workOrders": [
+        {
+          "status": "ready",
+          "lastStatusChangeOn": "2026-11-19",
+          "paymentStatus": "unpaid"
+        },
+        {
+          "status": "ready",
+          "lastStatusChangeOn": "2026-11-13",
+          "paymentStatus": "unpaid"
+        },
+        {
+          "status": "delivered",
+          "lastStatusChangeOn": "2026-11-20",
+          "paymentStatus": "unpaid"
+        },
+        {
+          "status": "inWarranty",
+          "lastStatusChangeOn": "2026-11-19",
+          "paymentStatus": "partial"
+        },
+        {
+          "status": "closed",
+          "lastStatusChangeOn": "2026-11-20",
+          "paymentStatus": "depositToRefund"
+        },
+        {
+          "status": "awaitingParts",
+          "lastStatusChangeOn": "2026-11-19",
+          "paymentStatus": "unpaid",
+          "openOrders": [
+            {
+              "orderedOn": "2026-11-01",
+              "expectedOn": "2026-11-20"
+            }
+          ]
+        },
+        {
+          "status": "awaitingParts",
+          "lastStatusChangeOn": "2026-11-19",
+          "paymentStatus": "unpaid",
+          "openOrders": [
+            {
+              "orderedOn": "2026-11-01",
+              "expectedOn": "2026-11-19"
+            }
+          ]
+        },
+        {
+          "status": "repairing",
+          "lastStatusChangeOn": "2026-11-06",
+          "paymentStatus": "unpaid"
+        },
+        {
+          "status": "closed",
+          "lastStatusChangeOn": "2026-11-20",
+          "paymentStatus": "settled",
+          "undecidedParts": 2
+        }
+      ],
+      "today": "2026-11-20",
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7,
+        "partLateDays": 14
+      },
+      "expected": {
+        "ready": 2,
+        "readyLong": 1,
+        "unpaid": 2,
+        "depositToRefund": 1,
+        "late": 1,
+        "arriving": 1,
+        "stalled": 1,
+        "undecided": 1
+      }
+    },
+    {
+      "note": "A mesma reparação em mais do que um assunto; duas peças contam uma vez",
+      "workOrders": [
+        {
+          "status": "awaitingParts",
+          "lastStatusChangeOn": "2026-11-01",
+          "paymentStatus": "unpaid",
+          "openOrders": [
+            {
+              "orderedOn": "2026-11-01"
+            },
+            {
+              "orderedOn": "2026-11-02",
+              "expectedOn": "2026-11-20"
+            },
+            {
+              "orderedOn": "2026-11-03",
+              "expectedOn": "2026-11-20"
+            }
+          ]
+        }
+      ],
+      "today": "2026-11-20",
+      "thresholds": {
+        "stalledDays": 14,
+        "readyDays": 7,
+        "partLateDays": 14
+      },
+      "expected": {
+        "ready": 0,
+        "readyLong": 0,
+        "unpaid": 0,
+        "depositToRefund": 0,
+        "late": 1,
+        "arriving": 1,
+        "stalled": 1,
+        "undecided": 0
+      }
     }
   ]
 }

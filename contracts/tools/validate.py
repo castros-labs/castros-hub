@@ -30,7 +30,10 @@ Checks beyond JSON Schema:
   * Parts: costs, purchase events, supplier warranty and what a new quote or the last part
     to arrive changes follow the rules.
   * Consumables and tools: totals, purchase events and the register follow the rules, and the
-    profit of each month and year is the one of its work orders and expenses.
+    profit of each month and year is the one of its work orders and expenses, also up to the same
+    day of the previous month.
+  * Alerts: what needs attention on a day and the dates of the notifications follow the rules.
+  * Recommendations: ranking, sources and the summary of the home screen follow the rules.
   * Work orders: changes of state and the last day of warranty follow the rules.
   * Site content: checksum matches; public tracking ids are the SHA-256 of their input.
   * WO document: subtotal/total/labour arithmetic is consistent.
@@ -660,8 +663,13 @@ for c in cancelled["events"]:
         errors.append(f"cancelled parts, events: {c['note']}: {written}")
 
 # ---------------------------------------------------------------- consumables, tools and profit
-def overhead_totals(expenses: list[dict], period: str) -> dict:
-    counted = [e for e in expenses if "deletedAt" not in e and e["spentOn"].startswith(period)]
+def within(day: str, period: str, until: str) -> bool:
+    """In a month (YYYY-MM) or a year (YYYY), and not after until."""
+    return day.startswith(period) and day <= until
+
+
+def overhead_totals(expenses: list[dict], period: str, until: str = "9999") -> dict:
+    counted = [e for e in expenses if "deletedAt" not in e and within(e["spentOn"], period, until)]
     by_kind = {k: sum(e["totalCents"] for e in counted if e["kind"] == k) for k in ("consumable", "tool")}
     return {"consumableCents": by_kind["consumable"], "toolCents": by_kind["tool"]}
 
@@ -695,10 +703,10 @@ def tool_state(tool: dict, today: str) -> dict:
     return {"isHere": here, "inWarranty": here and tool.get("warrantyUntil", "") >= today}
 
 
-def profit_of(orders: list[dict], expenses: list[dict], period: str) -> dict:
+def profit_of(orders: list[dict], expenses: list[dict], period: str, until: str = "9999") -> dict:
     """period: a month (YYYY-MM) or a year (YYYY)."""
-    delivered = [w for w in orders if w.get("deliveredOn", "").startswith(period)]
-    closed = [w for w in orders if w["status"] == "closed" and w["closure"]["closedOn"].startswith(period)]
+    delivered = [w for w in orders if within(w.get("deliveredOn", ""), period, until)]
+    closed = [w for w in orders if w["status"] == "closed" and within(w["closure"]["closedOn"], period, until)]
 
     def rework(w: dict) -> int:
         return sum(w.get("warrantyCost", {}).values())
@@ -713,9 +721,9 @@ def profit_of(orders: list[dict], expenses: list[dict], period: str) -> dict:
     revenue = sum(w["finalPriceCents"] for w in delivered)
     parts = sum(w["partsCostCents"] - w.get("warrantyCost", {}).get("partsCents", 0) for w in delivered)
     shipping = sum(w["shippingCostCents"] - w.get("warrantyCost", {}).get("shippingCents", 0) + sent_back(w) for w in delivered)
-    warranty = sum(rework(w) for w in orders if "deliveredOn" in w and rework_day(w).startswith(period) and rework_day(w))
+    warranty = sum(rework(w) for w in orders if "deliveredOn" in w and rework_day(w) and within(rework_day(w), period, until))
     loss = sum(w["partsCostCents"] + w["shippingCostCents"] + sent_back(w) for w in closed)
-    overhead = sum(overhead_totals(expenses, period).values())
+    overhead = sum(overhead_totals(expenses, period, until).values())
     margin = revenue - parts - shipping - warranty
     categories: dict[str, int] = {}
     for w in delivered:
@@ -764,6 +772,148 @@ for c in load("test-vectors/tech-profit.json")["cases"]:
     for period, expected in {**c["expectedMonthly"], **c.get("expectedYearly", {})}.items():
         if (figures := profit_of(c["workOrders"], c["overheadExpenses"], period)) != expected:
             errors.append(f"profit of {period}: {c['note']}: {figures}")
+
+
+def compared(orders: list[dict], expenses: list[dict], today: str) -> dict:
+    day = date.fromisoformat(today)
+    last = day.replace(day=1) - timedelta(days=1)
+    whole = day.day >= last.day or (day + timedelta(days=1)).day == 1
+    until = last if whole else last.replace(day=day.day)
+    keys = ("deliveredCount", "revenueCents", "profitCents", "avgProfitPerWoCents")
+
+    def figures(month: str, until: str = "9999") -> dict:
+        profit = profit_of(orders, expenses, month, until)
+        return {k: profit[k] for k in keys}
+
+    before = last.isoformat()[:7]
+    happened = [w.get("deliveredOn") for w in orders] + [w.get("closure", {}).get("closedOn") for w in orders]
+    happened += [w.get("redeliveredOn") for w in orders if any(w.get("warrantyCost", {}).values())]
+    happened += [e["spentOn"] for e in expenses if "deletedAt" not in e]
+    has_previous = any(d and d.startswith(before) for d in happened)
+    return {
+        "current": figures(today[:7]),
+        "previous": {"date": until.isoformat(), **figures(before, until.isoformat())} if has_previous else None,
+    }
+
+
+for c in load("test-vectors/tech-profit.json")["comparisons"]:
+    if (figures := compared(c["workOrders"], c["overheadExpenses"], c["today"])) != c["expected"]:
+        errors.append(f"month comparison: {c['note']}: {figures}")
+
+# ---------------------------------------------------------------- attention, notifications and recommendations
+DAYS = {"partLateDays": 14, "stalledDays": 14, "readyDays": 7}
+
+
+def plus(day: str, days: int) -> str:
+    return (date.fromisoformat(day) + timedelta(days=days)).isoformat()
+
+
+def alert_starts(w: dict, days: dict) -> list[tuple[str, str]]:
+    """First day of each alert of a work order, the most urgent first."""
+    status, changed = w["status"], w["lastStatusChangeOn"]
+    late = [plus(o["expectedOn"], 1) if "expectedOn" in o else plus(o["orderedOn"], days["partLateDays"]) for o in w.get("openOrders", [])]
+    starts = [("partOrderLate", min(late))] if late else []
+    if status not in ("ready", "delivered", "closed"):
+        starts.append(("woStalled", plus(changed, days["stalledDays"])))
+    if status == "ready":
+        starts.append(("woReadyNotPicked", plus(changed, days["readyDays"])))
+    if status in ("delivered", "inWarranty") and w["paymentStatus"] != "paid":
+        starts.append(("woDeliveredUnpaid", plus(changed, 1)))
+    if status == "closed" and w["paymentStatus"] == "depositToRefund":
+        starts.append(("woClosedDepositToRefund", plus(changed, 1)))
+    return starts
+
+
+def reminders(w: dict, today: str, horizon: int, days: dict) -> list[dict]:
+    found = []
+    for n in range(horizon + 1):
+        day = plus(today, n)
+        for alert, start in alert_starts(w, days):
+            since = (date.fromisoformat(day) - date.fromisoformat(start)).days
+            if since >= 0 and since % 7 == 0:
+                age = (date.fromisoformat(day) - date.fromisoformat(w["lastStatusChangeOn"])).days
+                found.append({"on": day, "alert": alert, "days": age})
+                break
+    return found
+
+
+def attention(orders: list[dict], today: str, days: dict) -> dict:
+    def count(test) -> int:
+        return sum(1 for w in orders if test(w))
+
+    def has(w: dict, alert: str) -> bool:
+        return any(a == alert and start <= today for a, start in alert_starts(w, days))
+
+    return {
+        "ready": count(lambda w: w["status"] == "ready"),
+        "readyLong": count(lambda w: has(w, "woReadyNotPicked")),
+        "unpaid": count(lambda w: w["status"] in ("delivered", "inWarranty") and w["paymentStatus"] != "paid"),
+        "depositToRefund": count(lambda w: w["status"] == "closed" and w["paymentStatus"] == "depositToRefund"),
+        "late": count(lambda w: has(w, "partOrderLate")),
+        "arriving": count(lambda w: any(o.get("expectedOn") == today for o in w.get("openOrders", []))),
+        "stalled": count(lambda w: has(w, "woStalled")),
+        "undecided": count(lambda w: w["status"] == "closed" and w.get("undecidedParts", 0) > 0),
+    }
+
+
+alerts = load("test-vectors/tech-dates-alerts.json")
+if load("examples/tech-setup.example.json")["settings"]["alerts"] != DAYS:
+    errors.append("tech alerts: the example is not the default")
+for c in alerts["alerts"]:
+    w, days = c["workOrder"], {**DAYS, **c["thresholds"]}
+    now = attention([w], c["today"], days)
+    names = {"stalled": "woStalled", "readyLong": "woReadyNotPicked", "unpaid": "woDeliveredUnpaid", "depositToRefund": "woClosedDepositToRefund"}
+    if [n for k, n in names.items() if now[k]] != c["expectedAlerts"]:
+        errors.append(f"tech alerts: {c}")
+for c in alerts["reminders"]:
+    if (found := reminders(c["workOrder"], c["today"], c["horizonDays"], c["thresholds"])) != c["expected"]:
+        errors.append(f"tech reminders: {c['note']}: {found}")
+for c in alerts["attention"]:
+    if (found := attention(c["workOrders"], c["today"], c["thresholds"])) != c["expected"]:
+        errors.append(f"tech attention: {c['note']}: {found}")
+
+
+def ranking(clients: list[dict], orders: list[dict]) -> list[dict]:
+    rows: dict[str, dict] = {}
+    for client in clients:
+        referrer = client["referral"].get("referredByClientId")
+        if client["referral"]["source"] != "client" or not referrer:
+            continue
+        row = rows.setdefault(referrer, {"referrerClientId": referrer, "referredClients": 0, "deliveredWos": 0, "revenueCents": 0, "profitCents": 0})
+        delivered = [w for w in orders if w["clientId"] == client["id"] and (w["status"] == "delivered" or "deliveredOn" in w)]
+        row["referredClients"] += 1
+        row["deliveredWos"] += len(delivered)
+        row["revenueCents"] += sum(w["finalPriceCents"] for w in delivered)
+        row["profitCents"] += sum(w["profitCents"] for w in delivered)
+    return sorted(rows.values(), key=lambda r: (-r["referredClients"], -r["revenueCents"], r["referrerClientId"]))
+
+
+def referral_stats(clients: list[dict], orders: list[dict]) -> dict:
+    by_source: dict[str, int] = {}
+    for client in clients:
+        by_source[client["referral"]["source"]] = by_source.get(client["referral"]["source"], 0) + 1
+    known = len(clients) - by_source.get("unknown", 0)
+    mouth = by_source.get("client", 0) + by_source.get("person", 0)
+    return {"ranking": ranking(clients, orders), "bySource": by_source, "wordOfMouthShareBp": round(Fraction(mouth * 10000, known)) if known else None}
+
+
+referrals = load("test-vectors/tech-referrals.json")
+if (found := referral_stats(referrals["clients"], referrals["workOrders"])) != referrals["expected"]:
+    errors.append(f"tech referrals: {found}")
+change = referrals["reattribution"]["change"]
+later = [{**r, "referral": change["to"]} if r["id"] == change["clientId"] else r for r in referrals["clients"]]
+if (found := referral_stats(later, referrals["workOrders"])) != referrals["reattribution"]["expected"]:
+    errors.append(f"tech referrals, answered later: {found}")
+for c in referrals["summaries"]:
+    month = [r for r in c["clients"] if r["createdOn"].startswith(c["today"][:7])]
+    top = ranking([r for r in c["clients"] if r["createdOn"].startswith(c["today"][:4])], c["workOrders"])
+    found = {
+        "newClients": len(month),
+        "recommended": sum(1 for r in month if r["referral"]["source"] in ("client", "person")),
+        "top": {k: top[0][k] for k in ("referrerClientId", "referredClients")} if top else None,
+    }
+    if found != c["expected"]:
+        errors.append(f"tech referrals, home: {c['note']}: {found}")
 
 # ---------------------------------------------------------------- WO documents
 for name in ("wo-document.intake.example.json", "wo-document.summary.example.json"):

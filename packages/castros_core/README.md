@@ -15,6 +15,10 @@ Shared Flutter code for **castros-finance** and **castros-tech** ([ADR-0011](../
 | `ComingSoon`, `CoreSettingsSection`, `CenteredCard` | Shared widgets |
 | `AsyncDocs`, `InvalidNotice`, `PendingIcon`, `FormScaffold` | A page over a collection (loading, failure, unreadable documents), the "Por sincronizar" icon, and a form with its button always in sight |
 | `showMessage`, `showUndo`, `confirm`, `openLink` | Messages, "Desfazer", confirmation, and links opened by another app (WhatsApp, phone, Drive) |
+| `alerts.dart` | `Alert`, `AlertScheduler`: pure Dart, for the rules of each app |
+| `notifications.dart` | `LocalAlertScheduler`: schedules a list of alerts for 09:00 in Lisbon and cancels the ones that left it, one Android category per kind |
+| `home.dart` | `HomeLayout`, `PreviousMonth`, `HomeRepository`: order of the cards and the month to compare with |
+| `HomeSection`, `HomeLayoutPage`, `PrivateText`, `PrivacyButton`, `LastSyncText`, `ReminderNotice` | Pieces of the "Hoje" and "Início" screens |
 | `store.dart` | `DomainStore`: the reference collections of a domain with few reads (below) |
 | `doc.dart` | `Doc`, `DocList`: pure Dart, for the use cases of the apps |
 | `DriveUploads`, `UploadTarget` | Files on their way to the owner's Google Drive: persistent queue, WorkManager task, folders and trash ([seq-drive-upload](../../docs/04-flows/seq-drive-upload.md)) |
@@ -26,6 +30,12 @@ Shared Flutter code for **castros-finance** and **castros-tech** ([ADR-0011](../
 This holds only if **every write sets `updatedAt: serverTimestamp()` and every delete goes through `deleteForGood`**, which also sets `<domain>/main.lastDeletionAt`. `fromServer`, `anyOnServer` and `onServer` throw `NeedsConnection` offline, after 10 s at the most. What `onServer` could not do in that time is not written later.
 
 The app writes its own `commit`: the Finance one needs receipts because its batches have increments; the Tech one does not.
+
+## Notifications
+
+The app gives `LocalAlertScheduler` one channel per kind and calls `sync` with **every** alert of the coming days whenever something changes. The id comes from the kind, the source and the repetition, so the same alert is never scheduled twice. `clearsResolved: true` also takes off the screen what was solved; only for kinds that repeat until then. Only the first 400 are scheduled: Android refuses more than 500 alarms.
+
+The manifest of the app declares `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` and the two receivers of `flutter_local_notifications`, turns on core library desugaring, and keeps the icons in `res/raw/keep.xml`.
 
 ## Google Drive
 

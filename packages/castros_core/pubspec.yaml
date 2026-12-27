@@ -1,8 +1,9 @@
 name: castros_core
 description: >-
   Shared Flutter code for castros-finance and castros-tech (ADR-0011): Firebase init,
-  Google sign-in with the owner claim gate, biometric lock, FLAG_SECURE, Google Drive uploads, theme and pt-PT base.
-version: 0.5.7
+  Google sign-in with the owner claim gate, biometric lock, FLAG_SECURE, Google Drive uploads, local
+  notifications, theme and pt-PT base.
+version: 0.6.0
 publish_to: none
 
 environment:
@@ -19,6 +20,7 @@ dependencies:
   drift: 2.36.0
   firebase_auth: 7.2.0
   firebase_core: 5.3.0
+  flutter_local_notifications: 23.2.0
   flutter_riverpod: 3.5.0
   google_sign_in: 7.2.0
   google_sign_in_platform_interface: 3.1.0
@@ -27,6 +29,7 @@ dependencies:
   local_auth_android: 2.4.0
   material_ui: 1.14.0
   shared_preferences: 2.5.6
+  timezone: 0.11.2
   workmanager: 0.10.11
 
 dev_dependencies:
