@@ -53,19 +53,27 @@ final class TechSecurity {
 
 /// Days until something needs attention (RF-TECH-53, 54, 85). Rules in test-vectors/tech-dates-alerts.json.
 final class TechAlerts {
-  const TechAlerts({required this.stalledDays, required this.readyDays, required this.partLateDays});
+  const TechAlerts({
+    required this.stalledDays,
+    required this.readyDays,
+    required this.partLateDays,
+    this.claimStalledDays,
+  });
 
   factory TechAlerts.fromJson(Object? json, [String path = r'$']) {
     final m = J.object(
       json,
       path,
-      allowed: const {'stalledDays', 'readyDays', 'partLateDays'},
+      allowed: const {'stalledDays', 'readyDays', 'partLateDays', 'claimStalledDays'},
       required: const ['stalledDays', 'readyDays', 'partLateDays'],
     );
     return TechAlerts(
       stalledDays: J.integer(m['stalledDays'], '$path/stalledDays', minimum: 1, maximum: 90),
       readyDays: J.integer(m['readyDays'], '$path/readyDays', minimum: 1, maximum: 90),
       partLateDays: J.integer(m['partLateDays'], '$path/partLateDays', minimum: 1, maximum: 90),
+      claimStalledDays: m.containsKey('claimStalledDays')
+          ? J.integer(m['claimStalledDays'], '$path/claimStalledDays', minimum: 1, maximum: 90)
+          : null,
     );
   }
 
@@ -78,11 +86,16 @@ final class TechAlerts {
   /// After the order, for a part without an expected date. Default 14.
   final int partLateDays;
 
-  TechAlerts copyWith({int? stalledDays, int? readyDays, int? partLateDays}) => TechAlerts(
-    stalledDays: stalledDays ?? this.stalledDays,
-    readyDays: readyDays ?? this.readyDays,
-    partLateDays: partLateDays ?? this.partLateDays,
-  );
+  /// Without news of a claim to a supplier. Absent: 14. Written only when it is another.
+  final int? claimStalledDays;
+
+  TechAlerts copyWith({int? stalledDays, int? readyDays, int? partLateDays, Object? claimStalledDays = J.unset}) =>
+      TechAlerts(
+        stalledDays: stalledDays ?? this.stalledDays,
+        readyDays: readyDays ?? this.readyDays,
+        partLateDays: partLateDays ?? this.partLateDays,
+        claimStalledDays: identical(claimStalledDays, J.unset) ? this.claimStalledDays : claimStalledDays as int?,
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -90,15 +103,22 @@ final class TechAlerts {
       other is TechAlerts &&
           stalledDays == other.stalledDays &&
           readyDays == other.readyDays &&
-          partLateDays == other.partLateDays;
+          partLateDays == other.partLateDays &&
+          claimStalledDays == other.claimStalledDays;
 
   @override
-  int get hashCode => Object.hashAll([stalledDays, readyDays, partLateDays]);
+  int get hashCode => Object.hashAll([stalledDays, readyDays, partLateDays, claimStalledDays]);
 
   @override
-  String toString() => 'TechAlerts(stalledDays: $stalledDays, readyDays: $readyDays, partLateDays: $partLateDays)';
+  String toString() =>
+      'TechAlerts(stalledDays: $stalledDays, readyDays: $readyDays, partLateDays: $partLateDays, claimStalledDays: $claimStalledDays)';
 
-  Map<String, Object?> toJson() => {'stalledDays': stalledDays, 'readyDays': readyDays, 'partLateDays': partLateDays};
+  Map<String, Object?> toJson() => {
+    'stalledDays': stalledDays,
+    'readyDays': readyDays,
+    'partLateDays': partLateDays,
+    'claimStalledDays': ?claimStalledDays,
+  };
 }
 
 /// Rate on the slice of an amount up to upToCents, from the end of the slice before.

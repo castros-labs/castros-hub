@@ -114,6 +114,7 @@
             "jpeg",
             "png",
             "pdf",
+            "mp4",
             "gzip",
             "octetStream"
           ],
@@ -122,6 +123,7 @@
             "image/jpeg",
             "image/png",
             "application/pdf",
+            "video/mp4",
             "application/gzip",
             "application/octet-stream"
           ]

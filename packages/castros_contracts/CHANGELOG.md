@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.0
+
+- Claims to the suppliers in castro's tech: `TechClaim`, a collection of its own. Clients before this version read everything else as before.
+- `TechAlerts.claimStalledDays`. Clients before this version cannot read the settings once it was changed.
+- `DriveFileRef` can be a video (`video/mp4`).
+
 ## 0.24.0
 
 - Invoices of the suppliers in castro's tech: `TechInvoice`, a collection of its own. Clients before this version read everything else as before.

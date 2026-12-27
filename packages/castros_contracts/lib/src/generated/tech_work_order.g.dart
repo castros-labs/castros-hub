@@ -1915,7 +1915,7 @@ final class TechPart {
   };
 }
 
-/// expected counts in the loss, but castros-finance is only told once received. none: the supplier does not refund.
+/// expected: promised, still to arrive. none: the supplier does not refund. castros-finance is only told once received.
 enum TechRefundState {
   expected('expected'),
   received('received'),
@@ -2037,7 +2037,7 @@ final class TechReturnShipment {
   /// Its bridge event, once it was paid from a known source.
   final String shippingEventId;
 
-  /// expected counts in the loss, but castros-finance is only told once received. none: the supplier does not refund.
+  /// expected already counts in the loss.
   final TechRefundState refund;
 
   /// Expected, then what was received. Counts 0 with none.

@@ -37,6 +37,7 @@ enum DriveFileRefMimeType {
   jpeg('image/jpeg'),
   png('image/png'),
   pdf('application/pdf'),
+  mp4('video/mp4'),
   gzip('application/gzip'),
   octetStream('application/octet-stream');
 
@@ -51,7 +52,7 @@ enum DriveFileRefMimeType {
     }
     J.fail(
       path,
-      'must be one of "image/jpeg", "image/png", "application/pdf", "application/gzip", "application/octet-stream"',
+      'must be one of "image/jpeg", "image/png", "application/pdf", "video/mp4", "application/gzip", "application/octet-stream"',
     );
   }
 }

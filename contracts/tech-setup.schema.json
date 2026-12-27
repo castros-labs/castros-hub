@@ -52,6 +52,12 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 90
+        },
+        "claimStalledDays": {
+          "description": "Without news of a claim to a supplier. Absent: 14. Written only when it is another.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90
         }
       }
     },

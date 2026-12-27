@@ -1,5 +1,5 @@
 {
-  "description": "Supplier warranty starts at the part's reception: until = receivedOn + supplier term (days, or calendar months clamped to month end). Claim eligibility on the claim date: inWarranty (<= until, starts as rmaOpen), exceptionWindow (expired 1-30 days) and expired (> 30 days) both start as an exception request (never blocked; > 30 days shows 'recusa provável'), notReceived, noWarranty. Claim money: return shipping out (part-{partId}-ret, warranty cost +), part refund in (part-{partId}-rfd, warranty cost -), and only when the fault is confirmed (replacement or refund) the shipping refund question: in (part-{partId}-retrfd) capped by the supplier's returnShippingRefundCapCents. WO status from parts: awaitingParts (or an approval) moves to awaitingRepair when no part is planned (pendente de compra) or ordered; one that a new quote left out (isDropped) does not count.",
+  "description": "Warranty of the parts and claims to the suppliers (RF-TECH-18, 79, 83, 84, 86; castros-tech docs/04-domain/suppliers-and-warranty-claims.md). until = receivedOn + supplier term (days, or calendar months clamped to the month end); of a part from the stock, boughtOn + term, only when the owner knows that day. warrantyEligibility, on the claim date: inWarranty (<= until) starts as rmaOpen; exceptionWindow (expired 1-30 days), expired (> 30 days, 'recusa provável'), notReceived and noWarranty start as an exception request, never blocked. claims: isOpen while there is no result, or something promised is still to arrive (the replacement, a refund that is expected, or the answer about the shipping). lastStepOn: the latest of its dates. costs count on their own dates in 'Garantias': shipping on shippedOn, refunds on receivedOn and only once received. shippingRefundAsked: only with the fault confirmed and shipping paid; the amount is at most min(shipping, limit of the supplier). back: the state one step before, null when there is none or the replacement has to be taken back first. claimEvents: what a change writes in bridge/main/events: part-{partId}-ret (shipping), -rfd (part refund), -retrfd (shipping refund); after a reversal or an annulment it goes on in part-{partId}n2-ret, n3… write as in tech-payments.json; statuses are the ones of their last events. claimStats: of one supplier. videoRoom: at most 5 videos in all the claims of a work order. woStatusFromParts: awaitingParts (or an approval) moves to awaitingRepair when no part is planned or ordered; one that a new quote left out (isDropped) does not count.",
   "suppliers": {
     "Fornecedor A": {
       "warranty": {
@@ -141,7 +141,9 @@
       "today": "2026-12-01",
       "expected": {
         "status": "notReceived",
-        "until": null
+        "until": null,
+        "startsAs": "exceptionRequested",
+        "warning": "noWarranty"
       }
     },
     {
@@ -156,147 +158,661 @@
       "today": "2026-07-01",
       "expected": {
         "status": "noWarranty",
-        "until": null
+        "until": null,
+        "startsAs": "exceptionRequested",
+        "warning": "noWarranty"
+      }
+    },
+    {
+      "note": "Peça do stock comprada num dia que o dono sabe: conta desse dia",
+      "supplier": "Fornecedor A",
+      "warranty": {
+        "unit": "months",
+        "value": 12
+      },
+      "part": {
+        "state": "installed",
+        "source": "stock",
+        "receivedOn": "2026-11-20"
+      },
+      "boughtOn": "2026-02-01",
+      "today": "2026-12-01",
+      "expected": {
+        "status": "inWarranty",
+        "until": "2027-02-01",
+        "startsAs": "rmaOpen"
+      }
+    },
+    {
+      "note": "Peça do stock sem dia de compra: a receção na reparação não serve",
+      "supplier": "Fornecedor A",
+      "warranty": {
+        "unit": "months",
+        "value": 12
+      },
+      "part": {
+        "state": "installed",
+        "source": "stock",
+        "receivedOn": "2026-11-20"
+      },
+      "today": "2026-12-01",
+      "expected": {
+        "status": "noWarranty",
+        "until": null,
+        "startsAs": "exceptionRequested",
+        "warning": "noWarranty"
+      }
+    },
+    {
+      "note": "Exatamente 30 dias depois do fim: ainda na janela",
+      "supplier": "Fornecedor B",
+      "warranty": {
+        "unit": "days",
+        "value": 90
+      },
+      "part": {
+        "state": "installed",
+        "orderedOn": "2025-10-20",
+        "receivedOn": "2025-10-31"
+      },
+      "today": "2026-02-28",
+      "expected": {
+        "status": "exceptionWindow",
+        "until": "2026-01-29",
+        "daysExpired": 30,
+        "startsAs": "exceptionRequested",
+        "warning": "expiredRecently"
       }
     }
   ],
   "claims": [
     {
-      "note": "Avaria confirmada, substituição; portes 4,50 € reembolsados (limite 5,00 €)",
-      "supplier": "Fornecedor A",
+      "note": "RMA aberto, sem mais nada",
       "returnShippingRefundCapCents": 500,
       "claim": {
-        "returnShippingCents": 450,
-        "shippedOn": "2026-12-02",
-        "result": "confirmedReplacement",
-        "resolvedOn": "2026-12-12",
-        "shippingRefundCents": 450,
-        "shippingRefundOn": "2026-12-15"
+        "status": "rmaOpen",
+        "isException": false,
+        "openedOn": "2026-12-01"
       },
       "expected": {
-        "finalStatus": "confirmedReplacement",
-        "bridge": [
-          {
-            "id": "part-{partId}-ret",
-            "direction": "out",
-            "amountCents": 450,
-            "on": "2026-12-02"
-          },
-          {
-            "id": "part-{partId}-retrfd",
-            "direction": "in",
-            "amountCents": 450,
-            "on": "2026-12-15"
-          }
-        ],
+        "isOpen": true,
+        "lastStepOn": "2026-12-01",
+        "costs": [],
         "warrantyCostCents": 0,
-        "shippingRefundAsked": true,
-        "shippingRefundAcceptedCents": 450
+        "shippingRefundAsked": false,
+        "shippingRefundProposedCents": null,
+        "back": null
       }
     },
     {
-      "note": "Avaria confirmada, reembolso da peça 38,50 €; portes 4,50 € mas limite do fornecedor 3,00 €",
-      "supplier": "Fornecedor B",
+      "note": "Número de RMA registado depois: é um passo",
+      "returnShippingRefundCapCents": 500,
+      "claim": {
+        "status": "rmaOpen",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-04"
+      },
+      "expected": {
+        "isOpen": true,
+        "lastStepOn": "2026-12-04",
+        "costs": [],
+        "warrantyCostCents": 0,
+        "shippingRefundAsked": false,
+        "shippingRefundProposedCents": null,
+        "back": null
+      }
+    },
+    {
+      "note": "Pedido de exceção à espera",
       "returnShippingRefundCapCents": 300,
       "claim": {
-        "returnShippingCents": 450,
-        "shippedOn": "2026-02-21",
-        "result": "confirmedRefund",
-        "partRefundCents": 3850,
-        "resolvedOn": "2026-03-02",
-        "shippingRefundCents": 450,
-        "shippingRefundOn": "2026-03-02"
+        "status": "exceptionRequested",
+        "isException": true,
+        "openedOn": "2026-02-20"
       },
       "expected": {
-        "finalStatus": "confirmedRefund",
-        "bridge": [
-          {
-            "id": "part-{partId}-ret",
-            "direction": "out",
-            "amountCents": 450,
-            "on": "2026-02-21"
-          },
-          {
-            "id": "part-{partId}-rfd",
-            "direction": "in",
-            "amountCents": 3850,
-            "on": "2026-03-02"
-          },
-          {
-            "id": "part-{partId}-retrfd",
-            "direction": "in",
-            "amountCents": 300,
-            "on": "2026-03-02"
-          }
-        ],
-        "warrantyCostCents": -3700,
-        "shippingRefundAsked": true,
-        "shippingRefundAcceptedCents": 300
+        "isOpen": true,
+        "lastStepOn": "2026-02-20",
+        "costs": [],
+        "warrantyCostCents": 0,
+        "shippingRefundAsked": false,
+        "shippingRefundProposedCents": null,
+        "back": null
       }
     },
     {
-      "note": "Avaria não confirmada: portes ficam como custo, sem pergunta de reembolso",
-      "supplier": "Fornecedor A",
-      "returnShippingRefundCapCents": 500,
+      "note": "Exceção aceite: volta atrás para o pedido",
+      "returnShippingRefundCapCents": 300,
       "claim": {
-        "returnShippingCents": 450,
-        "shippedOn": "2026-12-02",
-        "result": "rejected",
-        "resolvedOn": "2026-12-10"
+        "status": "rmaOpen",
+        "isException": true,
+        "openedOn": "2026-02-20",
+        "exceptionDecidedOn": "2026-02-22"
       },
       "expected": {
-        "finalStatus": "rejected",
-        "bridge": [
+        "isOpen": true,
+        "lastStepOn": "2026-02-22",
+        "costs": [],
+        "warrantyCostCents": 0,
+        "shippingRefundAsked": false,
+        "shippingRefundProposedCents": null,
+        "back": "exceptionRequested"
+      }
+    },
+    {
+      "note": "Exceção recusada: nada enviado",
+      "returnShippingRefundCapCents": 300,
+      "claim": {
+        "status": "exceptionRefused",
+        "isException": true,
+        "openedOn": "2026-02-20",
+        "exceptionDecidedOn": "2026-02-25"
+      },
+      "expected": {
+        "isOpen": false,
+        "lastStepOn": "2026-02-25",
+        "costs": [],
+        "warrantyCostCents": 0,
+        "shippingRefundAsked": false,
+        "shippingRefundProposedCents": null,
+        "back": "exceptionRequested"
+      }
+    },
+    {
+      "note": "Enviada: os portes já contam",
+      "returnShippingRefundCapCents": 500,
+      "claim": {
+        "status": "shipped",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        }
+      },
+      "expected": {
+        "isOpen": true,
+        "lastStepOn": "2026-12-02",
+        "costs": [
           {
-            "id": "part-{partId}-ret",
-            "direction": "out",
-            "amountCents": 450,
-            "on": "2026-12-02"
+            "on": "2026-12-02",
+            "amountCents": 450
           }
         ],
         "warrantyCostCents": 450,
         "shippingRefundAsked": false,
-        "shippingRefundAcceptedCents": null
+        "shippingRefundProposedCents": null,
+        "back": "rmaOpen"
       }
     },
     {
-      "note": "Exceção pedida e recusada: nada enviado",
-      "supplier": "Fornecedor B",
-      "returnShippingRefundCapCents": 300,
+      "note": "Avaria confirmada, substituição por chegar: pergunta pelos portes, 4,50 € (limite 5,00 €)",
+      "returnShippingRefundCapCents": 500,
       "claim": {
-        "exception": "refused"
+        "status": "confirmedReplacement",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        },
+        "resolvedOn": "2026-12-12"
       },
       "expected": {
-        "finalStatus": "exceptionRefused",
-        "bridge": [],
+        "isOpen": true,
+        "lastStepOn": "2026-12-12",
+        "costs": [
+          {
+            "on": "2026-12-02",
+            "amountCents": 450
+          }
+        ],
+        "warrantyCostCents": 450,
+        "shippingRefundAsked": true,
+        "shippingRefundProposedCents": 450,
+        "back": "shipped"
+      }
+    },
+    {
+      "note": "Substituição e portes recebidos: 0,00 €",
+      "returnShippingRefundCapCents": 500,
+      "claim": {
+        "status": "confirmedReplacement",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        },
+        "resolvedOn": "2026-12-12",
+        "replacement": {
+          "receivedOn": "2026-12-14",
+          "partId": "partN"
+        },
+        "shippingRefund": {
+          "state": "received",
+          "amountCents": 450,
+          "receivedOn": "2026-12-15",
+          "fundingKey": "checking"
+        }
+      },
+      "expected": {
+        "isOpen": false,
+        "lastStepOn": "2026-12-15",
+        "costs": [
+          {
+            "on": "2026-12-02",
+            "amountCents": 450
+          },
+          {
+            "on": "2026-12-15",
+            "amountCents": -450
+          }
+        ],
         "warrantyCostCents": 0,
-        "shippingRefundAsked": false
+        "shippingRefundAsked": true,
+        "shippingRefundProposedCents": 450,
+        "back": null
+      }
+    },
+    {
+      "note": "Substituição recebida, portes ainda por receber: por resolver",
+      "returnShippingRefundCapCents": 500,
+      "claim": {
+        "status": "confirmedReplacement",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        },
+        "resolvedOn": "2026-12-12",
+        "replacement": {
+          "receivedOn": "2026-12-14",
+          "partId": "partN"
+        },
+        "shippingRefund": {
+          "state": "expected",
+          "amountCents": 450
+        }
+      },
+      "expected": {
+        "isOpen": true,
+        "lastStepOn": "2026-12-14",
+        "costs": [
+          {
+            "on": "2026-12-02",
+            "amountCents": 450
+          }
+        ],
+        "warrantyCostCents": 450,
+        "shippingRefundAsked": true,
+        "shippingRefundProposedCents": 450,
+        "back": null
+      }
+    },
+    {
+      "note": "Substituição recebida e pergunta dos portes por responder: por resolver",
+      "returnShippingRefundCapCents": 500,
+      "claim": {
+        "status": "confirmedReplacement",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        },
+        "resolvedOn": "2026-12-12",
+        "replacement": {
+          "receivedOn": "2026-12-14",
+          "partId": "partN"
+        }
+      },
+      "expected": {
+        "isOpen": true,
+        "lastStepOn": "2026-12-14",
+        "costs": [
+          {
+            "on": "2026-12-02",
+            "amountCents": 450
+          }
+        ],
+        "warrantyCostCents": 450,
+        "shippingRefundAsked": true,
+        "shippingRefundProposedCents": 450,
+        "back": null
+      }
+    },
+    {
+      "note": "Reembolso da peça 38,50 €; portes 4,50 €, mas limite 3,00 €",
+      "returnShippingRefundCapCents": 300,
+      "claim": {
+        "status": "confirmedRefund",
+        "isException": true,
+        "openedOn": "2026-02-20",
+        "exceptionDecidedOn": "2026-02-20",
+        "shipment": {
+          "shippedOn": "2026-02-21",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        },
+        "resolvedOn": "2026-03-02",
+        "partRefund": {
+          "state": "received",
+          "amountCents": 3850,
+          "receivedOn": "2026-03-02",
+          "fundingKey": "checking"
+        },
+        "shippingRefund": {
+          "state": "received",
+          "amountCents": 300,
+          "receivedOn": "2026-03-02",
+          "fundingKey": "checking"
+        }
+      },
+      "expected": {
+        "isOpen": false,
+        "lastStepOn": "2026-03-02",
+        "costs": [
+          {
+            "on": "2026-02-21",
+            "amountCents": 450
+          },
+          {
+            "on": "2026-03-02",
+            "amountCents": -3850
+          },
+          {
+            "on": "2026-03-02",
+            "amountCents": -300
+          }
+        ],
+        "warrantyCostCents": -3700,
+        "shippingRefundAsked": true,
+        "shippingRefundProposedCents": 300,
+        "back": "shipped"
+      }
+    },
+    {
+      "note": "Reembolso prometido: só conta quando chegar",
+      "returnShippingRefundCapCents": 300,
+      "claim": {
+        "status": "confirmedRefund",
+        "isException": true,
+        "openedOn": "2026-02-20",
+        "exceptionDecidedOn": "2026-02-20",
+        "shipment": {
+          "shippedOn": "2026-02-21",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        },
+        "resolvedOn": "2026-03-02",
+        "partRefund": {
+          "state": "expected",
+          "amountCents": 3850
+        },
+        "shippingRefund": {
+          "state": "none",
+          "amountCents": 300
+        }
+      },
+      "expected": {
+        "isOpen": true,
+        "lastStepOn": "2026-03-02",
+        "costs": [
+          {
+            "on": "2026-02-21",
+            "amountCents": 450
+          }
+        ],
+        "warrantyCostCents": 450,
+        "shippingRefundAsked": true,
+        "shippingRefundProposedCents": 300,
+        "back": "shipped"
+      }
+    },
+    {
+      "note": "O fornecedor afinal não reembolsou",
+      "returnShippingRefundCapCents": 300,
+      "claim": {
+        "status": "confirmedRefund",
+        "isException": true,
+        "openedOn": "2026-02-20",
+        "exceptionDecidedOn": "2026-02-20",
+        "shipment": {
+          "shippedOn": "2026-02-21",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        },
+        "resolvedOn": "2026-03-02",
+        "partRefund": {
+          "state": "none",
+          "amountCents": 3850
+        },
+        "shippingRefund": {
+          "state": "none",
+          "amountCents": 300
+        }
+      },
+      "expected": {
+        "isOpen": false,
+        "lastStepOn": "2026-03-02",
+        "costs": [
+          {
+            "on": "2026-02-21",
+            "amountCents": 450
+          }
+        ],
+        "warrantyCostCents": 450,
+        "shippingRefundAsked": true,
+        "shippingRefundProposedCents": 300,
+        "back": "shipped"
+      }
+    },
+    {
+      "note": "Avaria não confirmada: portes ficam como custo, sem pergunta",
+      "returnShippingRefundCapCents": 500,
+      "claim": {
+        "status": "rejected",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        },
+        "resolvedOn": "2026-12-10"
+      },
+      "expected": {
+        "isOpen": false,
+        "lastStepOn": "2026-12-10",
+        "costs": [
+          {
+            "on": "2026-12-02",
+            "amountCents": 450
+          }
+        ],
+        "warrantyCostCents": 450,
+        "shippingRefundAsked": false,
+        "shippingRefundProposedCents": null,
+        "back": "shipped"
       }
     },
     {
       "note": "Exceção aceite, substituição, fornecedor não reembolsa portes",
-      "supplier": "Fornecedor B",
       "returnShippingRefundCapCents": 300,
       "claim": {
-        "exception": "accepted",
-        "returnShippingCents": 390,
-        "shippedOn": "2026-02-25",
-        "result": "confirmedReplacement",
-        "resolvedOn": "2026-03-06"
+        "status": "confirmedReplacement",
+        "isException": true,
+        "openedOn": "2026-02-20",
+        "exceptionDecidedOn": "2026-02-22",
+        "shipment": {
+          "shippedOn": "2026-02-25",
+          "shippingCents": 390,
+          "fundingKey": "checking"
+        },
+        "resolvedOn": "2026-03-06",
+        "shippingRefund": {
+          "state": "none",
+          "amountCents": 300
+        },
+        "replacement": {
+          "receivedOn": "2026-03-10",
+          "stockItemId": "itemA",
+          "movementId": "movA"
+        }
       },
       "expected": {
-        "finalStatus": "confirmedReplacement",
-        "bridge": [
+        "isOpen": false,
+        "lastStepOn": "2026-03-10",
+        "costs": [
           {
-            "id": "part-{partId}-ret",
-            "direction": "out",
-            "amountCents": 390,
-            "on": "2026-02-25"
+            "on": "2026-02-25",
+            "amountCents": 390
           }
         ],
         "warrantyCostCents": 390,
         "shippingRefundAsked": true,
-        "shippingRefundAcceptedCents": 0
+        "shippingRefundProposedCents": 300,
+        "back": null
+      }
+    },
+    {
+      "note": "Resultado só com o vídeo, sem envio: não pergunta pelos portes",
+      "returnShippingRefundCapCents": 500,
+      "claim": {
+        "status": "confirmedRefund",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "resolvedOn": "2026-12-03",
+        "partRefund": {
+          "state": "received",
+          "amountCents": 3850,
+          "receivedOn": "2026-12-05",
+          "fundingKey": "checking"
+        }
+      },
+      "expected": {
+        "isOpen": false,
+        "lastStepOn": "2026-12-05",
+        "costs": [
+          {
+            "on": "2026-12-05",
+            "amountCents": -3850
+          }
+        ],
+        "warrantyCostCents": -3850,
+        "shippingRefundAsked": false,
+        "shippingRefundProposedCents": null,
+        "back": "rmaOpen"
+      }
+    },
+    {
+      "note": "Envio sem custo: não pergunta pelos portes",
+      "returnShippingRefundCapCents": 500,
+      "claim": {
+        "status": "confirmedRefund",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 0
+        },
+        "resolvedOn": "2026-12-09",
+        "partRefund": {
+          "state": "expected",
+          "amountCents": 3850
+        }
+      },
+      "expected": {
+        "isOpen": true,
+        "lastStepOn": "2026-12-09",
+        "costs": [],
+        "warrantyCostCents": 0,
+        "shippingRefundAsked": false,
+        "shippingRefundProposedCents": null,
+        "back": "shipped"
+      }
+    },
+    {
+      "note": "Fornecedor sem limite conhecido: propõe tudo",
+      "returnShippingRefundCapCents": null,
+      "claim": {
+        "status": "confirmedRefund",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        },
+        "resolvedOn": "2026-12-12",
+        "partRefund": {
+          "state": "expected",
+          "amountCents": 3850
+        }
+      },
+      "expected": {
+        "isOpen": true,
+        "lastStepOn": "2026-12-12",
+        "costs": [
+          {
+            "on": "2026-12-02",
+            "amountCents": 450
+          }
+        ],
+        "warrantyCostCents": 450,
+        "shippingRefundAsked": true,
+        "shippingRefundProposedCents": 450,
+        "back": "shipped"
+      }
+    },
+    {
+      "note": "Portes já pagos por outra via: contam no custo",
+      "returnShippingRefundCapCents": 500,
+      "claim": {
+        "status": "shipped",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450
+        }
+      },
+      "expected": {
+        "isOpen": true,
+        "lastStepOn": "2026-12-02",
+        "costs": [
+          {
+            "on": "2026-12-02",
+            "amountCents": 450
+          }
+        ],
+        "warrantyCostCents": 450,
+        "shippingRefundAsked": false,
+        "shippingRefundProposedCents": null,
+        "back": "rmaOpen"
       }
     }
   ],
@@ -386,6 +902,552 @@
         }
       ],
       "expectedWoStatus": "repairing"
+    }
+  ],
+  "claimEvents": [
+    {
+      "note": "Aberta: nada a dizer",
+      "after": {
+        "status": "rmaOpen",
+        "isException": false,
+        "openedOn": "2026-12-01"
+      },
+      "expected": []
+    },
+    {
+      "note": "Enviada: os portes saem",
+      "before": {
+        "status": "rmaOpen",
+        "isException": false,
+        "openedOn": "2026-12-01"
+      },
+      "after": {
+        "status": "shipped",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        }
+      },
+      "expected": [
+        {
+          "event": "ret",
+          "direction": "out",
+          "amountCents": 450,
+          "occurredOn": "2026-12-02",
+          "fundingKey": "checking",
+          "write": "new",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Portes já pagos: a Finance não sabe",
+      "before": {
+        "status": "rmaOpen",
+        "isException": false,
+        "openedOn": "2026-12-01"
+      },
+      "after": {
+        "status": "shipped",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450
+        }
+      },
+      "expected": []
+    },
+    {
+      "note": "Reembolso prometido: ainda nada entrou",
+      "before": {
+        "status": "shipped",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        }
+      },
+      "after": {
+        "status": "confirmedRefund",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        },
+        "resolvedOn": "2026-12-12",
+        "partRefund": {
+          "state": "expected",
+          "amountCents": 3850
+        }
+      },
+      "statuses": {
+        "ret": "confirmed"
+      },
+      "expected": []
+    },
+    {
+      "note": "Reembolso da peça recebido",
+      "before": {
+        "status": "confirmedRefund",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        },
+        "resolvedOn": "2026-12-12",
+        "partRefund": {
+          "state": "expected",
+          "amountCents": 3850
+        }
+      },
+      "after": {
+        "status": "confirmedRefund",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        },
+        "resolvedOn": "2026-12-12",
+        "partRefund": {
+          "state": "received",
+          "amountCents": 3850,
+          "receivedOn": "2026-12-14",
+          "fundingKey": "checking"
+        }
+      },
+      "statuses": {
+        "ret": "confirmed"
+      },
+      "expected": [
+        {
+          "event": "rfd",
+          "direction": "in",
+          "amountCents": 3850,
+          "occurredOn": "2026-12-14",
+          "fundingKey": "checking",
+          "write": "new",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Reembolso dos portes recebido",
+      "before": {
+        "status": "confirmedRefund",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        },
+        "resolvedOn": "2026-12-12",
+        "partRefund": {
+          "state": "received",
+          "amountCents": 3850,
+          "receivedOn": "2026-12-14",
+          "fundingKey": "checking"
+        }
+      },
+      "after": {
+        "status": "confirmedRefund",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        },
+        "resolvedOn": "2026-12-12",
+        "partRefund": {
+          "state": "received",
+          "amountCents": 3850,
+          "receivedOn": "2026-12-14",
+          "fundingKey": "checking"
+        },
+        "shippingRefund": {
+          "state": "received",
+          "amountCents": 450,
+          "receivedOn": "2026-12-15",
+          "fundingKey": "checking"
+        }
+      },
+      "statuses": {
+        "ret": "confirmed",
+        "rfd": "pending"
+      },
+      "expected": [
+        {
+          "event": "retrfd",
+          "direction": "in",
+          "amountCents": 450,
+          "occurredOn": "2026-12-15",
+          "fundingKey": "checking",
+          "write": "new",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Portes corrigidos antes de a Finance confirmar",
+      "before": {
+        "status": "shipped",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        }
+      },
+      "after": {
+        "status": "shipped",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 520,
+          "fundingKey": "checking"
+        }
+      },
+      "statuses": {
+        "ret": "pending"
+      },
+      "expected": [
+        {
+          "event": "ret",
+          "direction": "out",
+          "amountCents": 520,
+          "occurredOn": "2026-12-02",
+          "fundingKey": "checking",
+          "write": "same",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Portes corrigidos depois: estorno e novo",
+      "before": {
+        "status": "shipped",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        }
+      },
+      "after": {
+        "status": "shipped",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 520,
+          "fundingKey": "checking"
+        }
+      },
+      "statuses": {
+        "ret": "confirmed"
+      },
+      "expected": [
+        {
+          "event": "ret",
+          "direction": "in",
+          "amountCents": 450,
+          "occurredOn": "2026-12-02",
+          "fundingKey": "checking",
+          "write": "reversal",
+          "status": "pending"
+        },
+        {
+          "event": "ret",
+          "direction": "out",
+          "amountCents": 520,
+          "occurredOn": "2026-12-02",
+          "fundingKey": "checking",
+          "write": "new",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Voltar atrás do resultado: o reembolso confirmado é estornado, os portes ficam",
+      "before": {
+        "status": "confirmedRefund",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        },
+        "resolvedOn": "2026-12-12",
+        "partRefund": {
+          "state": "received",
+          "amountCents": 3850,
+          "receivedOn": "2026-12-14",
+          "fundingKey": "checking"
+        }
+      },
+      "after": {
+        "status": "shipped",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        }
+      },
+      "statuses": {
+        "ret": "confirmed",
+        "rfd": "confirmed"
+      },
+      "expected": [
+        {
+          "event": "rfd",
+          "direction": "out",
+          "amountCents": 3850,
+          "occurredOn": "2026-12-14",
+          "fundingKey": "checking",
+          "write": "reversal",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Voltar atrás do envio, ainda por confirmar",
+      "before": {
+        "status": "shipped",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        }
+      },
+      "after": {
+        "status": "rmaOpen",
+        "isException": false,
+        "openedOn": "2026-12-01"
+      },
+      "statuses": {
+        "ret": "pending"
+      },
+      "expected": [
+        {
+          "event": "ret",
+          "direction": "out",
+          "amountCents": 450,
+          "occurredOn": "2026-12-02",
+          "fundingKey": "checking",
+          "write": "same",
+          "status": "dismissed"
+        }
+      ]
+    },
+    {
+      "note": "Só mudou o tracking",
+      "before": {
+        "status": "shipped",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        }
+      },
+      "after": {
+        "status": "shipped",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking",
+          "trackingNumber": "RR987654321PT"
+        }
+      },
+      "statuses": {
+        "ret": "confirmed"
+      },
+      "expected": []
+    }
+  ],
+  "claimEventIds": [
+    {
+      "partId": "partA",
+      "kind": "ret",
+      "expected": "part-partA-ret"
+    },
+    {
+      "partId": "partA",
+      "kind": "ret",
+      "last": "part-partA-ret",
+      "expected": "part-partAn2-ret"
+    },
+    {
+      "partId": "partA",
+      "kind": "retrfd",
+      "last": "part-partAn2-retrfd",
+      "expected": "part-partAn3-retrfd"
+    }
+  ],
+  "claimStats": [
+    {
+      "note": "Aceites são as que tiveram avaria confirmada, das que já têm resultado",
+      "claims": [
+        {
+          "status": "shipped",
+          "isException": false,
+          "openedOn": "2026-12-01",
+          "rmaNumber": "RMA-0815",
+          "rmaOpenedOn": "2026-12-01",
+          "shipment": {
+            "shippedOn": "2026-12-02",
+            "shippingCents": 450,
+            "fundingKey": "checking"
+          }
+        },
+        {
+          "status": "confirmedReplacement",
+          "isException": false,
+          "openedOn": "2026-12-01",
+          "rmaNumber": "RMA-0815",
+          "rmaOpenedOn": "2026-12-01",
+          "shipment": {
+            "shippedOn": "2026-12-02",
+            "shippingCents": 450,
+            "fundingKey": "checking"
+          },
+          "resolvedOn": "2026-12-12"
+        },
+        {
+          "status": "confirmedRefund",
+          "isException": false,
+          "openedOn": "2026-12-01",
+          "rmaNumber": "RMA-0815",
+          "rmaOpenedOn": "2026-12-01",
+          "shipment": {
+            "shippedOn": "2026-12-02",
+            "shippingCents": 450,
+            "fundingKey": "checking"
+          },
+          "resolvedOn": "2026-12-12",
+          "partRefund": {
+            "state": "received",
+            "amountCents": 3850,
+            "receivedOn": "2026-12-14",
+            "fundingKey": "checking"
+          },
+          "shippingRefund": {
+            "state": "received",
+            "amountCents": 450,
+            "receivedOn": "2026-12-15",
+            "fundingKey": "checking"
+          }
+        },
+        {
+          "status": "rejected",
+          "isException": false,
+          "openedOn": "2026-12-01",
+          "rmaNumber": "RMA-0815",
+          "rmaOpenedOn": "2026-12-01",
+          "shipment": {
+            "shippedOn": "2026-12-02",
+            "shippingCents": 450,
+            "fundingKey": "checking"
+          },
+          "resolvedOn": "2026-12-10"
+        },
+        {
+          "status": "exceptionRefused",
+          "isException": true,
+          "openedOn": "2026-02-20",
+          "exceptionDecidedOn": "2026-02-25"
+        },
+        {
+          "status": "shipped",
+          "isException": false,
+          "openedOn": "2026-12-01",
+          "rmaNumber": "RMA-0815",
+          "rmaOpenedOn": "2026-12-01",
+          "shipment": {
+            "shippedOn": "2026-12-02",
+            "shippingCents": 450,
+            "fundingKey": "checking"
+          },
+          "deletedAt": "2026-12-03T10:00:00Z"
+        }
+      ],
+      "expected": {
+        "open": 2,
+        "accepted": 2,
+        "decided": 4
+      }
+    }
+  ],
+  "videoRoom": [
+    {
+      "count": 0,
+      "expected": true
+    },
+    {
+      "count": 4,
+      "expected": true
+    },
+    {
+      "count": 5,
+      "expected": false
     }
   ]
 }

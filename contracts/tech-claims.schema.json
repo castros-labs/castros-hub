@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/tech-claims.schema.json",
+  "title": "castro's tech claims",
+  "description": "Warranty claims to the suppliers of the parts. createdAt and updatedAt are Firestore timestamps handled by the repositories and are not part of these shapes.",
+  "$defs": {
+    "techClaimStatus": {
+      "x-type-name": "TechClaimStatus",
+      "description": "exceptionRequested: the warranty is over or unknown, and the supplier has to accept it first. exceptionRefused, rejected (the fault was not confirmed), confirmedReplacement and confirmedRefund end it, but what was promised may still have to arrive.",
+      "enum": [
+        "exceptionRequested",
+        "exceptionRefused",
+        "rmaOpen",
+        "shipped",
+        "confirmedReplacement",
+        "confirmedRefund",
+        "rejected"
+      ]
+    },
+    "techClaimFile": {
+      "x-type-name": "TechClaimFile",
+      "description": "A video of the fault (MP4, without location, at most 200 MB), or the photo that proves the shipment.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "addedAt"
+      ],
+      "properties": {
+        "addedAt": {
+          "description": "When it was added.",
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "file": {
+          "description": "Absent while it waits on the phone that added it.",
+          "$ref": "common.schema.json#/$defs/driveFileRef"
+        }
+      }
+    },
+    "techClaimShipment": {
+      "x-type-name": "TechClaimShipment",
+      "description": "The faulty part on its way to the supplier.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "shippedOn",
+        "shippingCents"
+      ],
+      "properties": {
+        "shippedOn": {
+          "description": "Day it was sent.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "carrier": {
+          "description": "Who carries it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "trackingNumber": {
+          "description": "Tracking number, or a link.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "shippingCents": {
+          "description": "What it cost to send.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "fundingKey": {
+          "description": "Absent: already paid, castros-finance is not told.",
+          "$ref": "common.schema.json#/$defs/fundingKey"
+        }
+      }
+    },
+    "techClaimRefund": {
+      "x-type-name": "TechClaimRefund",
+      "description": "Money that the supplier gives back: of the part, or of the shipping. It counts, and castros-finance is told, only once received.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "amountCents"
+      ],
+      "properties": {
+        "state": {
+          "$ref": "tech-work-order.schema.json#/$defs/techRefundState"
+        },
+        "amountCents": {
+          "description": "Expected, then what was received. Counts 0 with none.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "receivedOn": {
+          "description": "Day the money arrived. Only with received.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "fundingKey": {
+          "description": "Where it arrived. Absent: castros-finance is not told.",
+          "$ref": "common.schema.json#/$defs/fundingKey"
+        }
+      }
+    },
+    "techClaimReplacement": {
+      "x-type-name": "TechClaimReplacement",
+      "description": "The part that the supplier sent instead. It costs 0. With partId it is used in the repair; with stockItemId and movementId it went to the stock.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "receivedOn"
+      ],
+      "properties": {
+        "receivedOn": {
+          "description": "Day it arrived. Its own warranty starts on it.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "partId": {
+          "description": "The new part of the work order.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "stockItemId": {
+          "description": "Item of the stock.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "movementId": {
+          "description": "The movement that brought it in.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "techClaim": {
+      "x-type-name": "TechClaim",
+      "description": "tech/main/claims/{partId}. Claim to a supplier about one part of a work order (RMA). Internal only: never shown to the client. Rules in test-vectors/tech-warranty.json.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "woId",
+        "partName",
+        "supplierId",
+        "supplierName",
+        "openedOn",
+        "description",
+        "status",
+        "isException",
+        "shippingEventId",
+        "partRefundEventId",
+        "shippingRefundEventId",
+        "videos",
+        "schemaVersion"
+      ],
+      "properties": {
+        "woId": {
+          "description": "Work order of the part.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "partName": {
+          "description": "What the part is, for the lists.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "supplierId": {
+          "description": "Supplier.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "supplierName": {
+          "description": "Name of the supplier when it was opened.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "boughtOn": {
+          "description": "Of a part from the stock: the day the warranty started, when the owner knows it.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "warrantyUntil": {
+          "description": "Last day covered when it was opened. Absent: none known.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "openedOn": {
+          "description": "Day it was opened.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "description": {
+          "description": "The fault.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "status": {
+          "$ref": "#/$defs/techClaimStatus"
+        },
+        "isException": {
+          "description": "It started as an exception request.",
+          "type": "boolean"
+        },
+        "exceptionDecidedOn": {
+          "description": "Day the supplier accepted or refused the exception.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "rmaNumber": {
+          "description": "Number given by the supplier.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "rmaOpenedOn": {
+          "description": "Day the supplier opened the RMA.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "instructions": {
+          "description": "What the supplier asked for.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "shipment": {
+          "$ref": "#/$defs/techClaimShipment"
+        },
+        "proof": {
+          "$ref": "#/$defs/techClaimFile"
+        },
+        "resolvedOn": {
+          "description": "Day of the result.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "partRefund": {
+          "$ref": "#/$defs/techClaimRefund"
+        },
+        "shippingRefund": {
+          "$ref": "#/$defs/techClaimRefund"
+        },
+        "replacement": {
+          "$ref": "#/$defs/techClaimReplacement"
+        },
+        "shippingEventId": {
+          "description": "Its last bridge event. It stays after a reversal or an annulment, so that the next one never repeats it.",
+          "type": "string",
+          "pattern": "^part-[A-Za-z0-9]+-ret$"
+        },
+        "partRefundEventId": {
+          "description": "Its last bridge event. It stays after a reversal or an annulment, so that the next one never repeats it.",
+          "type": "string",
+          "pattern": "^part-[A-Za-z0-9]+-rfd$"
+        },
+        "shippingRefundEventId": {
+          "description": "Its last bridge event. It stays after a reversal or an annulment, so that the next one never repeats it.",
+          "type": "string",
+          "pattern": "^part-[A-Za-z0-9]+-retrfd$"
+        },
+        "stockMovementId": {
+          "description": "The last movement of the stock about its replacement. It stays after it was taken back, so that the next one never repeats it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "videos": {
+          "description": "By id. At least one, and at most 5 in all the claims of a work order.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/techClaimFile"
+          }
+        },
+        "deletedAt": {
+          "description": "Deleted by the owner. Only possible without money or a replacement. The ids of its events stay.",
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

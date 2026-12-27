@@ -61,7 +61,7 @@ export type DeviceCategory = z.infer<typeof DeviceCategorySchema>;
 export const ShortTextSchema = z.string().refine((s) => cpLen(s) <= 120, "Must have at most 120 characters");
 export type ShortText = z.infer<typeof ShortTextSchema>;
 
-export const DriveFileRefMimeTypeSchema = z.enum(["image/jpeg", "image/png", "application/pdf", "application/gzip", "application/octet-stream"]);
+export const DriveFileRefMimeTypeSchema = z.enum(["image/jpeg", "image/png", "application/pdf", "video/mp4", "application/gzip", "application/octet-stream"]);
 export type DriveFileRefMimeType = z.infer<typeof DriveFileRefMimeTypeSchema>;
 
 /** Reference to a file stored in the owner's Google Drive (scope drive.file). */
