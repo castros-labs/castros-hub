@@ -367,6 +367,15 @@ export const TechReturnShipmentSchema = z.strictObject({
 });
 export type TechReturnShipment = z.infer<typeof TechReturnShipmentSchema>;
 
+/** Parts and shipping added after the first delivery (isWarrantyWork). They lower the profit of the month of the last re-delivery, not of the first delivery (test-vectors/tech-profit.json). */
+export const TechWarrantyCostSchema = z.strictObject({
+  /** Cost of those parts. */
+  partsCents: CentsSchema,
+  /** Cost of their shipping. */
+  shippingCents: CentsSchema,
+});
+export type TechWarrantyCost = z.infer<typeof TechWarrantyCostSchema>;
+
 export const TechNumberStatusSchema = z.enum(["provisional", "final"]);
 export type TechNumberStatus = z.infer<typeof TechNumberStatusSchema>;
 
@@ -430,6 +439,8 @@ export const TechWorkOrderSchema = z.strictObject({
   partsClientCents: CentsSchema,
   /** Cost of the shipping. Same as partsCostCents. */
   shippingCostCents: CentsSchema,
+  /** What the returns in warranty cost, already inside partsCostCents and shippingCostCents. Absent: nothing. */
+  warrantyCost: TechWarrantyCostSchema.optional(),
   /** Id of the part → what is on its way. Written one by one, as payments. */
   openOrders: z.record(z.string(), TechOpenOrderSchema).optional(),
   /** Parts sent back to their suppliers, by the {n} of their events. */

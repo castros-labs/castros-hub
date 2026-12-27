@@ -1,0 +1,729 @@
+{
+  "description": "Consumables and tools (castros-tech docs/04-domain/consumables-and-tools.md). totals: by month (YYYY-MM) or year (YYYY), what was deleted does not count. events: what castros-finance is told when an expense is recorded, corrected or deleted; an expense already paid (no fundingKey) or that cost 0 is not told. Another kind alone only changes the description of an event still pending. eventIds: once castros-finance dealt with an event, the money goes on in the next one. tools: the ones still at home, and in warranty until the last day, included.",
+  "totals": [
+    {
+      "note": "Mês: a apagada não conta, a já paga conta",
+      "expenses": [
+        {
+          "kind": "consumable",
+          "totalCents": 294,
+          "spentOn": "2026-11-02",
+          "fundingKey": "checking"
+        },
+        {
+          "kind": "consumable",
+          "totalCents": 1250,
+          "spentOn": "2026-11-30"
+        },
+        {
+          "kind": "tool",
+          "totalCents": 4590,
+          "spentOn": "2026-11-15",
+          "fundingKey": "checking"
+        },
+        {
+          "kind": "tool",
+          "totalCents": 2000,
+          "spentOn": "2026-10-31",
+          "fundingKey": "checking",
+          "gone": {
+            "on": "2026-12-01",
+            "reason": "broken"
+          }
+        },
+        {
+          "kind": "consumable",
+          "totalCents": 999,
+          "spentOn": "2026-11-10",
+          "fundingKey": "checking",
+          "deletedAt": "2026-11-20T10:00:00Z"
+        },
+        {
+          "kind": "tool",
+          "totalCents": 0,
+          "spentOn": "2026-11-11",
+          "fundingKey": "checking"
+        },
+        {
+          "kind": "consumable",
+          "totalCents": 700,
+          "spentOn": "2025-11-10",
+          "fundingKey": "checking"
+        }
+      ],
+      "period": "2026-11",
+      "expected": {
+        "consumableCents": 1544,
+        "toolCents": 4590
+      }
+    },
+    {
+      "note": "Mês: a ferramenta que já não tens continua a contar",
+      "expenses": [
+        {
+          "kind": "consumable",
+          "totalCents": 294,
+          "spentOn": "2026-11-02",
+          "fundingKey": "checking"
+        },
+        {
+          "kind": "consumable",
+          "totalCents": 1250,
+          "spentOn": "2026-11-30"
+        },
+        {
+          "kind": "tool",
+          "totalCents": 4590,
+          "spentOn": "2026-11-15",
+          "fundingKey": "checking"
+        },
+        {
+          "kind": "tool",
+          "totalCents": 2000,
+          "spentOn": "2026-10-31",
+          "fundingKey": "checking",
+          "gone": {
+            "on": "2026-12-01",
+            "reason": "broken"
+          }
+        },
+        {
+          "kind": "consumable",
+          "totalCents": 999,
+          "spentOn": "2026-11-10",
+          "fundingKey": "checking",
+          "deletedAt": "2026-11-20T10:00:00Z"
+        },
+        {
+          "kind": "tool",
+          "totalCents": 0,
+          "spentOn": "2026-11-11",
+          "fundingKey": "checking"
+        },
+        {
+          "kind": "consumable",
+          "totalCents": 700,
+          "spentOn": "2025-11-10",
+          "fundingKey": "checking"
+        }
+      ],
+      "period": "2026-10",
+      "expected": {
+        "consumableCents": 0,
+        "toolCents": 2000
+      }
+    },
+    {
+      "note": "Ano",
+      "expenses": [
+        {
+          "kind": "consumable",
+          "totalCents": 294,
+          "spentOn": "2026-11-02",
+          "fundingKey": "checking"
+        },
+        {
+          "kind": "consumable",
+          "totalCents": 1250,
+          "spentOn": "2026-11-30"
+        },
+        {
+          "kind": "tool",
+          "totalCents": 4590,
+          "spentOn": "2026-11-15",
+          "fundingKey": "checking"
+        },
+        {
+          "kind": "tool",
+          "totalCents": 2000,
+          "spentOn": "2026-10-31",
+          "fundingKey": "checking",
+          "gone": {
+            "on": "2026-12-01",
+            "reason": "broken"
+          }
+        },
+        {
+          "kind": "consumable",
+          "totalCents": 999,
+          "spentOn": "2026-11-10",
+          "fundingKey": "checking",
+          "deletedAt": "2026-11-20T10:00:00Z"
+        },
+        {
+          "kind": "tool",
+          "totalCents": 0,
+          "spentOn": "2026-11-11",
+          "fundingKey": "checking"
+        },
+        {
+          "kind": "consumable",
+          "totalCents": 700,
+          "spentOn": "2025-11-10",
+          "fundingKey": "checking"
+        }
+      ],
+      "period": "2026",
+      "expected": {
+        "consumableCents": 1544,
+        "toolCents": 6590
+      }
+    },
+    {
+      "note": "Sem gastos",
+      "expenses": [
+        {
+          "kind": "consumable",
+          "totalCents": 294,
+          "spentOn": "2026-11-02",
+          "fundingKey": "checking"
+        },
+        {
+          "kind": "consumable",
+          "totalCents": 1250,
+          "spentOn": "2026-11-30"
+        },
+        {
+          "kind": "tool",
+          "totalCents": 4590,
+          "spentOn": "2026-11-15",
+          "fundingKey": "checking"
+        },
+        {
+          "kind": "tool",
+          "totalCents": 2000,
+          "spentOn": "2026-10-31",
+          "fundingKey": "checking",
+          "gone": {
+            "on": "2026-12-01",
+            "reason": "broken"
+          }
+        },
+        {
+          "kind": "consumable",
+          "totalCents": 999,
+          "spentOn": "2026-11-10",
+          "fundingKey": "checking",
+          "deletedAt": "2026-11-20T10:00:00Z"
+        },
+        {
+          "kind": "tool",
+          "totalCents": 0,
+          "spentOn": "2026-11-11",
+          "fundingKey": "checking"
+        },
+        {
+          "kind": "consumable",
+          "totalCents": 700,
+          "spentOn": "2025-11-10",
+          "fundingKey": "checking"
+        }
+      ],
+      "period": "2026-09",
+      "expected": {
+        "consumableCents": 0,
+        "toolCents": 0
+      }
+    }
+  ],
+  "events": [
+    {
+      "note": "Comprado",
+      "after": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "new",
+          "kind": "consumable",
+          "direction": "out",
+          "amountCents": 1250,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Já estava pago",
+      "after": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20"
+      },
+      "expected": []
+    },
+    {
+      "note": "Oferecido",
+      "after": {
+        "kind": "tool",
+        "totalCents": 0,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": []
+    },
+    {
+      "note": "Corrigido antes de a Finance confirmar",
+      "before": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "pending",
+      "after": {
+        "kind": "consumable",
+        "totalCents": 1350,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "same",
+          "kind": "consumable",
+          "direction": "out",
+          "amountCents": 1350,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Só o tipo, antes de confirmar",
+      "before": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "pending",
+      "after": {
+        "kind": "tool",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "same",
+          "kind": "tool",
+          "direction": "out",
+          "amountCents": 1250,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Só o tipo, depois de confirmado",
+      "before": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "confirmed",
+      "after": {
+        "kind": "tool",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": []
+    },
+    {
+      "note": "Nada mudou no dinheiro",
+      "before": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "pending",
+      "after": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": []
+    },
+    {
+      "note": "Apagado antes de confirmar",
+      "before": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "pending",
+      "after": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking",
+        "deletedAt": "2026-11-20T10:00:00Z"
+      },
+      "expected": [
+        {
+          "event": "same",
+          "kind": "consumable",
+          "direction": "out",
+          "amountCents": 1250,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "dismissed"
+        }
+      ]
+    },
+    {
+      "note": "Afinal já estava pago, antes de confirmar",
+      "before": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "pending",
+      "after": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20"
+      },
+      "expected": [
+        {
+          "event": "same",
+          "kind": "consumable",
+          "direction": "out",
+          "amountCents": 1250,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "dismissed"
+        }
+      ]
+    },
+    {
+      "note": "Corrigido depois de confirmado",
+      "before": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "confirmed",
+      "after": {
+        "kind": "consumable",
+        "totalCents": 1350,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "reversal",
+          "kind": "consumable",
+          "direction": "in",
+          "amountCents": 1250,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        },
+        {
+          "event": "new",
+          "kind": "consumable",
+          "direction": "out",
+          "amountCents": 1350,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Outra data depois de confirmado",
+      "before": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "confirmed",
+      "after": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-10-31",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "reversal",
+          "kind": "consumable",
+          "direction": "in",
+          "amountCents": 1250,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        },
+        {
+          "event": "new",
+          "kind": "consumable",
+          "direction": "out",
+          "amountCents": 1250,
+          "occurredOn": "2026-10-31",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Outra origem depois de recusado na Finance",
+      "before": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "dismissed",
+      "after": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "cash"
+      },
+      "expected": [
+        {
+          "event": "reversal",
+          "kind": "consumable",
+          "direction": "in",
+          "amountCents": 1250,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        },
+        {
+          "event": "new",
+          "kind": "consumable",
+          "direction": "out",
+          "amountCents": 1250,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "cash",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Apagado depois de confirmado",
+      "before": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "confirmed",
+      "after": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking",
+        "deletedAt": "2026-11-20T10:00:00Z"
+      },
+      "expected": [
+        {
+          "event": "reversal",
+          "kind": "consumable",
+          "direction": "in",
+          "amountCents": 1250,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Afinal foi oferecido, depois de confirmado",
+      "before": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "eventStatus": "confirmed",
+      "after": {
+        "kind": "consumable",
+        "totalCents": 0,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "reversal",
+          "kind": "consumable",
+          "direction": "in",
+          "amountCents": 1250,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Afinal saiu da conta",
+      "before": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20"
+      },
+      "after": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "new",
+          "kind": "consumable",
+          "direction": "out",
+          "amountCents": 1250,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Reposto depois de apagado",
+      "before": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking",
+        "deletedAt": "2026-11-20T10:00:00Z"
+      },
+      "eventStatus": "dismissed",
+      "after": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "fundingKey": "checking"
+      },
+      "expected": [
+        {
+          "event": "new",
+          "kind": "consumable",
+          "direction": "out",
+          "amountCents": 1250,
+          "occurredOn": "2026-11-20",
+          "fundingKey": "checking",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Apagado o que já estava pago",
+      "before": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20"
+      },
+      "after": {
+        "kind": "consumable",
+        "totalCents": 1250,
+        "spentOn": "2026-11-20",
+        "deletedAt": "2026-11-20T10:00:00Z"
+      },
+      "expected": []
+    }
+  ],
+  "eventIds": [
+    {
+      "expenseId": "e1",
+      "expected": "ovh-e1"
+    },
+    {
+      "expenseId": "e1",
+      "last": "ovh-e1",
+      "expected": "ovh-e1n2"
+    },
+    {
+      "expenseId": "e1",
+      "last": "ovh-e1n2",
+      "expected": "ovh-e1n3"
+    },
+    {
+      "expenseId": "n9",
+      "last": "ovh-n9n9",
+      "expected": "ovh-n9n10"
+    }
+  ],
+  "tools": [
+    {
+      "note": "Sem garantia",
+      "tool": {
+        "kind": "tool"
+      },
+      "today": "2026-11-20",
+      "expected": {
+        "isHere": true,
+        "inWarranty": false
+      }
+    },
+    {
+      "note": "Último dia da garantia",
+      "tool": {
+        "kind": "tool",
+        "warrantyUntil": "2026-11-20"
+      },
+      "today": "2026-11-20",
+      "expected": {
+        "isHere": true,
+        "inWarranty": true
+      }
+    },
+    {
+      "note": "Garantia acabada",
+      "tool": {
+        "kind": "tool",
+        "warrantyUntil": "2026-11-19"
+      },
+      "today": "2026-11-20",
+      "expected": {
+        "isHere": true,
+        "inWarranty": false
+      }
+    },
+    {
+      "note": "Já não a tenho",
+      "tool": {
+        "kind": "tool",
+        "warrantyUntil": "2027-11-20",
+        "gone": {
+          "on": "2026-11-20",
+          "reason": "sold"
+        }
+      },
+      "today": "2026-11-20",
+      "expected": {
+        "isHere": false,
+        "inWarranty": false
+      }
+    },
+    {
+      "note": "Apagada",
+      "tool": {
+        "kind": "tool",
+        "deletedAt": "2026-11-20T10:00:00Z"
+      },
+      "today": "2026-11-21",
+      "expected": {
+        "isHere": false,
+        "inWarranty": false
+      }
+    }
+  ]
+}

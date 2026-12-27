@@ -55,7 +55,6 @@ export const COLLECTIONS = [
   'tech/main/overheadExpenses',
   'tech/main/counters',
   'tech/main/testSessions',
-  'tech/main/monthlyStats',
   'testCatalog/draft/tests',
   'testCatalog/draft/profiles',
   'testCatalog/published/versions',

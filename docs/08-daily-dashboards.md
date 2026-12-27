@@ -16,7 +16,7 @@ Full analysis (12-month charts, drill-downs) stays in the Hub dashboards of each
 | Order | "Atenção" first, then the month, then shortcuts. On a phone, the first screen shows the attention list and at most 4 other cards |
 | Empty is good | When nothing needs attention, the card says "Nada pendente" (not hidden), so the owner knows it was checked |
 | Tap-through | Every number opens the list behind it, with the same filter (e.g. "3 por pagar" → WOs delivered with payment ≠ paid) |
-| Data | Only aggregates (`summaries`, `monthlyStats`, counters) and small indexed queries; **≤ 30 document reads** per normal open; no full scans. Reference data comes from the local copy, and only its changes are read ([Changes only](03-data/firestore-schema.md)). The first open on a device, after signing out or after something was deleted reads everything once |
+| Data | Only aggregates (`summaries`, counters), the copy on the device and small indexed queries; **≤ 30 document reads** per normal open; no full scans. Reference data comes from the local copy, and only its changes are read ([Changes only](03-data/firestore-schema.md)). The first open on a device, after signing out or after something was deleted reads everything once |
 | Offline | Rendered from the local cache in < 1 s; a "atualizado às hh:mm" label shows freshness |
 | Privacy | No client names in notifications. In castros-finance, an eye button on Início replaces the amounts of that screen with "•••"; the choice stays on the device |
 | Customisation | Cards can be hidden and reordered per app (`system/settings.dashboards.{app}`); the "Atenção" card is always first and cannot be hidden. The Finance app has it; the Hub gets it with the Tech cards, in R2 |
@@ -56,7 +56,7 @@ flowchart TB
 |---|---|---|
 | Atenção hoje | In R1: the setup wizard until it is finished (one line), card statements to pay (one line per card), pendings (one line), recurring transactions to review (one line), the next 7 days, the messages without an answer and the lack of a backup for more than 7 days. Merged list from all modules, sorted by urgency (overdue → today → this week), with the module colour (Finance emerald, Tech blue, Test amber) | `notifications/main/items` due ≤ 7 days, Tech alert queries, bridge `pending`, upload queue, `system/settings.lastBackupAt` |
 | Finance | Available balance, spending this month vs. the same day last month, savings rate | `summaries` of this month and the previous one, accounts |
-| Tech | Delivered this month, revenue, profit, amount due, WOs by status (mini bar) | `monthlyStats/{month}`, status counters |
+| Tech | Delivered this month, revenue, profit, amount due, WOs by status (mini bar) | WOs and `overheadExpenses` of the local copy ([profit](https://github.com/castros-labs/castros-tech/blob/main/docs/04-domain/pricing-payments-profit.md#profit)) |
 | Test | Test sessions imported and cancelled this month, open sessions, published catalog version | `testSessions` (indexed by status), `testCatalog/published` |
 | Site | Messages without an answer: only the count, one read, online only. Quote requests waiting for an answer, reviews to moderate, visits in the last 7 days, unpublished changes | Public project: `leads`, `reviews` (pending), `siteStats` (7 documents), `site/draft`. If the public project is unreachable, the card says so and the rest of the page is unaffected |
 | Estado do sistema | Last backup (Drive or downloaded), last run of each workflow, today's Firestore reads vs. quota | `system/*` |

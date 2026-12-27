@@ -2140,6 +2140,46 @@ final class TechReturnShipment {
   };
 }
 
+/// Parts and shipping added after the first delivery (isWarrantyWork). They lower the profit of the month of the last re-delivery, not of the first delivery (test-vectors/tech-profit.json).
+final class TechWarrantyCost {
+  const TechWarrantyCost({required this.partsCents, required this.shippingCents});
+
+  factory TechWarrantyCost.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(
+      json,
+      path,
+      allowed: const {'partsCents', 'shippingCents'},
+      required: const ['partsCents', 'shippingCents'],
+    );
+    return TechWarrantyCost(
+      partsCents: Defs.cents(m['partsCents'], '$path/partsCents'),
+      shippingCents: Defs.cents(m['shippingCents'], '$path/shippingCents'),
+    );
+  }
+
+  /// Cost of those parts.
+  final Money partsCents;
+
+  /// Cost of their shipping.
+  final Money shippingCents;
+
+  TechWarrantyCost copyWith({Money? partsCents, Money? shippingCents}) =>
+      TechWarrantyCost(partsCents: partsCents ?? this.partsCents, shippingCents: shippingCents ?? this.shippingCents);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TechWarrantyCost && partsCents == other.partsCents && shippingCents == other.shippingCents;
+
+  @override
+  int get hashCode => Object.hashAll([partsCents, shippingCents]);
+
+  @override
+  String toString() => 'TechWarrantyCost(partsCents: $partsCents, shippingCents: $shippingCents)';
+
+  Map<String, Object?> toJson() => {'partsCents': partsCents.cents, 'shippingCents': shippingCents.cents};
+}
+
 enum TechNumberStatus {
   provisional('provisional'),
   definitive('final');
@@ -2242,6 +2282,7 @@ final class TechWorkOrder {
     required this.partsCostCents,
     required this.partsClientCents,
     required this.shippingCostCents,
+    this.warrantyCost,
     this.openOrders,
     this.returnShipments,
     required this.payment,
@@ -2285,6 +2326,7 @@ final class TechWorkOrder {
         'partsCostCents',
         'partsClientCents',
         'shippingCostCents',
+        'warrantyCost',
         'openOrders',
         'returnShipments',
         'payment',
@@ -2366,6 +2408,9 @@ final class TechWorkOrder {
       partsCostCents: Defs.cents(m['partsCostCents'], '$path/partsCostCents'),
       partsClientCents: Defs.cents(m['partsClientCents'], '$path/partsClientCents'),
       shippingCostCents: Defs.cents(m['shippingCostCents'], '$path/shippingCostCents'),
+      warrantyCost: m.containsKey('warrantyCost')
+          ? TechWarrantyCost.fromJson(m['warrantyCost'], '$path/warrantyCost')
+          : null,
       openOrders: m.containsKey('openOrders')
           ? J.map(m['openOrders'], '$path/openOrders', (e1, p1) => TechOpenOrder.fromJson(e1, p1))
           : null,
@@ -2460,6 +2505,9 @@ final class TechWorkOrder {
   /// Cost of the shipping. Same as partsCostCents.
   final Money shippingCostCents;
 
+  /// What the returns in warranty cost, already inside partsCostCents and shippingCostCents. Absent: nothing.
+  final TechWarrantyCost? warrantyCost;
+
   /// Id of the part → what is on its way. Written one by one, as payments.
   final Map<String, TechOpenOrder>? openOrders;
 
@@ -2508,6 +2556,7 @@ final class TechWorkOrder {
     Money? partsCostCents,
     Money? partsClientCents,
     Money? shippingCostCents,
+    Object? warrantyCost = J.unset,
     Object? openOrders = J.unset,
     Object? returnShipments = J.unset,
     TechPaymentState? payment,
@@ -2547,6 +2596,7 @@ final class TechWorkOrder {
     partsCostCents: partsCostCents ?? this.partsCostCents,
     partsClientCents: partsClientCents ?? this.partsClientCents,
     shippingCostCents: shippingCostCents ?? this.shippingCostCents,
+    warrantyCost: identical(warrantyCost, J.unset) ? this.warrantyCost : warrantyCost as TechWarrantyCost?,
     openOrders: identical(openOrders, J.unset) ? this.openOrders : openOrders as Map<String, TechOpenOrder>?,
     returnShipments: identical(returnShipments, J.unset)
         ? this.returnShipments
@@ -2591,6 +2641,7 @@ final class TechWorkOrder {
           partsCostCents == other.partsCostCents &&
           partsClientCents == other.partsClientCents &&
           shippingCostCents == other.shippingCostCents &&
+          warrantyCost == other.warrantyCost &&
           J.eq(openOrders, other.openOrders) &&
           J.eq(returnShipments, other.returnShipments) &&
           payment == other.payment &&
@@ -2630,6 +2681,7 @@ final class TechWorkOrder {
     partsCostCents,
     partsClientCents,
     shippingCostCents,
+    warrantyCost,
     J.hash(openOrders),
     J.hash(returnShipments),
     payment,
@@ -2640,7 +2692,7 @@ final class TechWorkOrder {
 
   @override
   String toString() =>
-      'TechWorkOrder(woNumber: $woNumber, provisionalNumber: $provisionalNumber, numberStatus: $numberStatus, clientId: $clientId, deviceId: $deviceId, clientSnapshot: $clientSnapshot, deviceSnapshot: $deviceSnapshot, status: $status, statusHistory: $statusHistory, lastStatusChangeAt: $lastStatusChangeAt, receivedOn: $receivedOn, reportedProblem: $reportedProblem, visibleDamage: $visibleDamage, diagnosis: $diagnosis, resolution: $resolution, quote: $quote, quoteInternal: $quoteInternal, quoteDraft: $quoteDraft, previousQuote: $previousQuote, finalPriceCents: $finalPriceCents, laborCents: $laborCents, shippingClientCents: $shippingClientCents, deliveredOn: $deliveredOn, redeliveredOn: $redeliveredOn, repairWarranty: $repairWarranty, warrantyReopenCount: $warrantyReopenCount, closure: $closure, partsCostCents: $partsCostCents, partsClientCents: $partsClientCents, shippingCostCents: $shippingCostCents, openOrders: $openOrders, returnShipments: $returnShipments, payment: $payment, payments: $payments, photoCount: $photoCount, schemaVersion: $schemaVersion)';
+      'TechWorkOrder(woNumber: $woNumber, provisionalNumber: $provisionalNumber, numberStatus: $numberStatus, clientId: $clientId, deviceId: $deviceId, clientSnapshot: $clientSnapshot, deviceSnapshot: $deviceSnapshot, status: $status, statusHistory: $statusHistory, lastStatusChangeAt: $lastStatusChangeAt, receivedOn: $receivedOn, reportedProblem: $reportedProblem, visibleDamage: $visibleDamage, diagnosis: $diagnosis, resolution: $resolution, quote: $quote, quoteInternal: $quoteInternal, quoteDraft: $quoteDraft, previousQuote: $previousQuote, finalPriceCents: $finalPriceCents, laborCents: $laborCents, shippingClientCents: $shippingClientCents, deliveredOn: $deliveredOn, redeliveredOn: $redeliveredOn, repairWarranty: $repairWarranty, warrantyReopenCount: $warrantyReopenCount, closure: $closure, partsCostCents: $partsCostCents, partsClientCents: $partsClientCents, shippingCostCents: $shippingCostCents, warrantyCost: $warrantyCost, openOrders: $openOrders, returnShipments: $returnShipments, payment: $payment, payments: $payments, photoCount: $photoCount, schemaVersion: $schemaVersion)';
 
   Map<String, Object?> toJson() => {
     'woNumber': woNumber,
@@ -2673,6 +2725,7 @@ final class TechWorkOrder {
     'partsCostCents': partsCostCents.cents,
     'partsClientCents': partsClientCents.cents,
     'shippingCostCents': shippingCostCents.cents,
+    if (warrantyCost case final x0?) 'warrantyCost': x0.toJson(),
     if (openOrders case final x0?) 'openOrders': {for (final MapEntry(:key, value: x1) in x0.entries) key: x1.toJson()},
     if (returnShipments case final x0?)
       'returnShipments': {for (final MapEntry(:key, value: x1) in x0.entries) key: x1.toJson()},

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.0
+
+- Consumables and tools of castro's tech: `TechOverheadExpense`.
+- `TechWorkOrder.warrantyCost`: the part of the costs that belongs to returns in warranty. Clients before this version cannot read a work order that has it.
+
 ## 0.20.0
 
 - Stock of castro's tech: `TechStockItem`, `TechStockMovement`.
