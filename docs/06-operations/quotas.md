@@ -38,7 +38,7 @@ Separate quotas ([ADR-0015](../adr/0015-public-site-separate-project.md)): whate
 | GitHub Actions (public repos, standard runners) | Free, no minute cap | CI + 4 scheduled jobs here, plus the hourly site publication in `castros-site` |
 | Scheduled workflows | Disabled after **60 days without repository activity** (public repos) | `keepalive` job (RB-06) |
 | GitHub Releases | Files up to 2 GB | APKs |
-| Google Drive API | Generous per-user quotas; files count toward the owner's 5 TB plan | Invoices, photos, PDFs, backups |
+| Google Drive API | Generous per-user quotas; files count toward the owner's 5 TB plan | Invoices, photos, PDFs, backups. A repair with 20 photos (≈ 300 KB each) and 4 PDFs (≈ 20 KB each) is about 6 MB |
 | Yahoo Finance (unofficial) | Unknown and may change; may return 429 for datacenter IPs | ~2 calls/day. Fallback source |
 
 ## Monthly check (5 minutes)
