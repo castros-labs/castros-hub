@@ -23,7 +23,7 @@ Shared Flutter code for **castros-finance** and **castros-tech** ([ADR-0011](../
 
 `package:castros_core/store.dart` is only for the data layer of an app. `DomainStore('tech', marks: …)` gives `watchCached`: the screen listens to the copy on the phone, and the server is asked only for `updatedAt > mark` ("Changes only" in the [schema](../../docs/03-data/firestore-schema.md)). `sessionSyncMarks(ref, module)` keeps the marks in the preferences of the phone and removes them when the session ends.
 
-This holds only if **every write sets `updatedAt: serverTimestamp()` and every delete goes through `deleteForGood`**, which also sets `<domain>/main.lastDeletionAt`. `fromServer` and `anyOnServer` throw `NeedsConnection` offline.
+This holds only if **every write sets `updatedAt: serverTimestamp()` and every delete goes through `deleteForGood`**, which also sets `<domain>/main.lastDeletionAt`. `fromServer`, `anyOnServer` and `onServer` throw `NeedsConnection` offline, after 10 s at the most. What `onServer` could not do in that time is not written later.
 
 The app writes its own `commit`: the Finance one needs receipts because its batches have increments; the Tech one does not.
 

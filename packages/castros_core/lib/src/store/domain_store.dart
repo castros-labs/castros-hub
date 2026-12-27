@@ -114,9 +114,35 @@ class DomainStore {
   /// A change that depends on what the server has at this moment, all or nothing. Offline, or when
   /// the answer is lost, it is refused with [NeedsConnection]: [change] has to notice on the next
   /// try that it was already made.
+  ///
+  /// The SDK sends it again when the answer is lost, and the server refuses the copy: that is one
+  /// more try, which finds it made. A change refused for good fails there too.
   Future<T> onServer<T>(Future<T> Function(Transaction transaction) change) async {
     try {
-      return await db.runTransaction(change, timeout: serverTimeout);
+      return await _onServer(change);
+    } on FirebaseException {
+      return _onServer(change);
+    }
+  }
+
+  Future<T> _onServer<T>(Future<T> Function(Transaction transaction) change) async {
+    var isLate = false;
+    try {
+      return await db
+          .runTransaction((transaction) async {
+            final result = await change(transaction);
+            // The owner was already told that nothing changed.
+            if (isLate) throw const NeedsConnection();
+            return result;
+          }, timeout: serverTimeout)
+          // The limit of the plugin does not end a read that waits for a connection.
+          .timeout(
+            serverTimeout,
+            onTimeout: () {
+              isLate = true;
+              throw const NeedsConnection();
+            },
+          );
     } on FirebaseException catch (error) {
       if (const {'unavailable', 'deadline-exceeded'}.contains(error.code)) throw const NeedsConnection();
       rethrow;
