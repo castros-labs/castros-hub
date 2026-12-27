@@ -71,11 +71,11 @@ src/
 ├── domain/
 │   ├── shared/          # money (cents), dates (Europe/Lisbon), ids
 │   ├── finance/         # month comparison, statements, recurring dates, filters, entities, NIF; later categorisation, round up, allocation, challenge
-│   ├── tech/            # WO numbering, labour/total maths, profit
+│   ├── tech/            # bench, alerts, parts, payments, claims, profit, referrals and KPIs; WO numbering and quote maths join with the pages that write
 │   └── backup/          # backup file: collections, type tags, header, checks. Also used by scripts/admin/restore-backup.ts
 ├── features/
 │   ├── finance/         # Finance module UI (routes, components, hooks)
-│   ├── tech/            # Tech module UI (+ pdf/, qr/)
+│   ├── tech/            # Tech module UI: bench, WOs, clients, devices, claims, dashboard, to read only for now; pdf/ and qr/ later
 │   ├── test/            # Test module UI (catalog management, publish)
 │   ├── site/            # Site module UI (messages; from S1 on, contents and publish). Public project only
 │   ├── backup/          # backup page, worker, "Estado do sistema" (Definições and "Hoje")

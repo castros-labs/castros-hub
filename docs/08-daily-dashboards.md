@@ -19,14 +19,14 @@ Full analysis (12-month charts, drill-downs) stays in the Hub dashboards of each
 | Data | Only aggregates (`summaries`, counters), the copy on the device and small indexed queries; **≤ 30 document reads** per normal open; no full scans. Reference data comes from the local copy, and only its changes are read ([Changes only](03-data/firestore-schema.md)). The first open on a device, after signing out or after something was deleted reads everything once |
 | Offline | Rendered from the local cache in < 1 s; a "atualizado às hh:mm" label shows freshness |
 | Privacy | No client names in notifications. In castros-finance, an eye button on Início replaces the amounts of that screen with "•••"; the choice stays on the device. In castros-tech, which is used next to clients, the amounts and the name of the top referrer are hidden on every opening, and the eye shows them until the app is left |
-| Customisation | Cards can be hidden and reordered per app (`system/settings.dashboards.{app}`); the "Atenção" card is always first and cannot be hidden. Both apps have it; the Hub gets it with the Tech cards, in R2 |
+| Customisation | Cards can be hidden and reordered per app (`system/settings.dashboards.{app}`); the "Atenção" card is always first and cannot be hidden. Both apps and the Hub have it |
 | Same day last month | The current month so far is compared with the previous month **up to the same day**. On the last day of the month, or on a day that the previous month does not have, with the whole previous month (`finance-month-comparison.json`, `comparisons` of `tech-profit.json`) |
 | Available balance | Cash and current accounts that are not archived. Emergency fund, broker and credit card debt are left out |
 | Same numbers everywhere | Each figure comes from the same rule as its vector (`finance-*.json`, `tech-*.json`), so the app, the Hub and the PDFs never disagree |
 
 ## Hub — "Hoje" (landing page, all modules)
 
-> **State (R1):** the page has "Atenção" with Finance, the messages of the site and the backup, the Finance card, and "Estado do sistema" with the last backup. Tech, Test, quote requests, reviews, workflows and quotas join with their modules. A recurring transaction that uses something archived or deleted appears as "por rever".
+> **State (R2):** the page has "Atenção" with Finance, Tech, the messages of the site and the backup, the cards of Finance and Tech, and "Estado do sistema" with the last backup. "Personalizar" hides and reorders the cards (`system/settings.dashboards.hub`: `finance`, `tech`, `system`). Test, quote requests, reviews, workflows and quotas join with their modules. A recurring transaction that uses something archived or deleted appears as "por rever".
 
 ```mermaid
 flowchart TB
@@ -54,14 +54,14 @@ flowchart TB
 
 | Card | Content | Source |
 |---|---|---|
-| Atenção hoje | In R1: the setup wizard until it is finished (one line), card statements to pay (one line per card), pendings (one line), recurring transactions to review (one line), the next 7 days, the messages without an answer and the lack of a backup for more than 7 days. Merged list from all modules, sorted by urgency (overdue → today → this week), with the module colour (Finance emerald, Tech blue, Test amber) | `notifications/main/items` due ≤ 7 days, Tech alert queries, bridge `pending`, upload queue, `system/settings.lastBackupAt` |
+| Atenção hoje | Now: the setup wizard until it is finished (one line), card statements to pay (one line per card), pendings (one line), recurring transactions to review (one line), the next 7 days, one line per subject of the Tech, as in its app, the messages without an answer and the lack of a backup for more than 7 days. Merged list from all modules, sorted by urgency (overdue → today → this week), with the module colour (Finance emerald, Tech blue, Test amber) | `notifications/main/items` due ≤ 7 days, WOs and claims of the local copy, bridge `pending`, upload queue, `system/settings.lastBackupAt` |
 | Finance | Available balance, spending this month vs. the same day last month, savings rate | `summaries` of this month and the previous one, accounts |
-| Tech | Delivered this month, revenue, profit, amount due, WOs by status (mini bar) | WOs and `overheadExpenses` of the local copy ([profit](https://github.com/castros-labs/castros-tech/blob/main/docs/04-domain/pricing-payments-profit.md#profit)) |
+| Tech | Delivered, revenue and profit vs. the same day last month, and the amount due now, all visible. The WOs by status are in the Tech module | WOs and `overheadExpenses` of the local copy ([profit](https://github.com/castros-labs/castros-tech/blob/main/docs/04-domain/pricing-payments-profit.md#profit)) |
 | Test | Test sessions imported and cancelled this month, open sessions, published catalog version | `testSessions` (indexed by status), `testCatalog/published` |
 | Site | Messages without an answer: only the count, one read, online only. Quote requests waiting for an answer, reviews to moderate, visits in the last 7 days, unpublished changes | Public project: `leads`, `reviews` (pending), `siteStats` (7 documents), `site/draft`. If the public project is unreachable, the card says so and the rest of the page is unaffected |
 | Estado do sistema | Last backup (Drive or downloaded), last run of each workflow, today's Firestore reads vs. quota | `system/*` |
 
-Reads of a normal open in R1: 11, plus one per pending, at least one (`main`, `system/settings`, accounts, statements, recurring, payment methods, categories and third parties one each, two summaries, the count of messages). Worked out from the queries. Creating a month that is due costs a few more, only on that day (the template, what it uses, one receipt and one transaction per month). The emulator, with a year of fictitious data, confirmed that the reference data reads only its changes. From the local copy, without a connection, the page opened in 0.6 s.
+Reads of a normal open: 15, plus one per pending, at least one (`finance/main`, `tech/main`, `system/settings`, accounts, statements, recurring, payment methods, categories, third parties, WOs, claims and `overheadExpenses` one each, two summaries, the count of messages). Worked out from the queries. Creating a month that is due costs a few more, only on that day (the template, what it uses, one receipt and one transaction per month). The emulator, with a year of fictitious data, confirmed that the reference data reads only its changes. From the local copy, without a connection, the page opened in 0.6 s.
 
 ## Castro's Tech app — "Hoje"
 
