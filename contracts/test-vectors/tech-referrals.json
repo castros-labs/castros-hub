@@ -1,5 +1,5 @@
 {
-  "description": "Referrals: each client records who recommended them (source client with referredByClientId, person (non-client, free-text name), socialMedia, search, walkIn, returning, other, unknown); editable later (counters move from the old referrer to the new one; history kept). Ranking counts direct referrals only (no chains): referred clients, delivered WOs, revenue and profit of those WOs; ties by revenue. Word-of-mouth share = (client + person) / clients with a known source. Self-referral is rejected.",
+  "description": "Referrals: each client records who recommended them (source client with referredByClientId, person (non-client, free-text name), socialMedia, search, walkIn, returning, other, unknown); editable later (counters move from the old referrer to the new one; history kept). Ranking counts direct referrals only (no chains): referred clients, delivered WOs, also while back in warranty, revenue and profit of those WOs; ties by revenue. Word-of-mouth share = (client + person) / clients with a known source. Self-referral is rejected. Ties by revenue, then by id. summaries: the home screen. newClients and recommended (client + person) count the clients created in the month of today; top is the first of the ranking with only the clients created in the year of today, null without one.",
   "clients": [
     {
       "id": "c1",
@@ -174,5 +174,197 @@
       },
       "wordOfMouthShareBp": 8571
     }
-  }
+  },
+  "summaries": [
+    {
+      "note": "Só contam os clientes criados neste mês e neste ano",
+      "today": "2026-12-15",
+      "clients": [
+        {
+          "id": "c1",
+          "createdOn": "2025-06-01",
+          "referral": {
+            "source": "socialMedia"
+          }
+        },
+        {
+          "id": "c2",
+          "createdOn": "2025-12-31",
+          "referral": {
+            "source": "client",
+            "referredByClientId": "c1"
+          }
+        },
+        {
+          "id": "c3",
+          "createdOn": "2025-12-15",
+          "referral": {
+            "source": "client",
+            "referredByClientId": "c1"
+          }
+        },
+        {
+          "id": "c4",
+          "createdOn": "2026-01-01",
+          "referral": {
+            "source": "client",
+            "referredByClientId": "c2"
+          }
+        },
+        {
+          "id": "c5",
+          "createdOn": "2026-11-30",
+          "referral": {
+            "source": "client",
+            "referredByClientId": "c2"
+          }
+        },
+        {
+          "id": "c6",
+          "createdOn": "2026-12-01",
+          "referral": {
+            "source": "client",
+            "referredByClientId": "c1"
+          }
+        },
+        {
+          "id": "c7",
+          "createdOn": "2026-12-15",
+          "referral": {
+            "source": "person"
+          }
+        },
+        {
+          "id": "c8",
+          "createdOn": "2026-12-02",
+          "referral": {
+            "source": "businessCard"
+          }
+        },
+        {
+          "id": "c9",
+          "createdOn": "2026-12-03",
+          "referral": {
+            "source": "unknown"
+          }
+        }
+      ],
+      "workOrders": [],
+      "expected": {
+        "newClients": 4,
+        "recommended": 2,
+        "top": {
+          "referrerClientId": "c2",
+          "referredClients": 2
+        }
+      }
+    },
+    {
+      "note": "Empate no ano: ganha quem trouxe mais faturação, só dos clientes deste ano; uma entregue que voltou em garantia também conta",
+      "today": "2026-12-15",
+      "clients": [
+        {
+          "id": "c1",
+          "createdOn": "2025-01-01",
+          "referral": {
+            "source": "search"
+          }
+        },
+        {
+          "id": "c2",
+          "createdOn": "2025-01-01",
+          "referral": {
+            "source": "search"
+          }
+        },
+        {
+          "id": "c3",
+          "createdOn": "2026-02-01",
+          "referral": {
+            "source": "client",
+            "referredByClientId": "c1"
+          }
+        },
+        {
+          "id": "c4",
+          "createdOn": "2026-03-01",
+          "referral": {
+            "source": "client",
+            "referredByClientId": "c2"
+          }
+        },
+        {
+          "id": "c5",
+          "createdOn": "2025-03-01",
+          "referral": {
+            "source": "client",
+            "referredByClientId": "c1"
+          }
+        }
+      ],
+      "workOrders": [
+        {
+          "clientId": "c3",
+          "status": "delivered",
+          "finalPriceCents": 3000,
+          "profitCents": 2000
+        },
+        {
+          "clientId": "c4",
+          "status": "inWarranty",
+          "deliveredOn": "2026-04-01",
+          "finalPriceCents": 4500,
+          "profitCents": 1000
+        },
+        {
+          "clientId": "c5",
+          "status": "delivered",
+          "finalPriceCents": 20000,
+          "profitCents": 9000
+        }
+      ],
+      "expected": {
+        "newClients": 0,
+        "recommended": 0,
+        "top": {
+          "referrerClientId": "c2",
+          "referredClients": 1
+        }
+      }
+    },
+    {
+      "note": "Janeiro: o ano recomeça",
+      "today": "2027-01-02",
+      "clients": [
+        {
+          "id": "c1",
+          "createdOn": "2026-01-01",
+          "referral": {
+            "source": "walkIn"
+          }
+        },
+        {
+          "id": "c2",
+          "createdOn": "2026-12-31",
+          "referral": {
+            "source": "client",
+            "referredByClientId": "c1"
+          }
+        },
+        {
+          "id": "c3",
+          "createdOn": "2027-01-01",
+          "referral": {
+            "source": "person"
+          }
+        }
+      ],
+      "workOrders": [],
+      "expected": {
+        "newClients": 1,
+        "recommended": 1,
+        "top": null
+      }
+    }
+  ]
 }

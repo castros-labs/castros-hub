@@ -24,6 +24,37 @@
         }
       }
     },
+    "techAlerts": {
+      "x-type-name": "TechAlerts",
+      "description": "Days until something needs attention (RF-TECH-53, 54, 85). Rules in test-vectors/tech-dates-alerts.json.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stalledDays",
+        "readyDays",
+        "partLateDays"
+      ],
+      "properties": {
+        "stalledDays": {
+          "description": "In the same state, neither ready nor finished. Default 14.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90
+        },
+        "readyDays": {
+          "description": "Ready and not picked up. Default 7.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90
+        },
+        "partLateDays": {
+          "description": "After the order, for a part without an expected date. Default 14.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90
+        }
+      }
+    },
     "techRateBracket": {
       "x-type-name": "TechRateBracket",
       "description": "Rate on the slice of an amount up to upToCents, from the end of the slice before.",
@@ -291,6 +322,10 @@
         "paymentMethodFunding": {
           "description": "Absent means the default: cash → cash, mbway and transfer → checking.",
           "$ref": "#/$defs/techMethodFunding"
+        },
+        "alerts": {
+          "description": "Absent means the default: 14, 7 and 14 days.",
+          "$ref": "#/$defs/techAlerts"
         },
         "lastDeletionAt": {
           "description": "Server time of the last physical delete in a collection that clients keep in sync by updatedAt. A new value makes them read those collections again.",

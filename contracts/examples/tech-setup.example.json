@@ -1,6 +1,7 @@
 {
   "settings": {
     "security": { "biometricLock": false, "flagSecure": false },
+    "alerts": { "stalledDays": 14, "readyDays": 7, "partLateDays": 14 },
     "fundingSources": [
       { "key": "cash", "label": "Numerário" },
       { "key": "checking", "label": "Conta à ordem" }

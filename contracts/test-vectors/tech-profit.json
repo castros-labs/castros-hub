@@ -1,5 +1,5 @@
 {
-  "description": "Profit of the hobby by month and by year, worked out from the work orders and from the consumables and tools; no totals are stored. Revenue, parts and shipping (with the return shipping, less the refunds, of parts sent back before it was reopened) count on deliveredOn, paid or not. warrantyCost, which is inside the costs of the work order, counts on redeliveredOn; without it, on deliveredOn once it is delivered. A cancelled work order counts its loss on closedOn (undecidedCount: some of its bought parts still have no destination, so it can change). Consumables and tools count on spentOn. profit = revenue - parts - shipping - warrantyCost - closedLoss - overhead. avgProfitPerWo = (revenue - parts - shipping - warrantyCost) / deliveredCount, half-even; null without deliveries. A part kept from a cancelled work order was already booked there: the work order that uses it counts 0.",
+  "description": "Profit of the hobby by month and by year, worked out from the work orders and from the consumables and tools; no totals are stored. Revenue, parts and shipping (with the return shipping, less the refunds, of parts sent back before it was reopened) count on deliveredOn, paid or not. warrantyCost, which is inside the costs of the work order, counts on redeliveredOn; without it, on deliveredOn once it is delivered. A cancelled work order counts its loss on closedOn (undecidedCount: some of its bought parts still have no destination, so it can change). Consumables and tools count on spentOn. profit = revenue - parts - shipping - warrantyCost - closedLoss - overhead. avgProfitPerWo = (revenue - parts - shipping - warrantyCost) / deliveredCount, half-even; null without deliveries. A part kept from a cancelled work order was already booked there: the work order that uses it counts 0. comparisons: \"Este mês\" of the home screen: the month of today against the previous one up to the same day. On the last day of the month, or on a day that the previous month does not have, against the whole previous month. previous is null when the previous month has nothing at all.",
   "cases": [
     {
       "note": "Dois meses",
@@ -703,6 +703,292 @@
             "tablet": 1
           },
           "avgProfitPerWoCents": -352
+        }
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "note": "Mesmo dia: o dia 10 conta, o dia 11 não",
+      "today": "2026-12-10",
+      "workOrders": [
+        {
+          "id": "a1",
+          "status": "delivered",
+          "deliveredOn": "2026-12-10",
+          "finalPriceCents": 7000,
+          "partsCostCents": 4100,
+          "shippingCostCents": 0,
+          "category": "phone"
+        },
+        {
+          "id": "a2",
+          "status": "delivered",
+          "deliveredOn": "2026-11-10",
+          "finalPriceCents": 6000,
+          "partsCostCents": 2000,
+          "shippingCostCents": 0,
+          "category": "phone"
+        },
+        {
+          "id": "a3",
+          "status": "delivered",
+          "deliveredOn": "2026-11-11",
+          "finalPriceCents": 9000,
+          "partsCostCents": 1000,
+          "shippingCostCents": 0,
+          "category": "phone"
+        },
+        {
+          "id": "a4",
+          "status": "closed",
+          "closure": {
+            "closedOn": "2026-11-05",
+            "undecidedParts": 0
+          },
+          "finalPriceCents": null,
+          "partsCostCents": 500,
+          "shippingCostCents": 0,
+          "category": "phone"
+        },
+        {
+          "id": "a5",
+          "status": "closed",
+          "closure": {
+            "closedOn": "2026-11-20",
+            "undecidedParts": 0
+          },
+          "finalPriceCents": null,
+          "partsCostCents": 800,
+          "shippingCostCents": 0,
+          "category": "phone"
+        }
+      ],
+      "overheadExpenses": [
+        {
+          "kind": "consumable",
+          "spentOn": "2026-12-01",
+          "totalCents": 300
+        },
+        {
+          "kind": "consumable",
+          "spentOn": "2026-11-01",
+          "totalCents": 250
+        },
+        {
+          "kind": "consumable",
+          "spentOn": "2026-11-30",
+          "totalCents": 999
+        }
+      ],
+      "expected": {
+        "current": {
+          "deliveredCount": 1,
+          "revenueCents": 7000,
+          "profitCents": 2600,
+          "avgProfitPerWoCents": 2900
+        },
+        "previous": {
+          "date": "2026-11-10",
+          "deliveredCount": 1,
+          "revenueCents": 6000,
+          "profitCents": 3250,
+          "avgProfitPerWoCents": 4000
+        }
+      }
+    },
+    {
+      "note": "Último dia de um mês mais curto: o mês anterior inteiro",
+      "today": "2026-11-30",
+      "workOrders": [
+        {
+          "id": "b1",
+          "status": "delivered",
+          "deliveredOn": "2026-10-31",
+          "finalPriceCents": 5000,
+          "partsCostCents": 1000,
+          "shippingCostCents": 0,
+          "category": "phone"
+        },
+        {
+          "id": "b2",
+          "status": "delivered",
+          "deliveredOn": "2026-10-30",
+          "finalPriceCents": 4000,
+          "partsCostCents": 1000,
+          "shippingCostCents": 0,
+          "category": "phone"
+        }
+      ],
+      "overheadExpenses": [],
+      "expected": {
+        "current": {
+          "deliveredCount": 0,
+          "revenueCents": 0,
+          "profitCents": 0,
+          "avgProfitPerWoCents": null
+        },
+        "previous": {
+          "date": "2026-10-31",
+          "deliveredCount": 2,
+          "revenueCents": 9000,
+          "profitCents": 7000,
+          "avgProfitPerWoCents": 3500
+        }
+      }
+    },
+    {
+      "note": "Dia que o mês anterior não tem",
+      "today": "2026-03-30",
+      "workOrders": [
+        {
+          "id": "c1",
+          "status": "delivered",
+          "deliveredOn": "2026-02-28",
+          "finalPriceCents": 5000,
+          "partsCostCents": 1000,
+          "shippingCostCents": 0,
+          "category": "phone"
+        },
+        {
+          "id": "c2",
+          "status": "delivered",
+          "deliveredOn": "2026-03-29",
+          "finalPriceCents": 4000,
+          "partsCostCents": 1000,
+          "shippingCostCents": 0,
+          "category": "phone"
+        }
+      ],
+      "overheadExpenses": [],
+      "expected": {
+        "current": {
+          "deliveredCount": 1,
+          "revenueCents": 4000,
+          "profitCents": 3000,
+          "avgProfitPerWoCents": 3000
+        },
+        "previous": {
+          "date": "2026-02-28",
+          "deliveredCount": 1,
+          "revenueCents": 5000,
+          "profitCents": 4000,
+          "avgProfitPerWoCents": 4000
+        }
+      }
+    },
+    {
+      "note": "Só mais tarde no mês anterior: há com que comparar, a zero",
+      "today": "2026-12-05",
+      "workOrders": [
+        {
+          "id": "d1",
+          "status": "delivered",
+          "deliveredOn": "2026-11-20",
+          "finalPriceCents": 5000,
+          "partsCostCents": 1000,
+          "shippingCostCents": 0,
+          "category": "phone"
+        }
+      ],
+      "overheadExpenses": [],
+      "expected": {
+        "current": {
+          "deliveredCount": 0,
+          "revenueCents": 0,
+          "profitCents": 0,
+          "avgProfitPerWoCents": null
+        },
+        "previous": {
+          "date": "2026-11-05",
+          "deliveredCount": 0,
+          "revenueCents": 0,
+          "profitCents": 0,
+          "avgProfitPerWoCents": null
+        }
+      }
+    },
+    {
+      "note": "Nada no mês anterior: sem comparação",
+      "today": "2026-01-31",
+      "workOrders": [
+        {
+          "id": "e1",
+          "status": "delivered",
+          "deliveredOn": "2026-01-02",
+          "finalPriceCents": 5000,
+          "partsCostCents": 1000,
+          "shippingCostCents": 0,
+          "category": "phone"
+        },
+        {
+          "id": "e2",
+          "status": "delivered",
+          "deliveredOn": "2025-11-30",
+          "finalPriceCents": 5000,
+          "partsCostCents": 1000,
+          "shippingCostCents": 0,
+          "category": "phone"
+        }
+      ],
+      "overheadExpenses": [],
+      "expected": {
+        "current": {
+          "deliveredCount": 1,
+          "revenueCents": 5000,
+          "profitCents": 4000,
+          "avgProfitPerWoCents": 4000
+        },
+        "previous": null
+      }
+    },
+    {
+      "note": "Peça comprada em garantia: conta no dia da nova entrega",
+      "today": "2026-12-15",
+      "workOrders": [
+        {
+          "id": "g1",
+          "status": "delivered",
+          "deliveredOn": "2026-10-01",
+          "finalPriceCents": 8000,
+          "partsCostCents": 3500,
+          "shippingCostCents": 0,
+          "category": "phone",
+          "redeliveredOn": "2026-11-12",
+          "warrantyCost": {
+            "partsCents": 1500,
+            "shippingCents": 0
+          }
+        },
+        {
+          "id": "g2",
+          "status": "delivered",
+          "deliveredOn": "2026-10-01",
+          "finalPriceCents": 8000,
+          "partsCostCents": 3500,
+          "shippingCostCents": 0,
+          "category": "phone",
+          "redeliveredOn": "2026-11-16",
+          "warrantyCost": {
+            "partsCents": 700,
+            "shippingCents": 0
+          }
+        }
+      ],
+      "overheadExpenses": [],
+      "expected": {
+        "current": {
+          "deliveredCount": 0,
+          "revenueCents": 0,
+          "profitCents": 0,
+          "avgProfitPerWoCents": null
+        },
+        "previous": {
+          "date": "2026-11-15",
+          "deliveredCount": 0,
+          "revenueCents": 0,
+          "profitCents": -1500,
+          "avgProfitPerWoCents": null
         }
       }
     }

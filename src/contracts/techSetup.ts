@@ -14,6 +14,17 @@ export const TechSecuritySchema = z.strictObject({
 });
 export type TechSecurity = z.infer<typeof TechSecuritySchema>;
 
+/** Days until something needs attention (RF-TECH-53, 54, 85). Rules in test-vectors/tech-dates-alerts.json. */
+export const TechAlertsSchema = z.strictObject({
+  /** In the same state, neither ready nor finished. Default 14. */
+  stalledDays: z.int().min(1).max(90),
+  /** Ready and not picked up. Default 7. */
+  readyDays: z.int().min(1).max(90),
+  /** After the order, for a part without an expected date. Default 14. */
+  partLateDays: z.int().min(1).max(90),
+});
+export type TechAlerts = z.infer<typeof TechAlertsSchema>;
+
 /** Rate on the slice of an amount up to upToCents, from the end of the slice before. */
 export const TechRateBracketSchema = z.strictObject({
   /** null in the last one. */
@@ -105,6 +116,8 @@ export const TechSettingsSchema = z.strictObject({
   fundingSources: z.array(TechFundingSourceSchema).min(1).max(20).optional(),
   /** Absent means the default: cash → cash, mbway and transfer → checking. */
   paymentMethodFunding: TechMethodFundingSchema.optional(),
+  /** Absent means the default: 14, 7 and 14 days. */
+  alerts: TechAlertsSchema.optional(),
   /** Server time of the last physical delete in a collection that clients keep in sync by updatedAt. A new value makes them read those collections again. */
   lastDeletionAt: InstantSchema.optional(),
   /** Document version, starts at 1. */
