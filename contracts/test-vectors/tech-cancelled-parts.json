@@ -1,0 +1,953 @@
+{
+  "description": "Parts of a cancelled work order (RF-TECH-13, 70, 71; castros-tech docs/04-domain/pricing-payments-profit.md). Together with cancellation of tech-pricing.json. undecided: the owner still has to say what happens to it. costs: with closed only what was bought or was already here counts, with the shipping that was paid; total is the loss, and undecided parts count whole. Units already expensed cost 0. The same function serves an open work order (status open), also after it was reopened: what was kept or sent back stays as its cost, and so do the returns. A refund counts from the moment it is expected; none counts nothing. reopen: what happens to each part, with the stock as it is (item); a kept one only comes back while the stock still has it at 0. events: what changing a shipment (no before: new; no after: annulled) writes in bridge/main/events. ret: shipping, once its source is known. rfd: refund, only once received. write as in tech-payments.json; statuses are the ones of their last events.",
+  "undecided": [
+    {
+      "note": "Comprada e já cá",
+      "part": {
+        "source": "purchase",
+        "state": "received",
+        "quantity": 1,
+        "unitCostCents": 3850,
+        "bought": true
+      },
+      "expected": true
+    },
+    {
+      "note": "Montada antes de cancelar",
+      "part": {
+        "source": "purchase",
+        "state": "installed",
+        "quantity": 1,
+        "unitCostCents": 3850,
+        "bought": true
+      },
+      "expected": true
+    },
+    {
+      "note": "A caminho",
+      "part": {
+        "source": "purchase",
+        "state": "ordered",
+        "quantity": 1,
+        "unitCostCents": 3850,
+        "bought": true
+      },
+      "expected": true
+    },
+    {
+      "note": "A caminho, para guardar quando chegar",
+      "part": {
+        "source": "purchase",
+        "state": "ordered",
+        "quantity": 1,
+        "unitCostCents": 3850,
+        "keepOnArrival": true,
+        "bought": true
+      },
+      "expected": false
+    },
+    {
+      "note": "Já a tinha, sem compra registada",
+      "part": {
+        "source": "purchase",
+        "state": "received",
+        "quantity": 1,
+        "unitCostCents": 250
+      },
+      "expected": true
+    },
+    {
+      "note": "Por comprar",
+      "part": {
+        "source": "purchase",
+        "state": "planned",
+        "quantity": 1,
+        "unitCostCents": 3850
+      },
+      "expected": false
+    },
+    {
+      "note": "Voltou ao stock",
+      "part": {
+        "source": "stock",
+        "state": "backToStock",
+        "quantity": 1,
+        "unitCostCents": 150
+      },
+      "expected": false
+    },
+    {
+      "note": "Guardada",
+      "part": {
+        "source": "purchase",
+        "state": "keptInInventory",
+        "quantity": 1,
+        "unitCostCents": 3850,
+        "bought": true
+      },
+      "expected": false
+    },
+    {
+      "note": "Devolvida",
+      "part": {
+        "source": "purchase",
+        "state": "returnedToSupplier",
+        "quantity": 1,
+        "unitCostCents": 3850,
+        "bought": true
+      },
+      "expected": false
+    }
+  ],
+  "costs": [
+    {
+      "note": "CAN-02: ecrã guardado, adesivo de volta ao stock",
+      "status": "closed",
+      "parts": [
+        {
+          "source": "purchase",
+          "state": "keptInInventory",
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "shippingCents": 617,
+          "bought": true
+        },
+        {
+          "source": "stock",
+          "state": "backToStock",
+          "quantity": 1,
+          "unitCostCents": 150
+        }
+      ],
+      "expected": {
+        "partsCostCents": 3850,
+        "shippingCostCents": 617,
+        "returnShippingCents": 0,
+        "refundCents": 0,
+        "totalCents": 4467
+      }
+    },
+    {
+      "note": "CAN-03: as duas devolvidas ao mesmo fornecedor",
+      "status": "closed",
+      "parts": [
+        {
+          "source": "purchase",
+          "state": "returnedToSupplier",
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "shippingCents": 617,
+          "bought": true
+        },
+        {
+          "source": "purchase",
+          "state": "returnedToSupplier",
+          "quantity": 1,
+          "unitCostCents": 2366,
+          "bought": true
+        }
+      ],
+      "returns": [
+        {
+          "shippingCents": 450,
+          "refund": "expected",
+          "refundCents": 6216
+        }
+      ],
+      "expected": {
+        "partsCostCents": 6216,
+        "shippingCostCents": 617,
+        "returnShippingCents": 450,
+        "refundCents": 6216,
+        "totalCents": 1067
+      }
+    },
+    {
+      "note": "CAN-04: dois fornecedores, dois envios",
+      "status": "closed",
+      "parts": [
+        {
+          "source": "purchase",
+          "state": "returnedToSupplier",
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "shippingCents": 617,
+          "bought": true
+        },
+        {
+          "source": "purchase",
+          "state": "returnedToSupplier",
+          "quantity": 1,
+          "unitCostCents": 2366,
+          "shippingCents": 399,
+          "bought": true
+        }
+      ],
+      "returns": [
+        {
+          "shippingCents": 450,
+          "refund": "expected",
+          "refundCents": 3850
+        },
+        {
+          "shippingCents": 390,
+          "refund": "expected",
+          "refundCents": 2366
+        }
+      ],
+      "expected": {
+        "partsCostCents": 6216,
+        "shippingCostCents": 1016,
+        "returnShippingCents": 840,
+        "refundCents": 6216,
+        "totalCents": 1856
+      }
+    },
+    {
+      "note": "CAN-05: bateria guardada, ecrã devolvido",
+      "status": "closed",
+      "parts": [
+        {
+          "source": "purchase",
+          "state": "returnedToSupplier",
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "shippingCents": 617,
+          "bought": true
+        },
+        {
+          "source": "purchase",
+          "state": "keptInInventory",
+          "quantity": 1,
+          "unitCostCents": 2366,
+          "bought": true
+        }
+      ],
+      "returns": [
+        {
+          "shippingCents": 450,
+          "refund": "expected",
+          "refundCents": 3850
+        }
+      ],
+      "expected": {
+        "partsCostCents": 6216,
+        "shippingCostCents": 617,
+        "returnShippingCents": 450,
+        "refundCents": 3850,
+        "totalCents": 3433
+      }
+    },
+    {
+      "note": "Por decidir: conta tudo",
+      "status": "closed",
+      "parts": [
+        {
+          "source": "purchase",
+          "state": "received",
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "shippingCents": 617,
+          "bought": true
+        },
+        {
+          "source": "purchase",
+          "state": "ordered",
+          "quantity": 1,
+          "unitCostCents": 2366,
+          "bought": true
+        }
+      ],
+      "expected": {
+        "partsCostCents": 6216,
+        "shippingCostCents": 617,
+        "returnShippingCents": 0,
+        "refundCents": 0,
+        "totalCents": 6833
+      }
+    },
+    {
+      "note": "O fornecedor não reembolsa",
+      "status": "closed",
+      "parts": [
+        {
+          "source": "purchase",
+          "state": "returnedToSupplier",
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "shippingCents": 617,
+          "bought": true
+        }
+      ],
+      "returns": [
+        {
+          "shippingCents": 450,
+          "refund": "none",
+          "refundCents": 3850
+        }
+      ],
+      "expected": {
+        "partsCostCents": 3850,
+        "shippingCostCents": 617,
+        "returnShippingCents": 450,
+        "refundCents": 0,
+        "totalCents": 4917
+      }
+    },
+    {
+      "note": "Reembolso recebido com desconto",
+      "status": "closed",
+      "parts": [
+        {
+          "source": "purchase",
+          "state": "returnedToSupplier",
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "shippingCents": 617,
+          "bought": true
+        }
+      ],
+      "returns": [
+        {
+          "shippingCents": 450,
+          "refund": "received",
+          "refundCents": 3465
+        }
+      ],
+      "expected": {
+        "partsCostCents": 3850,
+        "shippingCostCents": 617,
+        "returnShippingCents": 450,
+        "refundCents": 3465,
+        "totalCents": 1452
+      }
+    },
+    {
+      "note": "Nada comprado: nem a estimativa dos portes conta",
+      "status": "closed",
+      "parts": [
+        {
+          "source": "purchase",
+          "state": "planned",
+          "quantity": 1,
+          "unitCostCents": 3850
+        },
+        {
+          "source": "purchase",
+          "state": "planned",
+          "quantity": 2,
+          "unitCostCents": 250
+        }
+      ],
+      "estimateCents": 600,
+      "expected": {
+        "partsCostCents": 0,
+        "shippingCostCents": 0,
+        "returnShippingCents": 0,
+        "refundCents": 0,
+        "totalCents": 0
+      }
+    },
+    {
+      "note": "Já a tinha: conta o custo do orçamento",
+      "status": "closed",
+      "parts": [
+        {
+          "source": "purchase",
+          "state": "received",
+          "quantity": 1,
+          "unitCostCents": 250
+        },
+        {
+          "source": "purchase",
+          "state": "planned",
+          "quantity": 1,
+          "unitCostCents": 3850
+        }
+      ],
+      "estimateCents": 600,
+      "expected": {
+        "partsCostCents": 250,
+        "shippingCostCents": 0,
+        "returnShippingCents": 0,
+        "refundCents": 0,
+        "totalCents": 250
+      }
+    },
+    {
+      "note": "Aberta, com uma do stock",
+      "status": "open",
+      "parts": [
+        {
+          "source": "purchase",
+          "state": "received",
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "shippingCents": 617,
+          "bought": true
+        },
+        {
+          "source": "stock",
+          "state": "received",
+          "quantity": 2,
+          "unitCostCents": 150
+        }
+      ],
+      "expected": {
+        "partsCostCents": 4150,
+        "shippingCostCents": 617,
+        "returnShippingCents": 0,
+        "refundCents": 0,
+        "totalCents": 4767
+      }
+    },
+    {
+      "note": "Aberta, com uma já contabilizada noutra WO",
+      "status": "open",
+      "parts": [
+        {
+          "source": "stock",
+          "state": "received",
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "expensedUnits": 1
+        }
+      ],
+      "expected": {
+        "partsCostCents": 0,
+        "shippingCostCents": 0,
+        "returnShippingCents": 0,
+        "refundCents": 0,
+        "totalCents": 0
+      }
+    },
+    {
+      "note": "Aberta, duas do stock e só uma já contabilizada",
+      "status": "open",
+      "parts": [
+        {
+          "source": "stock",
+          "state": "received",
+          "quantity": 2,
+          "unitCostCents": 3210,
+          "expensedUnits": 1
+        }
+      ],
+      "expected": {
+        "partsCostCents": 3210,
+        "shippingCostCents": 0,
+        "returnShippingCents": 0,
+        "refundCents": 0,
+        "totalCents": 3210
+      }
+    },
+    {
+      "note": "Aberta, só do stock: a estimativa dos portes ainda conta",
+      "status": "open",
+      "parts": [
+        {
+          "source": "stock",
+          "state": "received",
+          "quantity": 1,
+          "unitCostCents": 150
+        }
+      ],
+      "estimateCents": 300,
+      "expected": {
+        "partsCostCents": 150,
+        "shippingCostCents": 300,
+        "returnShippingCents": 0,
+        "refundCents": 0,
+        "totalCents": 450
+      }
+    },
+    {
+      "note": "Reaberta: a devolvida e o seu envio continuam a contar",
+      "status": "open",
+      "parts": [
+        {
+          "source": "purchase",
+          "state": "returnedToSupplier",
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "shippingCents": 617,
+          "bought": true
+        },
+        {
+          "source": "purchase",
+          "state": "planned",
+          "quantity": 1,
+          "unitCostCents": 3900,
+          "isExtra": true
+        }
+      ],
+      "returns": [
+        {
+          "shippingCents": 450,
+          "refund": "expected",
+          "refundCents": 3850
+        }
+      ],
+      "expected": {
+        "partsCostCents": 7750,
+        "shippingCostCents": 617,
+        "returnShippingCents": 450,
+        "refundCents": 3850,
+        "totalCents": 4967
+      }
+    }
+  ],
+  "reopen": [
+    {
+      "note": "Guardada e ainda no stock",
+      "part": {
+        "source": "purchase",
+        "state": "keptInInventory",
+        "quantity": 1,
+        "unitCostCents": 3850,
+        "bought": true
+      },
+      "item": {
+        "quantityOnHand": 3,
+        "expensedQuantity": 1
+      },
+      "expected": {
+        "state": "received",
+        "movement": "out"
+      }
+    },
+    {
+      "note": "Guardada e já usada noutra WO",
+      "part": {
+        "source": "purchase",
+        "state": "keptInInventory",
+        "quantity": 1,
+        "unitCostCents": 3850,
+        "bought": true
+      },
+      "item": {
+        "quantityOnHand": 2,
+        "expensedQuantity": 0
+      },
+      "expected": {
+        "state": "keptInInventory",
+        "movement": null
+      }
+    },
+    {
+      "note": "Guardadas duas, só resta uma",
+      "part": {
+        "source": "purchase",
+        "state": "keptInInventory",
+        "quantity": 2,
+        "unitCostCents": 3850,
+        "bought": true
+      },
+      "item": {
+        "quantityOnHand": 1,
+        "expensedQuantity": 1
+      },
+      "expected": {
+        "state": "keptInInventory",
+        "movement": null
+      }
+    },
+    {
+      "note": "Do stock: é tirada outra vez",
+      "part": {
+        "source": "stock",
+        "state": "backToStock",
+        "quantity": 1,
+        "unitCostCents": 150
+      },
+      "item": {
+        "quantityOnHand": 0,
+        "expensedQuantity": 0
+      },
+      "expected": {
+        "state": "received",
+        "movement": "out"
+      }
+    },
+    {
+      "note": "Devolvida: continua devolvida",
+      "part": {
+        "source": "purchase",
+        "state": "returnedToSupplier",
+        "quantity": 1,
+        "unitCostCents": 3850,
+        "bought": true
+      },
+      "expected": {
+        "state": "returnedToSupplier",
+        "movement": null
+      }
+    },
+    {
+      "note": "Por decidir: fica como está",
+      "part": {
+        "source": "purchase",
+        "state": "installed",
+        "quantity": 1,
+        "unitCostCents": 3850,
+        "bought": true
+      },
+      "expected": {
+        "state": "installed",
+        "movement": null
+      }
+    },
+    {
+      "note": "Por comprar",
+      "part": {
+        "source": "purchase",
+        "state": "planned",
+        "quantity": 1,
+        "unitCostCents": 3850
+      },
+      "expected": {
+        "state": "planned",
+        "movement": null
+      }
+    }
+  ],
+  "events": [
+    {
+      "note": "Enviada: só os portes; o reembolso ainda é previsto",
+      "after": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "shippingFundingKey": "checking",
+        "refund": "expected",
+        "refundCents": 3850
+      },
+      "expected": [
+        {
+          "event": "ret",
+          "direction": "out",
+          "amountCents": 450,
+          "occurredOn": "2026-11-24",
+          "fundingKey": "checking",
+          "write": "new",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Portes já pagos ou a zero: nada a dizer",
+      "after": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 0,
+        "shippingFundingKey": "checking",
+        "refund": "expected",
+        "refundCents": 3850
+      },
+      "expected": []
+    },
+    {
+      "note": "Portes pagos sem origem",
+      "after": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "refund": "expected",
+        "refundCents": 3850
+      },
+      "expected": []
+    },
+    {
+      "note": "Reembolso recebido",
+      "before": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "shippingFundingKey": "checking",
+        "refund": "expected",
+        "refundCents": 3850
+      },
+      "after": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "shippingFundingKey": "checking",
+        "refund": "received",
+        "refundCents": 3850,
+        "refundedOn": "2026-11-30",
+        "refundFundingKey": "checking"
+      },
+      "statuses": {
+        "ret": "confirmed"
+      },
+      "expected": [
+        {
+          "event": "rfd",
+          "direction": "in",
+          "amountCents": 3850,
+          "occurredOn": "2026-11-30",
+          "fundingKey": "checking",
+          "write": "new",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Recebido por outra via, sem avisar a Finance",
+      "before": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "shippingFundingKey": "checking",
+        "refund": "expected",
+        "refundCents": 3850
+      },
+      "after": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "shippingFundingKey": "checking",
+        "refund": "received",
+        "refundCents": 3850,
+        "refundedOn": "2026-11-30"
+      },
+      "statuses": {
+        "ret": "confirmed"
+      },
+      "expected": []
+    },
+    {
+      "note": "Não vai haver reembolso",
+      "before": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "shippingFundingKey": "checking",
+        "refund": "expected",
+        "refundCents": 3850
+      },
+      "after": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "shippingFundingKey": "checking",
+        "refund": "none",
+        "refundCents": 3850
+      },
+      "statuses": {
+        "ret": "pending"
+      },
+      "expected": []
+    },
+    {
+      "note": "Só mudou o previsto",
+      "before": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "shippingFundingKey": "checking",
+        "refund": "expected",
+        "refundCents": 3850
+      },
+      "after": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "shippingFundingKey": "checking",
+        "refund": "expected",
+        "refundCents": 3000
+      },
+      "statuses": {
+        "ret": "confirmed"
+      },
+      "expected": []
+    },
+    {
+      "note": "Portes corrigidos antes de a Finance confirmar",
+      "before": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "shippingFundingKey": "checking",
+        "refund": "expected",
+        "refundCents": 3850
+      },
+      "after": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 520,
+        "shippingFundingKey": "checking",
+        "refund": "expected",
+        "refundCents": 3850
+      },
+      "statuses": {
+        "ret": "pending"
+      },
+      "expected": [
+        {
+          "event": "ret",
+          "direction": "out",
+          "amountCents": 520,
+          "occurredOn": "2026-11-24",
+          "fundingKey": "checking",
+          "write": "same",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Portes corrigidos depois",
+      "before": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "shippingFundingKey": "checking",
+        "refund": "expected",
+        "refundCents": 3850
+      },
+      "after": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 520,
+        "shippingFundingKey": "checking",
+        "refund": "expected",
+        "refundCents": 3850
+      },
+      "statuses": {
+        "ret": "confirmed"
+      },
+      "expected": [
+        {
+          "event": "ret",
+          "direction": "in",
+          "amountCents": 450,
+          "occurredOn": "2026-11-24",
+          "fundingKey": "checking",
+          "write": "reversal",
+          "status": "pending"
+        },
+        {
+          "event": "ret",
+          "direction": "out",
+          "amountCents": 520,
+          "occurredOn": "2026-11-24",
+          "fundingKey": "checking",
+          "write": "new",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Reembolso corrigido depois de confirmado",
+      "before": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "shippingFundingKey": "checking",
+        "refund": "received",
+        "refundCents": 3850,
+        "refundedOn": "2026-11-30",
+        "refundFundingKey": "checking"
+      },
+      "after": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "shippingFundingKey": "checking",
+        "refund": "received",
+        "refundCents": 3465,
+        "refundedOn": "2026-11-30",
+        "refundFundingKey": "checking"
+      },
+      "statuses": {
+        "ret": "confirmed",
+        "rfd": "confirmed"
+      },
+      "expected": [
+        {
+          "event": "rfd",
+          "direction": "out",
+          "amountCents": 3850,
+          "occurredOn": "2026-11-30",
+          "fundingKey": "checking",
+          "write": "reversal",
+          "status": "pending"
+        },
+        {
+          "event": "rfd",
+          "direction": "in",
+          "amountCents": 3465,
+          "occurredOn": "2026-11-30",
+          "fundingKey": "checking",
+          "write": "new",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Afinal ainda não chegou",
+      "before": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "shippingFundingKey": "checking",
+        "refund": "received",
+        "refundCents": 3850,
+        "refundedOn": "2026-11-30",
+        "refundFundingKey": "checking"
+      },
+      "after": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "shippingFundingKey": "checking",
+        "refund": "expected",
+        "refundCents": 3850
+      },
+      "statuses": {
+        "ret": "confirmed",
+        "rfd": "pending"
+      },
+      "expected": [
+        {
+          "event": "rfd",
+          "direction": "in",
+          "amountCents": 3850,
+          "occurredOn": "2026-11-30",
+          "fundingKey": "checking",
+          "write": "same",
+          "status": "dismissed"
+        }
+      ]
+    },
+    {
+      "note": "Devolução anulada, já confirmada",
+      "before": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "shippingFundingKey": "checking",
+        "refund": "expected",
+        "refundCents": 3850
+      },
+      "statuses": {
+        "ret": "confirmed"
+      },
+      "expected": [
+        {
+          "event": "ret",
+          "direction": "in",
+          "amountCents": 450,
+          "occurredOn": "2026-11-24",
+          "fundingKey": "checking",
+          "write": "reversal",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "note": "Devolução anulada, por confirmar",
+      "before": {
+        "sentOn": "2026-11-24",
+        "shippingCents": 450,
+        "shippingFundingKey": "checking",
+        "refund": "expected",
+        "refundCents": 3850
+      },
+      "statuses": {
+        "ret": "pending"
+      },
+      "expected": [
+        {
+          "event": "ret",
+          "direction": "out",
+          "amountCents": 450,
+          "occurredOn": "2026-11-24",
+          "fundingKey": "checking",
+          "write": "same",
+          "status": "dismissed"
+        }
+      ]
+    }
+  ]
+}

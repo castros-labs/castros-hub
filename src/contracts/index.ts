@@ -14,6 +14,7 @@ export * from "./siteMessage.ts";
 export * from "./system.ts";
 export * from "./techPriceBook.ts";
 export * from "./techSetup.ts";
+export * from "./techStock.ts";
 export * from "./techWorkOrder.ts";
 export * from "./testCatalog.ts";
 export * from "./woDocument.ts";

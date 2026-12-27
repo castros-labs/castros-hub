@@ -1,0 +1,99 @@
+{
+  "items": {
+    "phone||auriculares": {
+      "category": "phone",
+      "partType": "accessory",
+      "description": "Auriculares",
+      "quantityOnHand": 11,
+      "avgUnitCostCents": 63,
+      "expensedQuantity": 0,
+      "lowStockThreshold": 3,
+      "schemaVersion": 1
+    },
+    "phone|marca a modelo x1|display": {
+      "category": "phone",
+      "model": "Marca A Modelo X1",
+      "partType": "display",
+      "description": "Ecrã",
+      "quantityOnHand": 1,
+      "avgUnitCostCents": 3850,
+      "expensedQuantity": 1,
+      "expensedWoIds": [
+        "woB"
+      ],
+      "schemaVersion": 1
+    }
+  },
+  "movements": {
+    "m1": {
+      "itemId": "phone||auriculares",
+      "kind": "in",
+      "quantity": 10,
+      "unitCostCents": 53,
+      "movedOn": "2026-11-02",
+      "at": "2026-11-02T10:00:00Z",
+      "totalCents": 530,
+      "supplierId": "s1",
+      "supplierName": "Fornecedor A",
+      "fundingKey": "checking",
+      "schemaVersion": 1
+    },
+    "p8-1": {
+      "itemId": "phone||auriculares",
+      "kind": "out",
+      "quantity": -1,
+      "unitCostCents": 53,
+      "movedOn": "2026-11-10",
+      "at": "2026-11-10T10:00:00Z",
+      "woId": "woA",
+      "partId": "p8",
+      "schemaVersion": 1
+    },
+    "m2": {
+      "itemId": "phone||auriculares",
+      "kind": "in",
+      "quantity": 5,
+      "unitCostCents": 80,
+      "movedOn": "2026-11-15",
+      "at": "2026-11-15T10:00:00Z",
+      "totalCents": 400,
+      "supplierId": "s1",
+      "supplierName": "Fornecedor A",
+      "fundingKey": "checking",
+      "schemaVersion": 1
+    },
+    "p9-1": {
+      "itemId": "phone||auriculares",
+      "kind": "out",
+      "quantity": -2,
+      "unitCostCents": 63,
+      "movedOn": "2026-11-20",
+      "at": "2026-11-20T10:00:00Z",
+      "woId": "woC",
+      "partId": "p9",
+      "schemaVersion": 1
+    },
+    "m3": {
+      "itemId": "phone||auriculares",
+      "kind": "adjust",
+      "quantity": -1,
+      "unitCostCents": 63,
+      "movedOn": "2026-11-21",
+      "at": "2026-11-21T10:00:00Z",
+      "note": "Partidos",
+      "schemaVersion": 1
+    },
+    "p4-1": {
+      "itemId": "phone|marca a modelo x1|display",
+      "kind": "in",
+      "quantity": 1,
+      "unitCostCents": 3850,
+      "expensedUnits": 1,
+      "movedOn": "2026-11-24",
+      "at": "2026-11-24T10:00:00Z",
+      "woId": "woB",
+      "partId": "p4",
+      "schemaVersion": 1
+    }
+  }
+}

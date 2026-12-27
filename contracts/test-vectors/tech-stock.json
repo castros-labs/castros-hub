@@ -1,5 +1,5 @@
 {
-  "description": "Stock by weighted average cost: 'in' sets avg = round_half_even((q*avg + qIn*cost)/(q+qIn)); 'out' keeps avg; 'adjust' changes quantity only. Units kept from a cancelled WO enter with costAlreadyExpensed: they count in the average (used to price the part for the client) but are consumed first with cost 0 in the WO profit, because their cost was already booked as the cancelled WO's loss.",
+  "description": "Stock by weighted average cost (RF-TECH-20, 21, 22, 71; castros-tech docs/04-domain/parts-and-stock.md). quantity has its sign. in: avg = round_half_even((q*avg + n*cost)/(q+n)), or the cost of what enters when there was none. out and adjust keep avg. undoes: takes back that whole movement, at its cost and with its expensed units, and its weight in the average with it. expensedUnits: units kept from a cancelled work order. They count in the average, which prices the part for the client, but are taken first and cost 0 in the profit, because their cost is already the loss of the cancelled one. An adjustment only touches them when nothing else is left. expectedRecalculated: the totals added up again from the movements, without the ones that were taken back. lots: cost of one from what the whole lot cost, shipping included.",
   "cases": [
     {
       "note": "Lote de 10 auriculares, consumo, segundo lote mais caro, consumo, quebra",
@@ -11,7 +11,7 @@
         },
         {
           "kind": "out",
-          "quantity": 1,
+          "quantity": -1,
           "woId": "w7"
         },
         {
@@ -21,7 +21,7 @@
         },
         {
           "kind": "out",
-          "quantity": 2,
+          "quantity": -2,
           "woId": "w8"
         },
         {
@@ -49,6 +49,11 @@
             "costCents": 126
           }
         ]
+      },
+      "expectedRecalculated": {
+        "quantityOnHand": 11,
+        "avgUnitCostCents": 63,
+        "expensedQuantity": 0
       }
     },
     {
@@ -63,17 +68,17 @@
           "kind": "in",
           "quantity": 1,
           "unitCostCents": 1200,
-          "costAlreadyExpensed": true,
-          "fromWoId": "w4"
+          "expensedUnits": 1,
+          "woId": "w4"
         },
         {
           "kind": "out",
-          "quantity": 1,
+          "quantity": -1,
           "woId": "w8"
         },
         {
           "kind": "out",
-          "quantity": 1,
+          "quantity": -1,
           "woId": "w9"
         }
       ],
@@ -97,7 +102,359 @@
             "costCents": 1200
           }
         ]
+      },
+      "expectedRecalculated": {
+        "quantityOnHand": 1,
+        "avgUnitCostCents": 1200,
+        "expensedQuantity": 0
       }
+    },
+    {
+      "note": "O mais caro guardado entra na média e é o primeiro a sair, a custo 0",
+      "movements": [
+        {
+          "kind": "in",
+          "quantity": 2,
+          "unitCostCents": 3000
+        },
+        {
+          "kind": "in",
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "expensedUnits": 1,
+          "woId": "w4"
+        },
+        {
+          "kind": "out",
+          "quantity": -2,
+          "woId": "w5"
+        }
+      ],
+      "expected": {
+        "quantityOnHand": 1,
+        "avgUnitCostCents": 3283,
+        "expensedQuantity": 0,
+        "consumptions": [
+          {
+            "woId": "w5",
+            "quantity": 2,
+            "pricingUnitCostCents": 3283,
+            "expensedUnits": 1,
+            "costCents": 3283
+          }
+        ]
+      },
+      "expectedRecalculated": {
+        "quantityOnHand": 1,
+        "avgUnitCostCents": 3283,
+        "expensedQuantity": 0
+      }
+    },
+    {
+      "note": "Tirado para uma WO cancelada: volta com o custo com que saiu",
+      "movements": [
+        {
+          "kind": "in",
+          "quantity": 4,
+          "unitCostCents": 150,
+          "id": "m1"
+        },
+        {
+          "kind": "out",
+          "quantity": -1,
+          "woId": "w4",
+          "id": "p2-1"
+        },
+        {
+          "kind": "in",
+          "quantity": 4,
+          "unitCostCents": 250,
+          "id": "m2"
+        },
+        {
+          "kind": "in",
+          "quantity": 1,
+          "undoes": "p2-1",
+          "woId": "w4",
+          "id": "p2-2"
+        }
+      ],
+      "expected": {
+        "quantityOnHand": 8,
+        "avgUnitCostCents": 200,
+        "expensedQuantity": 0,
+        "consumptions": [
+          {
+            "woId": "w4",
+            "quantity": 1,
+            "pricingUnitCostCents": 150,
+            "expensedUnits": 0,
+            "costCents": 150
+          }
+        ]
+      },
+      "expectedRecalculated": {
+        "quantityOnHand": 8,
+        "avgUnitCostCents": 200,
+        "expensedQuantity": 0
+      }
+    },
+    {
+      "note": "Guardado e tirado outra vez para a mesma WO, reaberta: a média fica como estava",
+      "movements": [
+        {
+          "kind": "in",
+          "quantity": 2,
+          "unitCostCents": 3000,
+          "id": "m1"
+        },
+        {
+          "kind": "in",
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "expensedUnits": 1,
+          "woId": "w4",
+          "id": "p1-1"
+        },
+        {
+          "kind": "out",
+          "quantity": -1,
+          "undoes": "p1-1",
+          "woId": "w4",
+          "id": "p1-2"
+        }
+      ],
+      "expected": {
+        "quantityOnHand": 2,
+        "avgUnitCostCents": 3000,
+        "expensedQuantity": 0,
+        "consumptions": []
+      },
+      "expectedRecalculated": {
+        "quantityOnHand": 2,
+        "avgUnitCostCents": 3000,
+        "expensedQuantity": 0
+      }
+    },
+    {
+      "note": "Tirado o que já estava contabilizado e devolvido: continua contabilizado",
+      "movements": [
+        {
+          "kind": "in",
+          "quantity": 1,
+          "unitCostCents": 3850,
+          "expensedUnits": 1,
+          "woId": "w4",
+          "id": "p1-1"
+        },
+        {
+          "kind": "out",
+          "quantity": -1,
+          "woId": "w5",
+          "id": "p7-1"
+        },
+        {
+          "kind": "in",
+          "quantity": 1,
+          "undoes": "p7-1",
+          "woId": "w5",
+          "id": "p7-2"
+        }
+      ],
+      "expected": {
+        "quantityOnHand": 1,
+        "avgUnitCostCents": 3850,
+        "expensedQuantity": 1,
+        "consumptions": [
+          {
+            "woId": "w5",
+            "quantity": 1,
+            "pricingUnitCostCents": 3850,
+            "expensedUnits": 1,
+            "costCents": 0
+          }
+        ]
+      },
+      "expectedRecalculated": {
+        "quantityOnHand": 1,
+        "avgUnitCostCents": 3850,
+        "expensedQuantity": 1
+      }
+    },
+    {
+      "note": "Lote anulado depois de tirar uma unidade: recalcular dá a média certa",
+      "movements": [
+        {
+          "kind": "in",
+          "quantity": 10,
+          "unitCostCents": 53,
+          "id": "m1"
+        },
+        {
+          "kind": "in",
+          "quantity": 5,
+          "unitCostCents": 800,
+          "id": "m2"
+        },
+        {
+          "kind": "out",
+          "quantity": -1,
+          "woId": "w7",
+          "id": "p1-1"
+        },
+        {
+          "kind": "out",
+          "quantity": -5,
+          "undoes": "m2",
+          "id": "m3"
+        }
+      ],
+      "expected": {
+        "quantityOnHand": 9,
+        "avgUnitCostCents": 25,
+        "expensedQuantity": 0,
+        "consumptions": [
+          {
+            "woId": "w7",
+            "quantity": 1,
+            "pricingUnitCostCents": 302,
+            "expensedUnits": 0,
+            "costCents": 302
+          }
+        ]
+      },
+      "expectedRecalculated": {
+        "quantityOnHand": 9,
+        "avgUnitCostCents": 53,
+        "expensedQuantity": 0
+      }
+    },
+    {
+      "note": "Tirado mais do que havia: o lote seguinte começa a média",
+      "movements": [
+        {
+          "kind": "in",
+          "quantity": 1,
+          "unitCostCents": 500
+        },
+        {
+          "kind": "out",
+          "quantity": -2,
+          "woId": "w7"
+        },
+        {
+          "kind": "in",
+          "quantity": 4,
+          "unitCostCents": 600
+        }
+      ],
+      "expected": {
+        "quantityOnHand": 3,
+        "avgUnitCostCents": 600,
+        "expensedQuantity": 0,
+        "consumptions": [
+          {
+            "woId": "w7",
+            "quantity": 2,
+            "pricingUnitCostCents": 500,
+            "expensedUnits": 0,
+            "costCents": 1000
+          }
+        ]
+      },
+      "expectedRecalculated": {
+        "quantityOnHand": 3,
+        "avgUnitCostCents": 600,
+        "expensedQuantity": 0
+      }
+    },
+    {
+      "note": "Quebra do que restava, já contabilizado",
+      "movements": [
+        {
+          "kind": "in",
+          "quantity": 2,
+          "unitCostCents": 1200,
+          "expensedUnits": 2,
+          "woId": "w4"
+        },
+        {
+          "kind": "adjust",
+          "quantity": -1
+        },
+        {
+          "kind": "adjust",
+          "quantity": -1
+        }
+      ],
+      "expected": {
+        "quantityOnHand": 0,
+        "avgUnitCostCents": 1200,
+        "expensedQuantity": 0,
+        "consumptions": []
+      },
+      "expectedRecalculated": {
+        "quantityOnHand": 0,
+        "avgUnitCostCents": 1200,
+        "expensedQuantity": 0
+      }
+    },
+    {
+      "note": "Contagem a mais",
+      "movements": [
+        {
+          "kind": "in",
+          "quantity": 3,
+          "unitCostCents": 99
+        },
+        {
+          "kind": "adjust",
+          "quantity": 2
+        }
+      ],
+      "expected": {
+        "quantityOnHand": 5,
+        "avgUnitCostCents": 99,
+        "expensedQuantity": 0,
+        "consumptions": []
+      },
+      "expectedRecalculated": {
+        "quantityOnHand": 5,
+        "avgUnitCostCents": 99,
+        "expensedQuantity": 0
+      }
+    }
+  ],
+  "lots": [
+    {
+      "note": "10 por 6,50 € com portes",
+      "totalCents": 650,
+      "quantity": 10,
+      "expectedUnitCostCents": 65
+    },
+    {
+      "note": "Não divide certo",
+      "totalCents": 1000,
+      "quantity": 3,
+      "expectedUnitCostCents": 333
+    },
+    {
+      "note": "Meio cêntimo, para o par",
+      "totalCents": 125,
+      "quantity": 10,
+      "expectedUnitCostCents": 12
+    },
+    {
+      "note": "Meio cêntimo, para o par de cima",
+      "totalCents": 135,
+      "quantity": 10,
+      "expectedUnitCostCents": 14
+    },
+    {
+      "note": "Oferecido",
+      "totalCents": 0,
+      "quantity": 2,
+      "expectedUnitCostCents": 0
     }
   ]
 }

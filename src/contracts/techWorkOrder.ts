@@ -67,6 +67,8 @@ export const TechClosureSchema = z.strictObject({
   note: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 200, "Must have at most 200 characters").optional(),
   /** Day of the cancellation. */
   closedOn: IsoDateSchema,
+  /** Bought parts whose destination is still to choose. Absent: cancelled before this was asked. */
+  undecidedParts: z.int().min(0).optional(),
 });
 export type TechClosure = z.infer<typeof TechClosureSchema>;
 
@@ -128,6 +130,8 @@ export const TechQuoteLineInputSchema = z.strictObject({
   giftHostId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
   /** Already here: nothing to buy. */
   isInHand: z.boolean(),
+  /** Item of the stock it is taken from when the client approves. Never with isInHand. */
+  stockItemId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 400, "Must have at most 400 characters").optional(),
   /** Counts in the comparison with the shops. */
   comparable: z.boolean(),
   /** Prices of the shops used in this quote, by shop id. */
@@ -248,17 +252,19 @@ export const TechPreviousQuoteSchema = z.strictObject({
 });
 export type TechPreviousQuote = z.infer<typeof TechPreviousQuoteSchema>;
 
+/** purchase: bought for this repair, or already here. stock: taken from tech/main/stockItems. */
 export const TechPartSourceSchema = z.enum(["purchase", "stock"]);
 export type TechPartSource = z.infer<typeof TechPartSourceSchema>;
 
-/** planned: to buy. ordered: bought, on its way. received: here. installed: used in the repair. */
-export const TechPartStateSchema = z.enum(["planned", "ordered", "received", "installed"]);
+/** planned: to buy. ordered: bought, on its way. received: here. installed: used in the repair. When the work order is cancelled: keptInInventory, returnedToSupplier, or backToStock for what came from the stock. */
+export const TechPartStateSchema = z.enum(["planned", "ordered", "received", "installed", "keptInInventory", "returnedToSupplier", "backToStock"]);
 export type TechPartState = z.infer<typeof TechPartStateSchema>;
 
 /** tech/main/workOrders/{woId}/parts/{partId}. Born from the approved quote, or added by the owner. orderedOn exists once it was bought. Rules in test-vectors/tech-part-orders.json. */
 export const TechPartSchema = z.strictObject({
+  /** purchase: bought for this repair, or already here. stock: taken from tech/main/stockItems. */
   source: TechPartSourceSchema,
-  /** planned: to buy. ordered: bought, on its way. received: here. installed: used in the repair. */
+  /** planned: to buy. ordered: bought, on its way. received: here. installed: used in the repair. When the work order is cancelled: keptInInventory, returnedToSupplier, or backToStock for what came from the stock. */
   state: TechPartStateSchema,
   /** Day it arrived, or of the approval when it was already here. The supplier warranty starts on it. */
   receivedOn: IsoDateSchema.optional(),
@@ -289,7 +295,7 @@ export const TechPartSchema = z.strictObject({
   model: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 120, "Must have at most 120 characters"),
   /** Units. */
   quantity: z.int().min(1).max(99),
-  /** Cost of one: the one of the quote until it is bought, then what it really cost. */
+  /** Cost of one: the one of the quote until it is bought, then what it really cost. From the stock, the average on the day it was taken. */
   unitCostCents: CentsSchema,
   /** Shipping paid with it. An order of several parts keeps it all in the first. */
   shippingCents: CentsSchema.optional(),
@@ -297,6 +303,16 @@ export const TechPartSchema = z.strictObject({
   fundingKey: FundingKeySchema.optional(),
   /** Its last bridge event: part-{partId}, then part-{partId}n2, n3… It stays after a cancelled order, so that the next one never repeats it. */
   bridgeEventId: z.string().regex(new RegExp("^part-[A-Za-z0-9]+$", "u")).optional(),
+  /** Item of the stock it came from, or where it was kept. */
+  stockItemId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 400, "Must have at most 400 characters").optional(),
+  /** Its last movement in the stock: {partId}-1, {partId}-2… It stays after the part went back, so that the next one never repeats it. */
+  stockMovementId: z.string().regex(new RegExp("^[A-Za-z0-9]+-[0-9]+$", "u")).optional(),
+  /** Units from the stock whose cost was already booked as the loss of a cancelled work order: they cost 0 here. */
+  expensedUnits: z.int().min(1).max(99).optional(),
+  /** Cancelled work orders that already booked the cost of those units. */
+  expensedWoIds: z.array(z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters")).max(20).optional(),
+  /** The work order was cancelled with it on its way: it goes to the stock when it arrives. */
+  keepOnArrival: z.boolean().optional(),
   margin: TechMarginSchema,
   /** Frozen at the approval. */
   clientUnitCents: CentsSchema,
@@ -316,6 +332,40 @@ export const TechPartSchema = z.strictObject({
   schemaVersion: z.int().min(1),
 });
 export type TechPart = z.infer<typeof TechPartSchema>;
+
+/** expected counts in the loss, but castros-finance is only told once received. none: the supplier does not refund. */
+export const TechRefundStateSchema = z.enum(["expected", "received", "none"]);
+export type TechRefundState = z.infer<typeof TechRefundStateSchema>;
+
+/** Bought parts of a cancelled work order sent back to a supplier (RF-TECH-70). Its key in returnShipments is the {n} of its bridge events. It stays when the work order is reopened. Rules in test-vectors/tech-cancelled-parts.json. */
+export const TechReturnShipmentSchema = z.strictObject({
+  /** Supplier. */
+  supplierId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters").optional(),
+  /** Name of the supplier when the parts were bought. */
+  supplierName: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 80, "Must have at most 80 characters").optional(),
+  partIds: z.array(z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 128, "Must have at most 128 characters")).min(1).max(50),
+  /** Day it was sent. */
+  sentOn: IsoDateSchema,
+  /** Tracking number, or a link. */
+  trackingNumber: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").refine((s) => cpLen(s) <= 300, "Must have at most 300 characters").optional(),
+  /** What it cost to send back. */
+  shippingCents: CentsSchema,
+  /** Absent: already paid, castros-finance is not told. */
+  shippingFundingKey: FundingKeySchema.optional(),
+  /** Its bridge event, once it was paid from a known source. */
+  shippingEventId: z.string().regex(new RegExp("^wo-[A-Za-z0-9]+-ret-[0-9]+$", "u")),
+  /** expected counts in the loss, but castros-finance is only told once received. none: the supplier does not refund. */
+  refund: TechRefundStateSchema,
+  /** Expected, then what was received. Counts 0 with none. */
+  refundCents: CentsSchema,
+  /** Day the money arrived. Only with received. */
+  refundedOn: IsoDateSchema.optional(),
+  /** Where it arrived. Absent: castros-finance is not told. */
+  refundFundingKey: FundingKeySchema.optional(),
+  /** Its bridge event, once received. */
+  refundEventId: z.string().regex(new RegExp("^wo-[A-Za-z0-9]+-rfd-[0-9]+$", "u")),
+});
+export type TechReturnShipment = z.infer<typeof TechReturnShipmentSchema>;
 
 export const TechNumberStatusSchema = z.enum(["provisional", "final"]);
 export type TechNumberStatus = z.infer<typeof TechNumberStatusSchema>;
@@ -382,6 +432,8 @@ export const TechWorkOrderSchema = z.strictObject({
   shippingCostCents: CentsSchema,
   /** Id of the part → what is on its way. Written one by one, as payments. */
   openOrders: z.record(z.string(), TechOpenOrderSchema).optional(),
+  /** Parts sent back to their suppliers, by the {n} of their events. */
+  returnShipments: z.record(z.string(), TechReturnShipmentSchema).optional(),
   payment: TechPaymentStateSchema,
   /** Id → payment. The id is the number of its first event: milliseconds and three random digits, so it is never repeated and sorts by creation. Written one by one, so that two devices never erase each other's. */
   payments: z.record(z.string(), TechPaymentSchema).optional(),
