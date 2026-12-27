@@ -1,0 +1,38 @@
+{
+  "e1": {
+    "kind": "consumable",
+    "description": "Álcool isopropílico",
+    "quantity": 2,
+    "totalCents": 1250,
+    "spentOn": "2026-11-03",
+    "store": "Loja A",
+    "fundingKey": "checking",
+    "bridgeEventId": "ovh-e1",
+    "schemaVersion": 1
+  },
+  "e2": {
+    "kind": "tool",
+    "description": "Estação de soldar",
+    "quantity": 1,
+    "totalCents": 4590,
+    "spentOn": "2026-11-15",
+    "store": "Loja B",
+    "fundingKey": "checking",
+    "bridgeEventId": "ovh-e2n2",
+    "notes": "Com três pontas.",
+    "warrantyUntil": "2029-11-15",
+    "schemaVersion": 1
+  },
+  "e3": {
+    "kind": "tool",
+    "description": "Pinça curva",
+    "quantity": 1,
+    "totalCents": 390,
+    "spentOn": "2026-09-10",
+    "gone": {
+      "on": "2026-12-01",
+      "reason": "broken"
+    },
+    "schemaVersion": 1
+  }
+}

@@ -79,6 +79,7 @@ stateDiagram-v2
 - A **part** makes one event when it is bought, with its shipping (the shipping of a purchase with several parts goes in the first one). After a reversal it goes on in `part-{partId}n2`, `n3`… Correcting only the supplier, the tracking or the warranty writes no event. Reference results: [`tech-part-orders.json`](../../contracts/test-vectors/tech-part-orders.json).
 - A **return to a supplier** has its own number, made like the one of a payment. Its shipping makes an event at once. Its refund makes one only when it is marked as received, with the real amount: what is only expected never reaches Finance. Reference results: [`tech-cancelled-parts.json`](../../contracts/test-vectors/tech-cancelled-parts.json).
 - A **stock lot** makes one event with the total paid. Taking parts from the stock, or keeping them there, moves no money and writes none.
+- A **consumable or tool** makes one event with the total paid, described only as "Consumíveis · compra" or "Ferramentas · compra". After a reversal it goes on in `ovh-{expenseId}n2`, `n3`… Already paid, or gone (broken, sold, lost): no event. Reference results: [`tech-overhead.json`](../../contracts/test-vectors/tech-overhead.json).
 - A change that does not move money (deposit ↔ payment) writes no event.
 - An event confirmed while the phone had no connection: the rules refuse the rewritten event and everything written with it. The app tells the owner, who corrects it again.
 - A work order that gets its final number updates the number shown by its `pending` events.

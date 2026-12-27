@@ -918,6 +918,26 @@
         }
       }
     },
+    "techWarrantyCost": {
+      "x-type-name": "TechWarrantyCost",
+      "description": "Parts and shipping added after the first delivery (isWarrantyWork). They lower the profit of the month of the last re-delivery, not of the first delivery (test-vectors/tech-profit.json).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partsCents",
+        "shippingCents"
+      ],
+      "properties": {
+        "partsCents": {
+          "description": "Cost of those parts.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "shippingCents": {
+          "description": "Cost of their shipping.",
+          "$ref": "common.schema.json#/$defs/cents"
+        }
+      }
+    },
     "techWorkOrder": {
       "x-type-name": "TechWorkOrder",
       "description": "tech/main/workOrders/{woId}",
@@ -1084,6 +1104,10 @@
         "shippingCostCents": {
           "description": "Cost of the shipping. Same as partsCostCents.",
           "$ref": "common.schema.json#/$defs/cents"
+        },
+        "warrantyCost": {
+          "description": "What the returns in warranty cost, already inside partsCostCents and shippingCostCents. Absent: nothing.",
+          "$ref": "#/$defs/techWarrantyCost"
         },
         "openOrders": {
           "description": "Id of the part → what is on its way. Written one by one, as payments.",

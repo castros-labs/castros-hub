@@ -40,7 +40,7 @@ flowchart LR
   F --> Fk["market 📄"] --> Fq["quotes"]
 
   T --> Tm["main 📄"]
-  Tm --> T1["clients"] & T2["devices"] & T3["workOrders"] & T4["stockItems"] & T5["stockMovements"] & T6["overheadExpenses"] & T7["counters"] & T8["testSessions"] & T9["monthlyStats"] & T10["priceBook"] & T11["suppliers"]
+  Tm --> T1["clients"] & T2["devices"] & T3["workOrders"] & T4["stockItems"] & T5["stockMovements"] & T6["overheadExpenses"] & T7["counters"] & T8["testSessions"] & T10["priceBook"] & T11["suppliers"]
   T3 --> T3a["parts"] & T3c["photos"] & T3d["diagnostics"] & T3e["documents"]
   T10 --> T10a["observations"]
 
@@ -303,6 +303,7 @@ Written by the app at the first open of a new month: `liquidityCents`, `emergenc
 | `previousQuote` | map | | `{ quote, internal, status }`: the approved quote and the state it had, while a newer one waits for the client. Put back if the client declines |
 | `finalPriceCents`, `laborCents`, `shippingClientCents` | int | | Total (multiple of 5 €) = Σ client part prices + shipping charged (cost rounded up to the euro) + labour. Labour starts at 20,00 € and absorbs rounding and the competitor adjustment. Written when the quote is approved, or typed at the delivery |
 | `partsCostCents`, `partsClientCents`, `shippingCostCents` | int | ✔ | Written with the parts when a quote is approved or taken back; maintained with `increment()` once parts are added one by one (cost includes gifts; client excludes them) |
+| `warrantyCost` | map | | `{ partsCents, shippingCents }`: the share of `partsCostCents` and `shippingCostCents` bought during a return in warranty. It counts in the profit of the month of `redeliveredOn`. Absent when there is none |
 | `payment` | map | ✔ | `{ status: unpaid\|partial\|paid\|settled\|depositToRefund, paidCents, depositCents }`. The last two states are of a cancelled WO. Summary when the WO was last written: readers add it up from `payments` |
 | `payments` | map `<paymentId, payment>` | | `{ kind: deposit\|payment\|refund, amountCents, method: cash\|mbway\|transfer, receivedOn, fundingKey, eventId, annulledAt }`. `paymentId`: digits only, unique without a connection. Clients write **only the key of the payment they change**, so two devices keep both. Never deleted: `annulledAt` stops it from counting. `eventId` is its current bridge event |
 | `openOrders` | map `<partId, order>` | | What is on its way: `{ description, orderedOn, expectedOn }`. The bench shows late orders without reading the parts. Clients write **only the key of the part they change** |
@@ -339,10 +340,9 @@ A WO is physically deleted only in `received` (created by mistake), with a conne
 | `stockMovements/{id}` | **Create only.** `itemId`, `kind` (`in`, `out`, `adjust`), `quantity` (signed), `unitCostCents`, `expensedUnits`, `undoes` (movement it takes back), `movedOn`, `at` (order of the average), `woId`, `partId`, `note` (reason of an `adjust`). Of a lot: `totalCents` (shipping included), `supplierId`, `supplierName`, `fundingKey` (event `stk-{id}`). ID of a movement of a part: `{partId}-{n}`, the same on every phone |
 | `priceBook/{entryId}` | Price book fed by every quote line. ID = `partKey` with `/` as `-`: the same part is never written twice. `partKey` (normalised `category\|model\|partType`, or the description instead of the type for `accessory` and `other`), `deviceCategory`, `model`, `partType`, `description`, `comparable` (bool), `competitors` (map `shopId → {priceCents, observedOn, note}`: service prices, labour included), `lastCostCents`, `lastClientUnitCents`, `lastMargin` (as in a part), `lastStatus` (comparison of the last quote), `lastQuotedOn`, `quotedIn` (WO ids, `arrayUnion`). Internal only |
 | `priceBook/{entryId}/observations/{id}` | Append-only history, ID `cost-{woId}-{date}` or `{shopId}-{date}`: `kind` (`competitor`, `cost`), `shopId`, `priceCents`, `observedOn`, `woId` |
-| `overheadExpenses/{id}` | "Consumíveis & Ferramentas" tab (never linked to a WO): `kind` (`consumable`, `tool`), `spentOn`, `store`, `description`, `quantity`, `totalCents`, `fundingKey`, `bridgeEventId`, `invoice`, `notes`, `deletedAt` |
+| `overheadExpenses/{id}` | "Consumíveis & Ferramentas" tab (never linked to a WO): `kind` (`consumable`, `tool`), `spentOn`, `store`, `description`, `quantity`, `totalCents` (all of it, shipping included), `fundingKey` (absent: already paid, no event), `bridgeEventId`, `invoice`, `notes`, `deletedAt`. Only of a tool: `warrantyUntil`, `gone` (`{on, reason: broken\|sold\|lost}`) |
 | `counters/workOrders` | `next` (int). The prefix `WO-` and the 4 digits are fixed |
 | `testSessions/{token}` | ID = token (12 chars `[A-Za-z0-9_-]`, single use). Every Castro's Test / `/check` session and every checklist run of a WO: `woId`, `seq`, `phase` (`pre`, `post`), `status` (`open`, `imported`, `cancelledInTest`, `cancelledInTech`), `createdAt`, `closedAt`, `diagnosticId`, `cancellation {source: test\|tech, reasonCode 1–6, reasonText ≤ 60, cancelledAt}`, `linkedManually`. Never deleted; open ≥ 24 h → alert `testSessionOpen` |
-| `monthlyStats/{YYYY-MM}` | By `deliveredOn` (cancelled-WO losses by `closedOn`, warranty rework by re-delivery, consumables & tools by `spentOn`): `deliveredCount`, `closedCount`, `revenueCents`, `partsCents` (cost, expensed units at 0), `shippingCents`, `warrantyCostCents`, `closedLossCents`, `overheadCents` (consumables & tools), `byCategory {phone: n, …}` (via `increment`). Profit = revenue − parts − shipping − warranty − closedLoss − overhead, derived on read. Quotes are free: no fees |
 
 ## `testCatalog` domain
 
@@ -372,7 +372,8 @@ The platform `tech` marks manual checklists (Consola, Desktop, Smartwatch, Outro
 |---|---|---|---|
 | `transactions` | ~2 500 | 0.6 KB | ≈ 1.5 MB/year |
 | `workOrders` (+ subcollections) | ~80 WOs, ~600 docs | 1–5 KB | Diagnostics up to ~8 KB |
-| `summaries`, `monthlyStats` | 12 + 12 | 1 KB | Dashboards read these |
+| `summaries` | 12 | 1 KB | The Finance dashboards read these |
+| `overheadExpenses` | ~50 | 0.3 KB | With the WOs, they give the profit of the Tech |
 | `finance/main/writes` | ~5 000 | 0.2 KB | ≈ 1 MB/year. One per batch, never read by a screen |
 | Everything | — | — | **< 20 MB after 5 years**, i.e. ~2% of the 1 GiB Spark limit |
 

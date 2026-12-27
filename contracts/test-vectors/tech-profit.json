@@ -1,131 +1,710 @@
 {
-  "description": "Monthly hobby P&L counted on deliveredOn. Closed (cancelled) WOs add their closure loss (purchased parts + shipping + return shipping - refunds) on closedOn, with no revenue (quotes are free). Warranty rework costs on the re-delivery month; consumables & tools on spentOn. profit = revenue - parts cost - shipping - warrantyCost - closedLoss - consumables/tools. A part kept in inventory from a cancelled WO has its cost already expensed, so a later WO that uses it counts 0 for that unit. avgProfitPerWo = margin of WOs delivered that month (minus warranty rework costs booked that month) / deliveredCount; excludes closed losses and consumables/tools.",
-  "workOrders": [
+  "description": "Profit of the hobby by month and by year, worked out from the work orders and from the consumables and tools; no totals are stored. Revenue, parts and shipping (with the return shipping, less the refunds, of parts sent back before it was reopened) count on deliveredOn, paid or not. warrantyCost, which is inside the costs of the work order, counts on redeliveredOn; without it, on deliveredOn once it is delivered. A cancelled work order counts its loss on closedOn (undecidedCount: some of its bought parts still have no destination, so it can change). Consumables and tools count on spentOn. profit = revenue - parts - shipping - warrantyCost - closedLoss - overhead. avgProfitPerWo = (revenue - parts - shipping - warrantyCost) / deliveredCount, half-even; null without deliveries. A part kept from a cancelled work order was already booked there: the work order that uses it counts 0.",
+  "cases": [
     {
-      "id": "w1",
-      "status": "delivered",
-      "deliveredOn": "2026-03-04",
-      "finalPriceCents": 7000,
-      "partsCostCents": 4100,
-      "shippingCostCents": 0,
-      "category": "phone"
-    },
-    {
-      "id": "w2",
-      "status": "delivered",
-      "deliveredOn": "2026-03-28",
-      "finalPriceCents": 12000,
-      "partsCostCents": 5757,
-      "shippingCostCents": 0,
-      "category": "laptop"
-    },
-    {
-      "id": "w3",
-      "status": "delivered",
-      "deliveredOn": "2026-04-02",
-      "finalPriceCents": 1000,
-      "partsCostCents": 0,
-      "shippingCostCents": 0,
-      "category": "other"
-    },
-    {
-      "id": "w4",
-      "status": "closed",
-      "closedOn": "2026-03-15",
-      "category": "laptop",
-      "closure": {
-        "outcome": "cancelled",
-        "reason": "Cliente recusou o orçamento",
-        "lossCents": 1200,
-        "note": "Teclado comprado (12,00 €) guardado em inventário com custo já contabilizado"
-      }
-    },
-    {
-      "id": "w5",
-      "status": "ready",
-      "finalPriceCents": 8500,
-      "partsCostCents": 3000,
-      "shippingCostCents": 645,
-      "category": "phone"
-    },
-    {
-      "id": "w6",
-      "status": "delivered",
-      "deliveredOn": "2026-03-10",
-      "finalPriceCents": 6500,
-      "partsCostCents": 3462,
-      "shippingCostCents": 0,
-      "category": "phone",
-      "warrantyRework": {
-        "redeliveredOn": "2026-04-20",
-        "extraCostCents": 1500
-      }
-    },
-    {
-      "id": "w7",
-      "status": "closed",
-      "closedOn": "2026-04-08",
-      "category": "phone",
-      "closure": {
-        "outcome": "cancelled",
-        "reason": "Peça indisponível",
-        "lossCents": 1067,
-        "note": "Ecrã + bateria devolvidos ao fornecedor: 62,16 + 6,17 + 4,50 − 62,16"
-      }
-    },
-    {
-      "id": "w8",
-      "status": "delivered",
-      "deliveredOn": "2026-04-22",
-      "finalPriceCents": 3500,
-      "partsCostCents": 0,
-      "shippingCostCents": 0,
-      "category": "laptop",
-      "note": "Usa o teclado guardado da w4: custo já contabilizado em março, conta 0 aqui"
-    }
-  ],
-  "overheadExpenses": [
-    {
-      "spentOn": "2026-03-12",
-      "totalCents": 294
-    },
-    {
-      "spentOn": "2026-04-05",
-      "totalCents": 527
-    }
-  ],
-  "expectedMonthly": {
-    "2026-03": {
-      "deliveredCount": 3,
-      "closedCount": 1,
-      "revenueCents": 25500,
-      "partsCents": 13319,
-      "shippingCents": 0,
-      "warrantyCostCents": 0,
-      "closedLossCents": 1200,
-      "overheadCents": 294,
-      "profitCents": 10687,
-      "byCategory": {
-        "phone": 2,
-        "laptop": 1
+      "note": "Dois meses",
+      "workOrders": [
+        {
+          "id": "w1",
+          "status": "delivered",
+          "deliveredOn": "2026-03-04",
+          "finalPriceCents": 7000,
+          "partsCostCents": 4100,
+          "shippingCostCents": 0,
+          "category": "phone"
+        },
+        {
+          "id": "w2",
+          "status": "delivered",
+          "deliveredOn": "2026-03-28",
+          "finalPriceCents": 12000,
+          "partsCostCents": 5757,
+          "shippingCostCents": 0,
+          "category": "laptop"
+        },
+        {
+          "id": "w3",
+          "status": "delivered",
+          "deliveredOn": "2026-04-02",
+          "finalPriceCents": 1000,
+          "partsCostCents": 0,
+          "shippingCostCents": 0,
+          "category": "other"
+        },
+        {
+          "id": "w4",
+          "status": "closed",
+          "category": "laptop",
+          "partsCostCents": 1200,
+          "shippingCostCents": 0,
+          "closure": {
+            "closedOn": "2026-03-15",
+            "undecidedParts": 0
+          },
+          "note": "Teclado comprado guardado em inventário: o custo fica aqui"
+        },
+        {
+          "id": "w5",
+          "status": "ready",
+          "finalPriceCents": 8500,
+          "partsCostCents": 3000,
+          "shippingCostCents": 645,
+          "category": "phone"
+        },
+        {
+          "id": "w6",
+          "status": "delivered",
+          "deliveredOn": "2026-03-10",
+          "finalPriceCents": 6500,
+          "partsCostCents": 4962,
+          "shippingCostCents": 0,
+          "category": "phone",
+          "redeliveredOn": "2026-04-20",
+          "warrantyCost": {
+            "partsCents": 1500,
+            "shippingCents": 0
+          },
+          "note": "Voltou em garantia: a peça nova conta em abril"
+        },
+        {
+          "id": "w7",
+          "status": "closed",
+          "category": "phone",
+          "partsCostCents": 6216,
+          "shippingCostCents": 617,
+          "returnShipments": {
+            "1": {
+              "shippingCents": 450,
+              "refund": "received",
+              "refundCents": 6216
+            }
+          },
+          "closure": {
+            "closedOn": "2026-04-08",
+            "undecidedParts": 0
+          },
+          "note": "Ecrã e bateria devolvidos: 62,16 + 6,17 + 4,50 − 62,16"
+        },
+        {
+          "id": "w8",
+          "status": "delivered",
+          "deliveredOn": "2026-04-22",
+          "finalPriceCents": 3500,
+          "partsCostCents": 0,
+          "shippingCostCents": 0,
+          "category": "laptop",
+          "note": "Usa o teclado guardado da w4: custo já contabilizado em março, conta 0 aqui"
+        }
+      ],
+      "overheadExpenses": [
+        {
+          "kind": "consumable",
+          "spentOn": "2026-03-12",
+          "totalCents": 294
+        },
+        {
+          "kind": "tool",
+          "spentOn": "2026-04-05",
+          "totalCents": 527
+        }
+      ],
+      "expectedMonthly": {
+        "2026-03": {
+          "deliveredCount": 3,
+          "closedCount": 1,
+          "undecidedCount": 0,
+          "revenueCents": 25500,
+          "partsCents": 13319,
+          "shippingCents": 0,
+          "warrantyCostCents": 0,
+          "closedLossCents": 1200,
+          "overheadCents": 294,
+          "profitCents": 10687,
+          "byCategory": {
+            "phone": 2,
+            "laptop": 1
+          },
+          "avgProfitPerWoCents": 4060
+        },
+        "2026-04": {
+          "deliveredCount": 2,
+          "closedCount": 1,
+          "undecidedCount": 0,
+          "revenueCents": 4500,
+          "partsCents": 0,
+          "shippingCents": 0,
+          "warrantyCostCents": 1500,
+          "closedLossCents": 1067,
+          "overheadCents": 527,
+          "profitCents": 1406,
+          "byCategory": {
+            "other": 1,
+            "laptop": 1
+          },
+          "avgProfitPerWoCents": 1500
+        },
+        "2026-05": {
+          "deliveredCount": 0,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 0,
+          "partsCents": 0,
+          "shippingCents": 0,
+          "warrantyCostCents": 0,
+          "closedLossCents": 0,
+          "overheadCents": 0,
+          "profitCents": 0,
+          "byCategory": {},
+          "avgProfitPerWoCents": null
+        }
       },
-      "avgProfitPerWoCents": 4060
+      "expectedYearly": {
+        "2026": {
+          "deliveredCount": 5,
+          "closedCount": 2,
+          "undecidedCount": 0,
+          "revenueCents": 30000,
+          "partsCents": 13319,
+          "shippingCents": 0,
+          "warrantyCostCents": 1500,
+          "closedLossCents": 2267,
+          "overheadCents": 821,
+          "profitCents": 12093,
+          "byCategory": {
+            "phone": 2,
+            "laptop": 2,
+            "other": 1
+          },
+          "avgProfitPerWoCents": 3036
+        }
+      }
     },
-    "2026-04": {
-      "deliveredCount": 2,
-      "closedCount": 1,
-      "revenueCents": 4500,
-      "partsCents": 0,
-      "shippingCents": 0,
-      "warrantyCostCents": 1500,
-      "closedLossCents": 1067,
-      "overheadCents": 527,
-      "profitCents": 1406,
-      "byCategory": {
-        "other": 1,
-        "laptop": 1
+    {
+      "note": "Reaberta depois de cancelada: os portes de devolução e o reembolso contam com ela, na entrega",
+      "workOrders": [
+        {
+          "id": "r1",
+          "status": "delivered",
+          "deliveredOn": "2026-05-12",
+          "finalPriceCents": 9000,
+          "partsCostCents": 7700,
+          "shippingCostCents": 900,
+          "category": "phone",
+          "returnShipments": {
+            "1": {
+              "shippingCents": 450,
+              "refund": "expected",
+              "refundCents": 3850
+            }
+          }
+        },
+        {
+          "id": "r2",
+          "status": "delivered",
+          "deliveredOn": "2026-05-13",
+          "finalPriceCents": 5000,
+          "partsCostCents": 2000,
+          "shippingCostCents": 0,
+          "category": "phone",
+          "returnShipments": {
+            "1": {
+              "shippingCents": 300,
+              "refund": "none",
+              "refundCents": 2000
+            }
+          }
+        }
+      ],
+      "overheadExpenses": [],
+      "expectedMonthly": {
+        "2026-05": {
+          "deliveredCount": 2,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 14000,
+          "partsCents": 9700,
+          "shippingCents": -2200,
+          "warrantyCostCents": 0,
+          "closedLossCents": 0,
+          "overheadCents": 0,
+          "profitCents": 6500,
+          "byCategory": {
+            "phone": 2
+          },
+          "avgProfitPerWoCents": 3250
+        }
+      }
+    },
+    {
+      "note": "Em garantia sem nova entrega: o que já custou espera por ela",
+      "workOrders": [
+        {
+          "id": "g1",
+          "status": "inWarranty",
+          "deliveredOn": "2026-05-02",
+          "finalPriceCents": 6000,
+          "partsCostCents": 4500,
+          "shippingCostCents": 350,
+          "category": "phone",
+          "warrantyCost": {
+            "partsCents": 2000,
+            "shippingCents": 350
+          }
+        },
+        {
+          "id": "g2",
+          "status": "ready",
+          "deliveredOn": "2026-05-03",
+          "finalPriceCents": 3000,
+          "partsCostCents": 800,
+          "shippingCostCents": 0,
+          "category": "phone",
+          "warrantyCost": {
+            "partsCents": 800,
+            "shippingCents": 0
+          }
+        }
+      ],
+      "overheadExpenses": [],
+      "expectedMonthly": {
+        "2026-05": {
+          "deliveredCount": 2,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 9000,
+          "partsCents": 2500,
+          "shippingCents": 0,
+          "warrantyCostCents": 0,
+          "closedLossCents": 0,
+          "overheadCents": 0,
+          "profitCents": 6500,
+          "byCategory": {
+            "phone": 2
+          },
+          "avgProfitPerWoCents": 3250
+        },
+        "2026-06": {
+          "deliveredCount": 0,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 0,
+          "partsCents": 0,
+          "shippingCents": 0,
+          "warrantyCostCents": 0,
+          "closedLossCents": 0,
+          "overheadCents": 0,
+          "profitCents": 0,
+          "byCategory": {},
+          "avgProfitPerWoCents": null
+        }
+      }
+    },
+    {
+      "note": "Entregue outra vez, com portes: só esses custos passam para esse mês",
+      "workOrders": [
+        {
+          "id": "g1",
+          "status": "delivered",
+          "deliveredOn": "2026-05-02",
+          "redeliveredOn": "2026-06-09",
+          "finalPriceCents": 6000,
+          "partsCostCents": 4500,
+          "shippingCostCents": 350,
+          "category": "phone",
+          "warrantyCost": {
+            "partsCents": 2000,
+            "shippingCents": 350
+          }
+        }
+      ],
+      "overheadExpenses": [],
+      "expectedMonthly": {
+        "2026-05": {
+          "deliveredCount": 1,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 6000,
+          "partsCents": 2500,
+          "shippingCents": 0,
+          "warrantyCostCents": 0,
+          "closedLossCents": 0,
+          "overheadCents": 0,
+          "profitCents": 3500,
+          "byCategory": {
+            "phone": 1
+          },
+          "avgProfitPerWoCents": 3500
+        },
+        "2026-06": {
+          "deliveredCount": 0,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 0,
+          "partsCents": 0,
+          "shippingCents": 0,
+          "warrantyCostCents": 2350,
+          "closedLossCents": 0,
+          "overheadCents": 0,
+          "profitCents": -2350,
+          "byCategory": {},
+          "avgProfitPerWoCents": null
+        }
+      }
+    },
+    {
+      "note": "Peça junta depois da entrega sem ter voltado em garantia: conta no mês da entrega",
+      "workOrders": [
+        {
+          "id": "g3",
+          "status": "delivered",
+          "deliveredOn": "2026-05-20",
+          "finalPriceCents": 4000,
+          "partsCostCents": 1000,
+          "shippingCostCents": 0,
+          "category": "phone",
+          "warrantyCost": {
+            "partsCents": 1000,
+            "shippingCents": 0
+          }
+        }
+      ],
+      "overheadExpenses": [],
+      "expectedMonthly": {
+        "2026-05": {
+          "deliveredCount": 1,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 4000,
+          "partsCents": 0,
+          "shippingCents": 0,
+          "warrantyCostCents": 1000,
+          "closedLossCents": 0,
+          "overheadCents": 0,
+          "profitCents": 3000,
+          "byCategory": {
+            "phone": 1
+          },
+          "avgProfitPerWoCents": 3000
+        }
+      }
+    },
+    {
+      "note": "Voltou de novo e ainda não foi entregue: fica no mês da última entrega",
+      "workOrders": [
+        {
+          "id": "g4",
+          "status": "inWarranty",
+          "deliveredOn": "2026-05-02",
+          "redeliveredOn": "2026-06-01",
+          "finalPriceCents": 6000,
+          "partsCostCents": 2500,
+          "shippingCostCents": 0,
+          "category": "phone",
+          "warrantyCost": {
+            "partsCents": 2500,
+            "shippingCents": 0
+          }
+        }
+      ],
+      "overheadExpenses": [],
+      "expectedMonthly": {
+        "2026-05": {
+          "deliveredCount": 1,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 6000,
+          "partsCents": 0,
+          "shippingCents": 0,
+          "warrantyCostCents": 0,
+          "closedLossCents": 0,
+          "overheadCents": 0,
+          "profitCents": 6000,
+          "byCategory": {
+            "phone": 1
+          },
+          "avgProfitPerWoCents": 6000
+        },
+        "2026-06": {
+          "deliveredCount": 0,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 0,
+          "partsCents": 0,
+          "shippingCents": 0,
+          "warrantyCostCents": 2500,
+          "closedLossCents": 0,
+          "overheadCents": 0,
+          "profitCents": -2500,
+          "byCategory": {},
+          "avgProfitPerWoCents": null
+        }
+      }
+    },
+    {
+      "note": "Cancelada com peças por decidir: conta tudo e pode mudar",
+      "workOrders": [
+        {
+          "id": "c1",
+          "status": "closed",
+          "partsCostCents": 3850,
+          "shippingCostCents": 390,
+          "category": "phone",
+          "closure": {
+            "closedOn": "2026-05-31",
+            "undecidedParts": 1
+          }
+        },
+        {
+          "id": "c2",
+          "status": "closed",
+          "partsCostCents": 1500,
+          "shippingCostCents": 0,
+          "category": "phone",
+          "closure": {
+            "closedOn": "2026-05-30"
+          }
+        },
+        {
+          "id": "c3",
+          "status": "closed",
+          "partsCostCents": 0,
+          "shippingCostCents": 0,
+          "category": "phone",
+          "closure": {
+            "closedOn": "2026-05-30"
+          }
+        },
+        {
+          "id": "c4",
+          "status": "closed",
+          "partsCostCents": 6000,
+          "shippingCostCents": 0,
+          "category": "phone",
+          "returnShipments": {
+            "1": {
+              "shippingCents": 0,
+              "refund": "expected",
+              "refundCents": 6500
+            }
+          },
+          "closure": {
+            "closedOn": "2026-05-29",
+            "undecidedParts": 0
+          }
+        }
+      ],
+      "overheadExpenses": [],
+      "expectedMonthly": {
+        "2026-05": {
+          "deliveredCount": 0,
+          "closedCount": 4,
+          "undecidedCount": 2,
+          "revenueCents": 0,
+          "partsCents": 0,
+          "shippingCents": 0,
+          "warrantyCostCents": 0,
+          "closedLossCents": 5240,
+          "overheadCents": 0,
+          "profitCents": -5240,
+          "byCategory": {},
+          "avgProfitPerWoCents": null
+        }
+      }
+    },
+    {
+      "note": "Por acabar ou reaberta não conta em nenhum mês",
+      "workOrders": [
+        {
+          "id": "o1",
+          "status": "repairing",
+          "finalPriceCents": 8500,
+          "partsCostCents": 3000,
+          "shippingCostCents": 0,
+          "category": "phone"
+        },
+        {
+          "id": "o2",
+          "status": "ready",
+          "finalPriceCents": 8500,
+          "partsCostCents": 3000,
+          "shippingCostCents": 0,
+          "category": "phone"
+        }
+      ],
+      "overheadExpenses": [],
+      "expectedMonthly": {
+        "2026-05": {
+          "deliveredCount": 0,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 0,
+          "partsCents": 0,
+          "shippingCents": 0,
+          "warrantyCostCents": 0,
+          "closedLossCents": 0,
+          "overheadCents": 0,
+          "profitCents": 0,
+          "byCategory": {},
+          "avgProfitPerWoCents": null
+        }
       },
-      "avgProfitPerWoCents": 1500
+      "expectedYearly": {
+        "2026": {
+          "deliveredCount": 0,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 0,
+          "partsCents": 0,
+          "shippingCents": 0,
+          "warrantyCostCents": 0,
+          "closedLossCents": 0,
+          "overheadCents": 0,
+          "profitCents": 0,
+          "byCategory": {},
+          "avgProfitPerWoCents": null
+        }
+      }
+    },
+    {
+      "note": "Gasto apagado não conta; sem entregas não há média",
+      "workOrders": [],
+      "overheadExpenses": [
+        {
+          "kind": "consumable",
+          "spentOn": "2026-05-01",
+          "totalCents": 799
+        },
+        {
+          "kind": "consumable",
+          "spentOn": "2026-05-31",
+          "totalCents": 1250,
+          "deletedAt": "2026-05-31T18:00:00Z"
+        },
+        {
+          "kind": "tool",
+          "spentOn": "2026-04-30",
+          "totalCents": 4590
+        }
+      ],
+      "expectedMonthly": {
+        "2026-05": {
+          "deliveredCount": 0,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 0,
+          "partsCents": 0,
+          "shippingCents": 0,
+          "warrantyCostCents": 0,
+          "closedLossCents": 0,
+          "overheadCents": 799,
+          "profitCents": -799,
+          "byCategory": {},
+          "avgProfitPerWoCents": null
+        }
+      },
+      "expectedYearly": {
+        "2026": {
+          "deliveredCount": 0,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 0,
+          "partsCents": 0,
+          "shippingCents": 0,
+          "warrantyCostCents": 0,
+          "closedLossCents": 0,
+          "overheadCents": 5389,
+          "profitCents": -5389,
+          "byCategory": {},
+          "avgProfitPerWoCents": null
+        }
+      }
+    },
+    {
+      "note": "Oferecida e abaixo do custo: a média arredonda ao par",
+      "workOrders": [
+        {
+          "id": "m1",
+          "status": "delivered",
+          "deliveredOn": "2026-12-31",
+          "finalPriceCents": 0,
+          "partsCostCents": 1205,
+          "shippingCostCents": 0,
+          "category": "phone"
+        },
+        {
+          "id": "m2",
+          "status": "delivered",
+          "deliveredOn": "2026-12-01",
+          "finalPriceCents": 500,
+          "partsCostCents": 0,
+          "shippingCostCents": 0,
+          "category": "tablet"
+        },
+        {
+          "id": "m3",
+          "status": "delivered",
+          "deliveredOn": "2027-01-01",
+          "finalPriceCents": 2500,
+          "partsCostCents": 0,
+          "shippingCostCents": 0,
+          "category": "phone"
+        }
+      ],
+      "overheadExpenses": [],
+      "expectedMonthly": {
+        "2026-12": {
+          "deliveredCount": 2,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 500,
+          "partsCents": 1205,
+          "shippingCents": 0,
+          "warrantyCostCents": 0,
+          "closedLossCents": 0,
+          "overheadCents": 0,
+          "profitCents": -705,
+          "byCategory": {
+            "phone": 1,
+            "tablet": 1
+          },
+          "avgProfitPerWoCents": -352
+        },
+        "2027-01": {
+          "deliveredCount": 1,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 2500,
+          "partsCents": 0,
+          "shippingCents": 0,
+          "warrantyCostCents": 0,
+          "closedLossCents": 0,
+          "overheadCents": 0,
+          "profitCents": 2500,
+          "byCategory": {
+            "phone": 1
+          },
+          "avgProfitPerWoCents": 2500
+        }
+      },
+      "expectedYearly": {
+        "2026": {
+          "deliveredCount": 2,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 500,
+          "partsCents": 1205,
+          "shippingCents": 0,
+          "warrantyCostCents": 0,
+          "closedLossCents": 0,
+          "overheadCents": 0,
+          "profitCents": -705,
+          "byCategory": {
+            "phone": 1,
+            "tablet": 1
+          },
+          "avgProfitPerWoCents": -352
+        }
+      }
     }
-  }
+  ]
 }

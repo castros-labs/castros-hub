@@ -24,6 +24,16 @@ abstract final class PtFormat {
   static String date(LisbonDate date) =>
       '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
 
+  /// `2026-03` → `março de 2026`.
+  static String month(YearMonth month) => '${monthName(month.month)} de ${month.year}';
+
+  static String monthName(int month) => _months[month - 1];
+
+  static const _months = [
+    'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', //
+    'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+  ];
+
   static String _group(String digits) {
     final buffer = StringBuffer();
     for (var i = 0; i < digits.length; i++) {

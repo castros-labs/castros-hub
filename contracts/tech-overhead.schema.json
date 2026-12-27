@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/tech-overhead.schema.json",
+  "title": "castro's tech consumables and tools",
+  "description": "What is bought for the workshop and not for a repair (castros-tech docs/04-domain/consumables-and-tools.md). No work order ever shows or adds it: it only lowers the profit of the month. Internal: never in anything the client sees. createdAt and updatedAt are Firestore timestamps handled by the repositories and are not part of these shapes.",
+  "$defs": {
+    "techOverheadExpense": {
+      "x-type-name": "TechOverheadExpense",
+      "description": "tech/main/overheadExpenses/{expenseId}. Rules in test-vectors/tech-overhead.json.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "description",
+        "quantity",
+        "totalCents",
+        "spentOn",
+        "schemaVersion"
+      ],
+      "properties": {
+        "kind": {
+          "x-type-name": "TechOverheadKind",
+          "description": "consumable: used up. tool: stays, and is in the register of tools.",
+          "enum": [
+            "consumable",
+            "tool"
+          ]
+        },
+        "description": {
+          "description": "What it is.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "quantity": {
+          "description": "Units. Only information: the cost is totalCents.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9999
+        },
+        "totalCents": {
+          "description": "What it cost in all, shipping included. 0 when it was offered.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "spentOn": {
+          "description": "Day of the purchase: the month whose profit it lowers.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "store": {
+          "description": "Where it was bought.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "fundingKey": {
+          "description": "Absent: already paid, castros-finance is not told.",
+          "$ref": "common.schema.json#/$defs/fundingKey"
+        },
+        "bridgeEventId": {
+          "description": "Its last bridge event: ovh-{expenseId}, then ovh-{expenseId}n2, n3… after castros-finance dealt with the one before.",
+          "type": "string",
+          "pattern": "^ovh-[A-Za-z0-9]+$"
+        },
+        "notes": {
+          "description": "Notes.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "warrantyUntil": {
+          "description": "Of a tool: last day of its warranty.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "gone": {
+          "description": "Of a tool the owner no longer has. What it cost still counts.",
+          "$ref": "#/$defs/techToolGone"
+        },
+        "deletedAt": {
+          "description": "Recorded by mistake: it stops counting.",
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "techToolGone": {
+      "x-type-name": "TechToolGone",
+      "description": "Why and since when a tool is gone.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "reason"
+      ],
+      "properties": {
+        "on": {
+          "description": "Day it was marked.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "reason": {
+          "x-type-name": "TechToolGoneReason",
+          "description": "Reason.",
+          "enum": [
+            "broken",
+            "sold",
+            "lost"
+          ]
+        }
+      }
+    }
+  }
+}

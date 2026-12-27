@@ -29,6 +29,8 @@ Checks beyond JSON Schema:
     refusals follow the rules.
   * Parts: costs, purchase events, supplier warranty and what a new quote or the last part
     to arrive changes follow the rules.
+  * Consumables and tools: totals, purchase events and the register follow the rules, and the
+    profit of each month and year is the one of its work orders and expenses.
   * Work orders: changes of state and the last day of warranty follow the rules.
   * Site content: checksum matches; public tracking ids are the SHA-256 of their input.
   * WO document: subtotal/total/labour arithmetic is consistent.
@@ -656,6 +658,112 @@ for c in cancelled["events"]:
     written = shipment_events(c.get("before"), c.get("after"), c.get("statuses", {}))
     if written != c["expected"]:
         errors.append(f"cancelled parts, events: {c['note']}: {written}")
+
+# ---------------------------------------------------------------- consumables, tools and profit
+def overhead_totals(expenses: list[dict], period: str) -> dict:
+    counted = [e for e in expenses if "deletedAt" not in e and e["spentOn"].startswith(period)]
+    by_kind = {k: sum(e["totalCents"] for e in counted if e["kind"] == k) for k in ("consumable", "tool")}
+    return {"consumableCents": by_kind["consumable"], "toolCents": by_kind["tool"]}
+
+
+def overhead_events(before: dict | None, status: str | None, after: dict) -> list[dict]:
+    def purchase(e: dict | None) -> dict | None:
+        if e is None or "deletedAt" in e or "fundingKey" not in e or not e["totalCents"]:
+            return None
+        return {"kind": e["kind"], "direction": "out", "amountCents": e["totalCents"], "occurredOn": e["spentOn"], "fundingKey": e["fundingKey"], "status": "pending"}
+
+    def money(p: dict | None) -> dict | None:
+        return p and {k: v for k, v in p.items() if k != "kind"}
+
+    old, new = purchase(before), purchase(after)
+    # Another kind is only another description: it matters while the owner did not confirm it.
+    if old == new or (money(old) == money(new) and status != "pending"):
+        return []
+    if old is None:
+        return [{"event": "new", **new}]
+    if status == "pending":
+        return [{"event": "same", **(new or {**old, "status": "dismissed"})}]
+    return [{"event": "reversal", **old, "direction": "in"}] + ([{"event": "new", **new}] if new else [])
+
+
+def next_overhead_event(expense_id: str, last: str | None) -> str:
+    return next_part_event(expense_id, last and last.replace("ovh-", "part-", 1)).replace("part-", "ovh-", 1)
+
+
+def tool_state(tool: dict, today: str) -> dict:
+    here = "deletedAt" not in tool and "gone" not in tool
+    return {"isHere": here, "inWarranty": here and tool.get("warrantyUntil", "") >= today}
+
+
+def profit_of(orders: list[dict], expenses: list[dict], period: str) -> dict:
+    """period: a month (YYYY-MM) or a year (YYYY)."""
+    delivered = [w for w in orders if w.get("deliveredOn", "").startswith(period)]
+    closed = [w for w in orders if w["status"] == "closed" and w["closure"]["closedOn"].startswith(period)]
+
+    def rework(w: dict) -> int:
+        return sum(w.get("warrantyCost", {}).values())
+
+    def sent_back(w: dict) -> int:
+        returns = w.get("returnShipments", {}).values()
+        return sum(r["shippingCents"] for r in returns) - sum(r["refundCents"] for r in returns if r["refund"] != "none")
+
+    def rework_day(w: dict) -> str:
+        return w.get("redeliveredOn") or (w["deliveredOn"] if w["status"] == "delivered" else "")
+
+    revenue = sum(w["finalPriceCents"] for w in delivered)
+    parts = sum(w["partsCostCents"] - w.get("warrantyCost", {}).get("partsCents", 0) for w in delivered)
+    shipping = sum(w["shippingCostCents"] - w.get("warrantyCost", {}).get("shippingCents", 0) + sent_back(w) for w in delivered)
+    warranty = sum(rework(w) for w in orders if "deliveredOn" in w and rework_day(w).startswith(period) and rework_day(w))
+    loss = sum(w["partsCostCents"] + w["shippingCostCents"] + sent_back(w) for w in closed)
+    overhead = sum(overhead_totals(expenses, period).values())
+    margin = revenue - parts - shipping - warranty
+    categories: dict[str, int] = {}
+    for w in delivered:
+        categories[w["category"]] = categories.get(w["category"], 0) + 1
+    return {
+        "deliveredCount": len(delivered),
+        "closedCount": len(closed),
+        "undecidedCount": sum(
+            1 for w in closed
+            if w["closure"].get("undecidedParts", w["partsCostCents"] + w["shippingCostCents"]) > 0
+        ),
+        "revenueCents": revenue,
+        "partsCents": parts,
+        "shippingCents": shipping,
+        "warrantyCostCents": warranty,
+        "closedLossCents": loss,
+        "overheadCents": overhead,
+        "profitCents": margin - loss - overhead,
+        "byCategory": categories,
+        "avgProfitPerWoCents": round(Fraction(margin, len(delivered))) if delivered else None,
+    }
+
+
+overheads = load("test-vectors/tech-overhead.json")
+for c in overheads["totals"]:
+    if overhead_totals(c["expenses"], c["period"]) != c["expected"]:
+        errors.append(f"overhead totals: {c['note']}")
+for c in overheads["events"]:
+    if overhead_events(c.get("before"), c.get("eventStatus"), c["after"]) != c["expected"]:
+        errors.append(f"overhead events: {c['note']}")
+for c in overheads["eventIds"]:
+    if next_overhead_event(c["expenseId"], c.get("last")) != c["expected"]:
+        errors.append(f"overhead event id: {c}")
+for c in overheads["tools"]:
+    if tool_state(c["tool"], c["today"]) != c["expected"]:
+        errors.append(f"overhead tool: {c['note']}")
+for expense_id, e in load("examples/tech-overhead.example.json").items():
+    check_def("tech-overhead.schema.json#/$defs/techOverheadExpense", e, f"tech overhead expense {expense_id}")
+    if e["kind"] != "tool" and ("warrantyUntil" in e or "gone" in e):
+        errors.append(f"tech overhead expense {expense_id}: only a tool has a warranty or is gone")
+    told = "fundingKey" in e and e["totalCents"] > 0 and "deletedAt" not in e
+    if told and not e.get("bridgeEventId", "").startswith(f"ovh-{expense_id}"):
+        errors.append(f"tech overhead expense {expense_id}: event")
+
+for c in load("test-vectors/tech-profit.json")["cases"]:
+    for period, expected in {**c["expectedMonthly"], **c.get("expectedYearly", {})}.items():
+        if (figures := profit_of(c["workOrders"], c["overheadExpenses"], period)) != expected:
+            errors.append(f"profit of {period}: {c['note']}: {figures}")
 
 # ---------------------------------------------------------------- WO documents
 for name in ("wo-document.intake.example.json", "wo-document.summary.example.json"):
