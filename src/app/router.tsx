@@ -10,6 +10,13 @@ import {
   rulesSearch,
   transactionsSearch,
 } from '../features/finance/search.ts';
+import {
+  accountsSearch,
+  benchSearch,
+  claimsSearch,
+  clientsSearch,
+  dashboardSearch as techDashboardSearch,
+} from '../features/tech/search.ts';
 import { auditSearch } from '../features/audit/search.ts';
 import { MODULES, rememberRoute } from './modules.ts';
 import { SettingsPage } from './SettingsPage.tsx';
@@ -141,6 +148,40 @@ const newAccountRoute = createRoute({
 const techRoute = createRoute({ getParentRoute: () => rootRoute, path: '/tech' }).lazy(() =>
   import('../features/tech/route.tsx').then((m) => m.Route),
 );
+const benchRoute = createRoute({
+  getParentRoute: () => techRoute,
+  path: '/',
+  validateSearch: benchSearch,
+}).lazy(() => import('../features/tech/bench/BenchPage.tsx').then((m) => m.Route));
+const workOrderRoute = createRoute({ getParentRoute: () => techRoute, path: '/reparacoes/$id' }).lazy(() =>
+  import('../features/tech/workorders/WorkOrderPage.tsx').then((m) => m.Route),
+);
+const clientsRoute = createRoute({
+  getParentRoute: () => techRoute,
+  path: '/clientes',
+  validateSearch: clientsSearch,
+}).lazy(() => import('../features/tech/clients/ClientsPage.tsx').then((m) => m.Route));
+const clientRoute = createRoute({ getParentRoute: () => techRoute, path: '/clientes/$id' }).lazy(() =>
+  import('../features/tech/clients/ClientPage.tsx').then((m) => m.Route),
+);
+const deviceRoute = createRoute({ getParentRoute: () => techRoute, path: '/equipamentos/$id' }).lazy(() =>
+  import('../features/tech/devices/DevicePage.tsx').then((m) => m.Route),
+);
+const claimsRoute = createRoute({
+  getParentRoute: () => techRoute,
+  path: '/reclamacoes',
+  validateSearch: claimsSearch,
+}).lazy(() => import('../features/tech/claims/ClaimsPage.tsx').then((m) => m.Route));
+const techDashboardRoute = createRoute({
+  getParentRoute: () => techRoute,
+  path: '/painel',
+  validateSearch: techDashboardSearch,
+}).lazy(() => import('../features/tech/dashboard/DashboardPage.tsx').then((m) => m.Route));
+const techAccountsRoute = createRoute({
+  getParentRoute: () => techRoute,
+  path: '/painel/contas',
+  validateSearch: accountsSearch,
+}).lazy(() => import('../features/tech/dashboard/AccountsPage.tsx').then((m) => m.Route));
 const testRoute = createRoute({ getParentRoute: () => rootRoute, path: '/test' }).lazy(() =>
   import('../features/test/route.tsx').then((m) => m.Route),
 );
@@ -198,7 +239,16 @@ export const router = createRouter({
       starterRulesRoute,
       newAccountRoute,
     ]),
-    techRoute,
+    techRoute.addChildren([
+      benchRoute,
+      workOrderRoute,
+      clientsRoute,
+      clientRoute,
+      deviceRoute,
+      claimsRoute,
+      techDashboardRoute,
+      techAccountsRoute,
+    ]),
     testRoute,
     siteRoute,
     settingsRoute,

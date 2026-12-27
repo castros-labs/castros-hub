@@ -1,7 +1,7 @@
 import { createLazyRoute, Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
-import { useEffect } from 'react';
 import { cn } from '../../components/cn.ts';
 import { FreshnessLabel } from '../../core/FreshnessLabel.tsx';
+import { useShortcuts } from '../../core/shortcuts.ts';
 
 export const Route = createLazyRoute('/finance')({ component: FinanceLayout });
 
@@ -13,54 +13,13 @@ const tab = cn(
 /** Pages that are reached from "Definições". */
 const IN_SETTINGS = /^\/finance\/(definicoes|metodos|categorias|regras|configuracao)(\/|$)/;
 
-/** How long "G" waits for the second key. */
-const SECOND_KEY_MS = 1_500;
-
-function focusSearch(): boolean {
-  const search = document.querySelector<HTMLInputElement>('main input[type="search"]');
-  search?.focus();
-  return search !== null;
-}
-
-/** N: new transaction. /: search. G D and G M: Painel and Movimentos. Not while the owner is typing, or something is open over the page. */
-function useShortcuts(): void {
-  const navigate = useNavigate();
-  useEffect(() => {
-    let goUntil = 0;
-    const pressed = (event: KeyboardEvent) => {
-      const { target, key, timeStamp } = event;
-      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
-      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"]')) return;
-      const isSecond = timeStamp < goUntil;
-      // Shift alone comes before "/" in a Portuguese keyboard.
-      if (key !== 'Shift') goUntil = 0;
-      switch (key.toLowerCase()) {
-        case 'n':
-          event.preventDefault();
-          void navigate({ to: '/finance/movimentos/novo' });
-          break;
-        case '/':
-          event.preventDefault();
-          if (!focusSearch()) void navigate({ to: '/finance/movimentos' }).then(() => requestAnimationFrame(focusSearch));
-          break;
-        case 'g':
-          goUntil = timeStamp + SECOND_KEY_MS;
-          break;
-        case 'd':
-          if (isSecond) void navigate({ to: '/finance' });
-          break;
-        case 'm':
-          if (isSecond) void navigate({ to: '/finance/movimentos' });
-          break;
-      }
-    };
-    document.addEventListener('keydown', pressed);
-    return () => document.removeEventListener('keydown', pressed);
-  }, [navigate]);
-}
-
 function FinanceLayout() {
-  useShortcuts();
+  const navigate = useNavigate();
+  useShortcuts({
+    keys: { n: () => void navigate({ to: '/finance/movimentos/novo' }) },
+    go: { d: () => void navigate({ to: '/finance' }), m: () => void navigate({ to: '/finance/movimentos' }) },
+    openSearch: () => navigate({ to: '/finance/movimentos' }),
+  });
   const isInSettings = useLocation({ select: ({ pathname }) => IN_SETTINGS.test(pathname) });
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">

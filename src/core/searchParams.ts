@@ -19,3 +19,9 @@ export function monthParam(value: unknown): string | undefined {
 export function oneOf<T extends string>(values: readonly T[], value: unknown): T | undefined {
   return values.find((known) => known === value);
 }
+
+/** A month, "2026-12", or a year, "2026". */
+export function periodParam(value: unknown): string | undefined {
+  const found = text(value);
+  return found && /^\d{4}(-(0[1-9]|1[0-2]))?$/.test(found) ? found : undefined;
+}

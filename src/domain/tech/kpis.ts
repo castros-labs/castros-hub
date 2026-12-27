@@ -1,15 +1,9 @@
 // Other figures of the dashboard (RF-TECH-91; castros-tech docs/04-domain/dashboards-alerts.md#kpis).
-import type { TechComparisonStatus, TechWorkOrder } from '../../contracts/index.ts';
+import type { TechWorkOrder } from '../../contracts/index.ts';
 import { daysBetween } from '../shared/dates.ts';
 import { ratio, sum } from '../shared/money.ts';
 import { deliveredOn, isIn, type Period } from './profit.ts';
 import type { Order } from './workOrders.ts';
-
-export const deliveredIn = (orders: readonly Order[], period: Period) =>
-  orders.filter(({ value }) => {
-    const day = deliveredOn(value);
-    return day !== undefined && isIn(period, day);
-  });
 
 /** From the intake to the first delivery, in tenths of a day. Null when nothing was delivered. */
 export function averageRepairTenths(delivered: readonly Order[]): number | null {
@@ -24,26 +18,32 @@ export function partsMargin(delivered: readonly Order[]): { margin: number; pct:
   return { margin: client - cost, pct: cost > 0 ? ratio(client - cost, 100, cost) : null };
 }
 
-/** The last quote that was sent in the period, or the approved one that it did not replace. */
-const quoteIn = (order: TechWorkOrder, period: Period) => (order.quote && isIn(period, order.quote.sentOn) ? order.quote : undefined);
+/** The lists behind the figures of a period. The names are in the address of the bench. */
+export const LISTS = ['delivered', 'quoted', 'accepted', 'declined', 'waiting', 'competitive', 'close', 'aboveCompetitor', 'incomplete'] as const;
+export type List = (typeof LISTS)[number];
 
-/** Quotes sent in the period and what the client said. */
-export function quoteAnswers(orders: readonly Order[], period: Period) {
-  const sent = orders.filter(({ value }) => quoteIn(value, period));
-  const accepted = sent.filter(({ value }) => value.quote?.approvedOn !== undefined).length;
-  const declined = sent.filter(
-    ({ value }) => value.quote?.approvedOn === undefined && value.closure?.reason === 'quoteDeclined',
-  ).length;
-  const answered = accepted + declined;
-  return { sent: sent.length, accepted, declined, pct: answered === 0 ? null : ratio(accepted, 100, answered) };
-}
-
-/** Quotes sent in the period against the cheapest reference shop. */
-export function quotePositions(orders: readonly Order[], period: Period): Partial<Record<TechComparisonStatus, number>> {
-  const found: Partial<Record<TechComparisonStatus, number>> = {};
-  for (const { value } of orders) {
-    const status = quoteIn(value, period) && value.quoteInternal?.comparison?.status;
-    if (status) found[status] = (found[status] ?? 0) + 1;
+/** `quoted` and the ones after it look at the last quote that was sent, by the day it was. */
+export function isListed(list: List, order: TechWorkOrder, period: Period): boolean {
+  if (list === 'delivered') {
+    const day = deliveredOn(order);
+    return day !== undefined && isIn(period, day);
   }
-  return found;
+  const { quote, quoteInternal, closure } = order;
+  if (!quote || !isIn(period, quote.sentOn)) return false;
+  const isAccepted = quote.approvedOn !== undefined;
+  switch (list) {
+    case 'quoted':
+      return true;
+    case 'accepted':
+      return isAccepted;
+    case 'declined':
+      return !isAccepted && closure !== undefined;
+    case 'waiting':
+      return !isAccepted && closure === undefined;
+    default:
+      return quoteInternal?.comparison?.status === list;
+  }
 }
+
+export const listOf = (list: List, orders: readonly Order[], period: Period) =>
+  orders.filter(({ value }) => isListed(list, value, period));

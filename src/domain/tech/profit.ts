@@ -25,6 +25,8 @@ export type ProfitEntry = {
   claimId?: string;
   on: string;
   amount: number;
+  /** Of a delivered one: price, parts and shipping that make its amount. */
+  made?: { revenue: number; parts: number; shipping: number };
 };
 
 export type Profit = {
@@ -92,7 +94,7 @@ export function profitIn({ orders, expenses, claims }: Books, period: Period): P
       shipping += sent;
       const { category } = order.deviceSnapshot;
       byCategory[category] = (byCategory[category] ?? 0) + 1;
-      entries.push({ kind: 'delivered', orderId, order, on: day, amount: price - quoted - sent });
+      entries.push({ kind: 'delivered', orderId, order, on: day, amount: price - quoted - sent, made: { revenue: price, parts: quoted, shipping: sent } });
     }
     const [rework, on] = [reworkOf(order), reworkDay(order)];
     if (rework !== 0 && on !== undefined && isIn(period, on)) {

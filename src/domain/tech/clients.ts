@@ -59,6 +59,9 @@ export function clientsBySource(
 
 const isWordOfMouth = (source: TechReferralSource) => source === 'client' || source === 'person';
 
+export const cameFrom = ({ referral }: TechClient, source: TechReferralSource | 'boca-a-boca') =>
+  source === 'boca-a-boca' ? isWordOfMouth(referral.answer.source) : referral.answer.source === source;
+
 /** "Boca a boca", in basis points of the clients with a known source. Null without any. */
 export function wordOfMouthShare(clients: readonly Client[]): number | null {
   const known = clients.map(({ value }) => value.referral.answer.source).filter((source) => source !== 'unknown');
