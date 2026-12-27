@@ -1,5 +1,5 @@
 {
-  "description": "PDFs of a repair (castros-tech docs/04-domain/documents-pdf.md): the model of each one from the work order, when a stored version is out of date, the names in the Drive and the room for photos. A work order here only has the fields that matter. unlockCode is the one of the device, without its value: it is never in a document. inputHash: SHA-256 of the canonical JSON (sorted keys, no spaces) of the model without issuedAt, issuer, intake.conditions and intake.unlockCodeProvided.",
+  "description": "Files of castro's tech. PDFs of a repair (castros-tech docs/04-domain/documents-pdf.md): the model of each one from the work order, when a stored version is out of date, the names in the Drive and the room for photos. A work order here only has the fields that matter. unlockCode is the one of the device, without its value: it is never in a document. inputHash: SHA-256 of the canonical JSON (sorted keys, no spaces) of the model without issuedAt, issuer, intake.conditions and intake.unlockCodeProvided. invoicePlaces, samePurchase, invoiceRoom and invoicesAfterAnnul are the invoices of the suppliers (docs/04-domain/parts-and-stock.md).",
   "defaultConditions": [
     "O cliente é responsável pela cópia de segurança dos seus dados antes da entrega do equipamento.",
     "O diagnóstico pode implicar a abertura do equipamento. Danos pré-existentes ficam registados neste comprovativo.",
@@ -830,6 +830,239 @@
       "count": 19,
       "adding": 1,
       "accepted": 1
+    }
+  ],
+  "invoicePlaces": [
+    {
+      "purchase": "parts",
+      "number": "WO-0042",
+      "boughtOn": "2026-11-17",
+      "invoiceId": "Zk3f9Qx2ab7T",
+      "expected": {
+        "folder": "Tech/WO/WO-0042",
+        "name": "WO-0042_fatura_2026-11-17_ab7T.pdf"
+      }
+    },
+    {
+      "purchase": "stock",
+      "boughtOn": "2026-12-31",
+      "invoiceId": "Qx2ab7TZk3f9",
+      "expected": {
+        "folder": "Tech/Stock/2026",
+        "name": "fatura_2026-12-31_k3f9.pdf"
+      }
+    },
+    {
+      "purchase": "overhead",
+      "boughtOn": "2027-01-01",
+      "invoiceId": "b7TZk3f9Qx2a",
+      "expected": {
+        "folder": "Tech/Consumiveis/2027",
+        "name": "fatura_2027-01-01_Qx2a.pdf"
+      }
+    }
+  ],
+  "samePurchase": [
+    {
+      "note": "same supplier, day and order: proposed with it",
+      "partId": "p1",
+      "parts": [
+        {
+          "id": "p1",
+          "supplierId": "sA",
+          "orderedOn": "2026-11-17",
+          "orderRef": "A-100"
+        },
+        {
+          "id": "p2",
+          "supplierId": "sA",
+          "orderedOn": "2026-11-17",
+          "orderRef": "A-100"
+        },
+        {
+          "id": "p3",
+          "supplierId": "sB",
+          "orderedOn": "2026-11-17",
+          "orderRef": "A-100"
+        },
+        {
+          "id": "p4",
+          "supplierId": "sA",
+          "orderedOn": "2026-11-18",
+          "orderRef": "A-100"
+        },
+        {
+          "id": "p5",
+          "supplierId": "sA",
+          "orderedOn": "2026-11-17",
+          "orderRef": "A-101"
+        },
+        {
+          "id": "p6"
+        }
+      ],
+      "expected": [
+        "p1",
+        "p2"
+      ]
+    },
+    {
+      "note": "without an order number, the supplier and the day are enough",
+      "partId": "p2",
+      "parts": [
+        {
+          "id": "p1",
+          "supplierId": "sA",
+          "orderedOn": "2026-11-17"
+        },
+        {
+          "id": "p2",
+          "supplierId": "sA",
+          "orderedOn": "2026-11-17"
+        },
+        {
+          "id": "p3",
+          "supplierId": "sA",
+          "orderedOn": "2026-11-17",
+          "orderRef": "A-100"
+        }
+      ],
+      "expected": [
+        "p1",
+        "p2"
+      ]
+    },
+    {
+      "note": "without a supplier, only the part itself",
+      "partId": "p1",
+      "parts": [
+        {
+          "id": "p1",
+          "orderedOn": "2026-11-17"
+        },
+        {
+          "id": "p2",
+          "orderedOn": "2026-11-17"
+        }
+      ],
+      "expected": [
+        "p1"
+      ]
+    },
+    {
+      "note": "a deleted part is not proposed",
+      "partId": "p1",
+      "parts": [
+        {
+          "id": "p1",
+          "supplierId": "sA",
+          "orderedOn": "2026-11-17"
+        },
+        {
+          "id": "p2",
+          "supplierId": "sA",
+          "orderedOn": "2026-11-17",
+          "deleted": true
+        }
+      ],
+      "expected": [
+        "p1"
+      ]
+    }
+  ],
+  "invoiceRoom": [
+    {
+      "count": 0,
+      "adding": 1,
+      "accepted": 1
+    },
+    {
+      "count": 4,
+      "adding": 2,
+      "accepted": 1
+    },
+    {
+      "count": 5,
+      "adding": 1,
+      "accepted": 0
+    }
+  ],
+  "invoicesAfterAnnul": [
+    {
+      "note": "the only part of the invoice: it goes to the trash",
+      "partId": "p1",
+      "invoices": [
+        {
+          "id": "i1",
+          "partIds": [
+            "p1"
+          ]
+        }
+      ],
+      "expected": {
+        "trash": [
+          "i1"
+        ],
+        "keep": {}
+      }
+    },
+    {
+      "note": "it is also of another part: it stays with that one",
+      "partId": "p1",
+      "invoices": [
+        {
+          "id": "i1",
+          "partIds": [
+            "p1",
+            "p2"
+          ]
+        },
+        {
+          "id": "i2",
+          "partIds": [
+            "p2"
+          ]
+        }
+      ],
+      "expected": {
+        "trash": [],
+        "keep": {
+          "i1": [
+            "p2"
+          ]
+        }
+      }
+    },
+    {
+      "note": "one goes, one stays",
+      "partId": "p2",
+      "invoices": [
+        {
+          "id": "i1",
+          "partIds": [
+            "p1",
+            "p2",
+            "p3"
+          ]
+        },
+        {
+          "id": "i2",
+          "partIds": [
+            "p2"
+          ]
+        }
+      ],
+      "expected": {
+        "trash": [
+          "i2"
+        ],
+        "keep": {
+          "i1": [
+            "p1",
+            "p3"
+          ]
+        }
+      }
     }
   ]
 }

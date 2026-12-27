@@ -53,6 +53,7 @@ export const COLLECTIONS = [
   'tech/main/priceBook',
   'tech/main/priceBook/*/observations',
   'tech/main/overheadExpenses',
+  'tech/main/invoices',
   'tech/main/counters',
   'tech/main/testSessions',
   'testCatalog/draft/tests',

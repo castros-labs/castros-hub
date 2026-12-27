@@ -46,5 +46,45 @@
       },
       "schemaVersion": 1
     }
+  },
+  "invoices": {
+    "invoiceA": {
+      "woId": "woA",
+      "partIds": [
+        "partA",
+        "partB"
+      ],
+      "addedAt": "2026-11-18T10:15:00Z",
+      "file": {
+        "fileId": "driveFileC1",
+        "webViewLink": "https://drive.google.com/file/d/driveFileC1/view",
+        "mimeType": "application/pdf",
+        "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "name": "WO-0042_fatura_2026-11-17_iceA.pdf",
+        "sizeBytes": 245760,
+        "uploadedAt": "2026-11-18T10:20:00Z"
+      },
+      "schemaVersion": 1
+    },
+    "invoiceB": {
+      "stockItemId": "itemA",
+      "movementId": "movementA",
+      "addedAt": "2026-11-18T10:16:00Z",
+      "schemaVersion": 1
+    },
+    "invoiceC": {
+      "expenseId": "expenseA",
+      "addedAt": "2026-11-18T10:17:00Z",
+      "file": {
+        "fileId": "driveFileC3",
+        "webViewLink": "https://drive.google.com/file/d/driveFileC3/view",
+        "mimeType": "application/pdf",
+        "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "name": "fatura_2026-11-16_iceC.pdf",
+        "sizeBytes": 245760,
+        "uploadedAt": "2026-11-18T10:20:00Z"
+      },
+      "schemaVersion": 1
+    }
   }
 }

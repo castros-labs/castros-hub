@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://castros-labs.github.io/castros-hub/contracts/tech-files.schema.json",
-  "title": "castro's tech files of a repair",
-  "description": "Photos and PDFs of a work order. The files are in the owner's Google Drive, in Tech/WO/{woNumber}/; these documents say where. createdAt and updatedAt are Firestore timestamps handled by the repositories and are not part of these shapes.",
+  "title": "castro's tech files",
+  "description": "Photos and PDFs of a work order, and the invoices of what was bought. The files are in the owner's Google Drive, in Tech/; these documents say where. createdAt and updatedAt are Firestore timestamps handled by the repositories and are not part of these shapes.",
   "$defs": {
     "techPhoto": {
       "x-type-name": "TechPhoto",
@@ -17,7 +17,7 @@
       "properties": {
         "kind": {
           "x-type-name": "TechPhotoKind",
-          "description": "intake: Entrada/Danos. during: Durante. output: Saída. supplierInvoice: Fatura do fornecedor.",
+          "description": "intake: Entrada/Danos. during: Durante. output: Saída. supplierInvoice: Fatura do fornecedor, only in old photos: an invoice belongs to a purchase (techInvoice).",
           "enum": [
             "intake",
             "during",
@@ -89,6 +89,62 @@
         },
         "file": {
           "description": "Absent while it waits on the phone that made it.",
+          "$ref": "common.schema.json#/$defs/driveFileRef"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "techInvoice": {
+      "x-type-name": "TechInvoice",
+      "description": "tech/main/invoices/{invoiceId}. Invoice of a supplier, always a PDF, of one purchase: parts of a work order, a lot of the stock, or a consumable or tool. It has woId and partIds, or stockItemId and movementId, or expenseId. At most 5 per purchase. Rules in test-vectors/tech-documents.json.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "addedAt",
+        "schemaVersion"
+      ],
+      "properties": {
+        "woId": {
+          "description": "Work order of the parts.",
+          "type": "string",
+          "minLength": 1
+        },
+        "partIds": {
+          "description": "Every part that it is the invoice of. One whose purchase is annulled leaves the list.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "stockItemId": {
+          "description": "Item of the lot.",
+          "type": "string",
+          "minLength": 1
+        },
+        "movementId": {
+          "description": "The movement that brought the lot in.",
+          "type": "string",
+          "minLength": 1
+        },
+        "expenseId": {
+          "description": "Consumable or tool.",
+          "type": "string",
+          "minLength": 1
+        },
+        "addedAt": {
+          "description": "When it was added.",
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "file": {
+          "description": "Absent while it waits on the phone that added it.",
           "$ref": "common.schema.json#/$defs/driveFileRef"
         },
         "schemaVersion": {

@@ -2,15 +2,16 @@
 // change the schema and run `npm run contracts:gen`.
 
 import { z } from "zod";
+import { cpLen, uniqueItems } from "./_runtime.ts";
 import { DriveFileRefSchema, InstantSchema, ProvisionalWoNumberSchema, WoNumberSchema } from "./common.ts";
 
-/** intake: Entrada/Danos. during: Durante. output: Saída. supplierInvoice: Fatura do fornecedor. */
+/** intake: Entrada/Danos. during: Durante. output: Saída. supplierInvoice: Fatura do fornecedor, only in old photos: an invoice belongs to a purchase (techInvoice). */
 export const TechPhotoKindSchema = z.enum(["intake", "during", "output", "supplierInvoice"]);
 export type TechPhotoKind = z.infer<typeof TechPhotoKindSchema>;
 
 /** tech/main/workOrders/{woId}/photos/{photoId}. At most 20 per work order, counted in its photoCount. */
 export const TechPhotoSchema = z.strictObject({
-  /** intake: Entrada/Danos. during: Durante. output: Saída. supplierInvoice: Fatura do fornecedor. */
+  /** intake: Entrada/Danos. during: Durante. output: Saída. supplierInvoice: Fatura do fornecedor, only in old photos: an invoice belongs to a purchase (techInvoice). */
   kind: TechPhotoKindSchema,
   /** When it was added. */
   takenAt: InstantSchema,
@@ -43,3 +44,24 @@ export const TechDocumentSchema = z.strictObject({
   schemaVersion: z.int().min(1),
 });
 export type TechDocument = z.infer<typeof TechDocumentSchema>;
+
+/** tech/main/invoices/{invoiceId}. Invoice of a supplier, always a PDF, of one purchase: parts of a work order, a lot of the stock, or a consumable or tool. It has woId and partIds, or stockItemId and movementId, or expenseId. At most 5 per purchase. Rules in test-vectors/tech-documents.json. */
+export const TechInvoiceSchema = z.strictObject({
+  /** Work order of the parts. */
+  woId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").optional(),
+  /** Every part that it is the invoice of. One whose purchase is annulled leaves the list. */
+  partIds: z.array(z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character")).min(1).max(100).refine(uniqueItems, "Items must be unique").optional(),
+  /** Item of the lot. */
+  stockItemId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").optional(),
+  /** The movement that brought the lot in. */
+  movementId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").optional(),
+  /** Consumable or tool. */
+  expenseId: z.string().refine((s) => cpLen(s) >= 1, "Must have at least 1 character").optional(),
+  /** When it was added. */
+  addedAt: InstantSchema,
+  /** Absent while it waits on the phone that added it. */
+  file: DriveFileRefSchema.optional(),
+  /** Document version, starts at 1. */
+  schemaVersion: z.int().min(1),
+});
+export type TechInvoice = z.infer<typeof TechInvoiceSchema>;
