@@ -29,20 +29,20 @@ sequenceDiagram
   WM->>Q: run worker (with the app open or closed): items that are due
   WM->>GS: token for drive.file, without a window
   alt No permission
-    WM->>Q: issue = authorization (not an attempt; UI: "Autorizar o Google Drive")
+    WM->>Q: issue = authorization (not an attempt, UI: "Autorizar o Google Drive")
   end
   WM->>FS: read system/settings.driveFolders.byPath["Finance/Receipts/2026/12"]
   opt No id, 404 or in the trash: from the top, level by level
     WM->>D: files.generateIds
     WM->>FS: transaction: reserve the id, unless another device already did
-    WM->>D: files.create (folder with that id; 409 = it exists)
+    WM->>D: files.create (folder with that id, 409 = it exists)
   end
   WM->>D: files.list (parent = folder, appProperties.sha256 = hash, not in the trash)
   alt Same file already uploaded
     D-->>WM: existing file → reuse fileId
   else New file
     WM->>D: files.generateIds, kept in the queue item
-    WM->>D: files.create (multipart, with that id; 409 = the answer was lost before)
+    WM->>D: files.create (multipart, with that id, 409 = the answer was lost before)
     D-->>WM: {id, webViewLink}
   end
   WM->>FS: transactions/{id} {receipt: DriveFileRef, receiptPending: deleted}, wait for the server
