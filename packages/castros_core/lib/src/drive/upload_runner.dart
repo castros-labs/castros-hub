@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show File;
 
 import 'package:castros_contracts/castros_contracts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -21,21 +22,24 @@ abstract interface class UploadTarget {
   Future<bool> isUsed(Upload upload, String driveId);
 }
 
-/// Goes once through what is waiting (docs/04-flows/seq-drive-upload.md). Everything it does can be
+/// Goes once through what is waiting (docs/04-flows/seq-drive-upload.md): the videos, or everything else. Everything it does can be
 /// repeated: Android can stop it at any point.
 class UploadRunner {
-  UploadRunner(this._queue, this._target, {this._access = const DriveAccess()});
+  UploadRunner(this._queue, this._target, {this._access = const DriveAccess(), this._videos = false});
 
   final UploadQueue _queue;
   final UploadTarget _target;
   final DriveAccess _access;
+  final bool _videos;
+
+  bool _isMine(Upload item) => item.state == UploadState.queued && item.isVideo == _videos;
 
   /// False when something is still waiting for another attempt.
   Future<bool> run() async {
     final now = DateTime.now();
     final waiting = [
       for (final item in await _queue.all())
-        if (item.state == UploadState.queued) item,
+        if (_isMine(item)) item,
     ];
     final due = waiting.where((item) => !(item.nextAttemptAt?.isAfter(now) ?? false)).toList();
     if (due.isEmpty) return waiting.isEmpty;
@@ -81,9 +85,7 @@ class UploadRunner {
     if (token == null) await _needsPermission();
     UploadQueue.tellScreens();
     // What needs the owner is not tried again by itself.
-    return !(await _queue.all()).any(
-      (item) => item.state == UploadState.queued && item.issue != UploadIssue.authorization,
-    );
+    return !(await _queue.all()).any((item) => _isMine(item) && item.issue != UploadIssue.authorization);
   }
 
   Future<void> _process(Upload item, DriveClient drive) async {
@@ -118,21 +120,25 @@ class UploadRunner {
     }
     final folder = await DriveFolderTree(drive).resolve(item.folder);
     final copy = await drive.findCopy(folder, item.sha256);
-    final DriveFile file;
+    final DriveFile? file;
     if (copy != null) {
       file = copy;
     } else {
       final id = item.driveId ?? await drive.newId();
       await _queue.change(item.id, UploadsCompanion(driveId: Value(id)));
-      file = await drive.upload(
-        id: id,
-        folder: folder,
-        name: item.name,
-        mimeType: item.mimeType,
-        sha256: item.sha256,
-        bytes: await local.readAsBytes(),
-      );
+      file = item.isVideo
+          ? await _uploadVideo(item, drive, id: id, folder: folder, local: local)
+          : await drive.upload(
+              id: id,
+              folder: folder,
+              name: item.name,
+              mimeType: item.mimeType,
+              sha256: item.sha256,
+              bytes: await local.readAsBytes(),
+            );
     }
+    // Discarded halfway: Google never had the whole file.
+    if (file == null) return;
     final ref = DriveFileRef(
       fileId: file.id,
       webViewLink: file.link,
@@ -146,6 +152,37 @@ class UploadRunner {
     final isWanted = await _queue.find(item.id) != null && await _target.attach(item, ref);
     if (!isWanted && !await _target.isUsed(item, file.id)) await drive.trash(file.id);
     await _queue.remove(item);
+  }
+
+  Future<DriveFile?> _uploadVideo(
+    Upload item,
+    DriveClient drive, {
+    required String id,
+    required String folder,
+    required File local,
+  }) {
+    var known = item.sentBytes;
+    return drive.uploadInPieces(
+      id: id,
+      folder: folder,
+      name: item.name,
+      mimeType: item.mimeType,
+      sha256: item.sha256,
+      file: local,
+      sizeBytes: item.sizeBytes,
+      session: item.sessionUri,
+      onSession: (session) =>
+          _queue.change(item.id, UploadsCompanion(sessionUri: Value(session), sentBytes: const Value(0))),
+      onSent: (sent) async {
+        // A long one can lose the connection many times: only the attempts that send nothing count.
+        if (sent != known) {
+          known = sent;
+          await _queue.change(item.id, UploadsCompanion(sentBytes: Value(sent), attempts: const Value(0)));
+          UploadQueue.tellScreens();
+        }
+        return await _queue.find(item.id) != null;
+      },
+    );
   }
 
   Future<void> _trash(Upload item, DriveClient drive) async {
@@ -164,7 +201,7 @@ class UploadRunner {
       DriveFailure.unauthorized => UploadIssue.authorization,
       DriveFailure.rejected => UploadIssue.rejected,
     };
-    final attempts = item.attempts + 1;
+    final attempts = ((await _queue.find(item.id))?.attempts ?? item.attempts) + 1;
     final isLast = error.failure != DriveFailure.transient || attempts >= UploadQueue.maxAttempts;
     await _queue.change(
       item.id,

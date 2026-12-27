@@ -66,8 +66,8 @@ stateDiagram-v2
 | Return shipping when a cancelled WO's parts go back to the supplier | `wo-{woId}-ret-{n}` | `partReturnShipping` | `out` |
 | Supplier refund for those parts | `wo-{woId}-rfd-{n}` | `partRefund` | `in` |
 | RMA: return shipping paid | `part-{partId}-ret` | `partReturnShipping` | `out` |
-| RMA: part refunded (fault confirmed) | `part-{partId}-rfd` | `partRefund` | `in` |
-| RMA: return shipping refunded by the supplier | `part-{partId}-retrfd` | `partReturnShippingRefund` | `in` |
+| RMA: part refunded, once received | `part-{partId}-rfd` | `partRefund` | `in` |
+| RMA: return shipping refunded, once received | `part-{partId}-retrfd` | `partReturnShippingRefund` | `in` |
 | Stock lot bought | `stk-{movementId}` | `stockPurchase` | `out` |
 | Tools or consumables | `ovh-{expenseId}` | `overheadPurchase` | `out` |
 | Change or cancellation after confirmation | `{originalId}-rev-{k}` | `reversal` | inverse of the original |
@@ -78,6 +78,7 @@ stateDiagram-v2
 - **Annulled** while `pending`: the same event becomes `dismissed`. After that: only the reversal.
 - A **part** makes one event when it is bought, with its shipping (the shipping of a purchase with several parts goes in the first one). After a reversal it goes on in `part-{partId}n2`, `n3`… Correcting only the supplier, the tracking or the warranty writes no event. Reference results: [`tech-part-orders.json`](../../contracts/test-vectors/tech-part-orders.json).
 - A **return to a supplier** has its own number, made like the one of a payment. Its shipping makes an event at once. Its refund makes one only when it is marked as received, with the real amount: what is only expected never reaches Finance. Reference results: [`tech-cancelled-parts.json`](../../contracts/test-vectors/tech-cancelled-parts.json).
+- A **claim to a supplier** makes an event for its shipping at once, and one for each refund only when it is marked as received. After a reversal they go on in `part-{partId}n2-ret`, `n3`… (and `-rfd`, `-retrfd`). A replacement moves no money. Reference results: [`tech-warranty.json`](../../contracts/test-vectors/tech-warranty.json).
 - A **stock lot** makes one event with the total paid. Taking parts from the stock, or keeping them there, moves no money and writes none.
 - A **consumable or tool** makes one event with the total paid, described only as "Consumíveis · compra" or "Ferramentas · compra". After a reversal it goes on in `ovh-{expenseId}n2`, `n3`… Already paid, or gone (broken, sold, lost): no event. Reference results: [`tech-overhead.json`](../../contracts/test-vectors/tech-overhead.json).
 - A change that does not move money (deposit ↔ payment) writes no event.

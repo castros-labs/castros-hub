@@ -76,11 +76,13 @@ class UploadQueue {
     Map<String, Object?> details = const {},
     bool isBlocked = false,
   }) async {
-    final bytes = await file.readAsBytes();
-    final sha256 = crypto.sha256.convert(bytes).toString();
+    final path = file.path;
+    // Read in pieces, away from the screens: a video does not fit in memory.
+    final sha256 = await Isolate.run(() async => '${await crypto.sha256.bind(File(path).openRead()).first}');
+    final sizeBytes = await file.length();
     final localName = '${DateTime.now().microsecondsSinceEpoch}.bin';
-    // Written whole before the row exists: the worker never finds half a file.
-    await File('${_folder.path}/$localName').writeAsBytes(bytes, flush: true);
+    // Whole before the row exists: the worker never finds half a file.
+    await _move(file, '${_folder.path}/$localName');
     await discardOf(target);
     await _db
         .into(_db.uploads)
@@ -92,13 +94,22 @@ class UploadQueue {
             name: Value(name),
             mimeType: Value(mimeType),
             sha256: Value(sha256),
-            sizeBytes: Value(bytes.length),
+            sizeBytes: Value(sizeBytes),
             localName: Value(localName),
             details: Value(jsonEncode(details)),
             state: Value(isBlocked ? UploadState.blocked : UploadState.queued),
           ),
         );
-    await file.delete();
+  }
+
+  static Future<void> _move(File file, String path) async {
+    try {
+      await file.rename(path);
+    } on FileSystemException {
+      // Another storage: a copy.
+      await file.copy(path);
+      await file.delete();
+    }
   }
 
   /// Its folder is known now. False when it is not waiting for one.

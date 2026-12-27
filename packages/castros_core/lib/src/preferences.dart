@@ -12,4 +12,5 @@ abstract final class CorePrefs {
   static const hadSession = 'castros.hadSession';
   static const ownerUid = 'castros.ownerUid';
   static const driveAsked = 'castros.driveAsked';
+  static const videosWifiOnly = 'castros.videosWifiOnly';
 }

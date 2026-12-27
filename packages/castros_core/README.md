@@ -24,8 +24,8 @@ Shared Flutter code for **castros-finance** and **castros-tech** ([ADR-0011](../
 | `DriveUploads`, `UploadTarget` | Files on their way to the owner's Google Drive: persistent queue, WorkManager task, folders and trash ([seq-drive-upload](../../docs/04-flows/seq-drive-upload.md)) |
 | `uploadNotices`, `uploadState`, `UploadsPage` | What was not sent, on the first screen and on a page of its own with "Repetir" and "Descartar". The app gives its words (`UploadWords`) |
 | `pdfOfPhotos` | One PDF from the photos of a paper: upright, readable, without EXIF, small enough for the Drive. The same photos always give the same file |
-| `KeptFiles` | Copies of files on this phone: `always`, or `whilePossible` (Android may take the space back). Signing out deletes them |
-| `shrinkImage`, `viewFile`, `shareFile` | A photo made smaller, upright and without EXIF; a file opened or shared with another app |
+| `KeptFiles` | Copies of files on this phone: `always`, or `whilePossible` (Android may take the space back). `take` moves a big file without reading it. Signing out deletes them |
+| `shrinkImage`, `copyVideo`, `viewFile`, `shareFile` | A photo made smaller, upright and without EXIF; a video with the same picture and sound, without where or when it was made; a file opened or shared with another app |
 
 ## Reference collections
 
@@ -46,6 +46,8 @@ The manifest of the app declares `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` 
 The app gives `bootstrapCastrosApp` an `uploadWorker`: a top-level function with `@pragma('vm:entry-point')` that calls `DriveUploads.runWorker(() => const MyTarget())`. `MyTarget` writes the reference where it belongs and says whether a file is still in use. The permission (`drive.file`) is asked for with the first file (`askOnce`) and again only from the app (`authorize`).
 
 A file added with `isBlocked: true` has no folder yet: it waits until the app calls `release` with its folder and name. `download` gives a file that was sent.
+
+Videos (`video/*`) have a WorkManager task of their own, so that the rest does not wait for them. They go in pieces of 4 MB and, after a failure or with the app closed, go on from the last one. By default they wait for Wi-Fi (`setVideosWifiOnly`, a choice of each phone).
 
 With `USE_EMULATORS=true` the calls go to `http://<EMULATOR_HOST>:9250`, for a pretend Drive on the PC. Google is never contacted.
 

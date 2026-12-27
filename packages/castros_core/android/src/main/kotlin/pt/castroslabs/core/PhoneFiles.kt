@@ -24,7 +24,7 @@ import kotlin.math.roundToInt
 /** Lets other apps read what is in the "shared" folder of the cache, and only what they are given. */
 class SharedFileProvider : FileProvider()
 
-/** Makes photos and pages smaller, and gives files to other apps. */
+/** Makes photos and pages smaller, cleans videos, and gives files to other apps. */
 internal object PhoneFiles {
     /** 150 dots per inch in an A4 page. */
     private const val PAGE_WIDTH = 1240
@@ -48,7 +48,21 @@ internal object PhoneFiles {
                 val file = File(call.argument<String>("path")!!)
                 val name = call.argument<String>("name")!!
                 val type = call.argument<String>("mimeType")!!
-                result.success(activity != null && runCatching { give(activity, call.method, file, name, type) }.isSuccess)
+                if (activity == null) return result.success(false)
+                // A video takes a while to copy.
+                worker.execute {
+                    val copy = runCatching { shareable(activity, file, name) }.getOrNull()
+                    main.post { result.success(copy != null && runCatching { give(activity, call.method, copy, type) }.isSuccess) }
+                }
+            }
+            "video" -> {
+                val from = File(call.argument<String>("from")!!)
+                val to = File(call.argument<String>("to")!!)
+                worker.execute {
+                    val done = runCatching { VideoCopy.copy(from, to) }.isSuccess
+                    if (!done) to.delete()
+                    main.post { result.success(done) }
+                }
             }
             "pages" -> {
                 val paths = call.argument<List<String>>("paths")!!
@@ -137,18 +151,21 @@ internal object PhoneFiles {
     private fun shared(context: Context) = File(context.cacheDir, "shared")
 
     /** A copy with the name that the other person sees. It has to stay for a while: apps read it later. */
-    private fun give(activity: Activity, how: String, file: File, name: String, type: String) {
-        val folder = shared(activity).apply { mkdirs() }
+    private fun shareable(context: Context, file: File, name: String): File {
+        val folder = shared(context).apply { mkdirs() }
         val old = System.currentTimeMillis() - 60 * 60 * 1000
         folder.listFiles()?.filter { it.lastModified() < old }?.forEach { it.delete() }
-        val copy = file.copyTo(File(folder, name), overwrite = true)
+        return file.copyTo(File(folder, name), overwrite = true)
+    }
+
+    private fun give(activity: Activity, how: String, copy: File, type: String) {
         val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.castros_core.files", copy)
         val intent = if (how == "view") {
             Intent(Intent.ACTION_VIEW).setDataAndType(uri, type)
         } else {
             Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri)
         }
-        intent.clipData = ClipData.newRawUri(name, uri)
+        intent.clipData = ClipData.newRawUri(copy.name, uri)
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         activity.startActivity(if (how == "view") intent else Intent.createChooser(intent, null))
     }

@@ -28,11 +28,13 @@ final driveUploadsProvider = Provider<DriveUploads>((ref) {
 final uploadsProvider = StreamProvider<List<Upload>>((ref) => ref.watch(driveUploadsProvider).watch());
 
 /// Files on their way to the owner's Google Drive. They are always sent by a WorkManager task, with
-/// the app open or closed, so only one thing sends at a time.
+/// the app open or closed, so only one thing sends at a time. Videos have a task of their own: they wait for
+/// Wi-Fi and take long, and the rest does not wait for them.
 class DriveUploads {
   DriveUploads(this._prefs);
 
   static const _task = 'castros.uploads';
+  static const _videoTask = 'castros.uploads.videos';
 
   final SharedPreferences _prefs;
   late final Future<UploadQueue> _queue = UploadQueue.open().then((queue) => queue..listenToWorker());
@@ -62,12 +64,14 @@ class DriveUploads {
       details: details,
       isBlocked: isBlocked,
     );
-    if (!isBlocked) await _start();
+    if (!isBlocked) await _start(videos: mimeType.startsWith('video/'));
   }
 
   /// See [UploadQueue.release].
   Future<void> release(Upload upload, {required String folder, required String name}) async {
-    if (await (await _queue).release(upload.id, folder: folder, name: name)) await _start();
+    if (await (await _queue).release(upload.id, folder: folder, name: name)) {
+      await _start(videos: upload.isVideo);
+    }
   }
 
   /// The file of one that was not sent yet.
@@ -100,7 +104,7 @@ class DriveUploads {
 
   Future<void> retry(Upload upload) async {
     await (await _queue).retry(id: upload.id);
-    await _start();
+    await _start(videos: upload.isVideo);
   }
 
   Future<void> discard(Upload upload) async => (await _queue).remove(upload);
@@ -114,7 +118,7 @@ class DriveUploads {
       return false;
     }
     await (await _queue).retry(issue: UploadIssue.authorization);
-    await _start();
+    await _startWaiting();
     return true;
   }
 
@@ -122,12 +126,30 @@ class DriveUploads {
   Future<void> resume() async {
     final queue = await _queue;
     await queue.deleteLeftovers();
-    if ((await queue.all()).any((item) => item.state == UploadState.queued)) await _start();
+    await _startWaiting();
+  }
+
+  /// Of this phone: it depends on what the owner pays for its connection (RF-HUB-40).
+  bool get videosWifiOnly => _prefs.getBool(CorePrefs.videosWifiOnly) ?? true;
+
+  Future<void> setVideosWifiOnly({required bool isOn}) async {
+    await _prefs.setBool(CorePrefs.videosWifiOnly, isOn);
+    if (await _isWaiting(videos: true)) await _start(videos: true);
+  }
+
+  Future<bool> _isWaiting({required bool videos}) async =>
+      (await (await _queue).all()).any((item) => item.state == UploadState.queued && item.isVideo == videos);
+
+  Future<void> _startWaiting() async {
+    for (final videos in const [false, true]) {
+      if (await _isWaiting(videos: videos)) await _start(videos: videos);
+    }
   }
 
   /// Ending the session.
   Future<void> clear() async {
     await Workmanager().cancelByUniqueName(_task);
+    await Workmanager().cancelByUniqueName(_videoTask);
     await _prefs.remove(CorePrefs.driveAsked);
     await (await _queue).clear();
     await KeptFiles.clear();
@@ -147,10 +169,10 @@ class DriveUploads {
 
   /// Takes the place of one that is waiting to try again. One that is running stops halfway, which
   /// does no harm: each step can be repeated.
-  Future<void> _start() => Workmanager().registerOneOffTask(
-    _task,
-    _task,
-    constraints: Constraints(networkType: NetworkType.connected),
+  Future<void> _start({bool videos = false}) => Workmanager().registerOneOffTask(
+    videos ? _videoTask : _task,
+    videos ? _videoTask : _task,
+    constraints: Constraints(networkType: videos && videosWifiOnly ? NetworkType.unmetered : NetworkType.connected),
     existingWorkPolicy: ExistingWorkPolicy.replace,
     backoffPolicy: BackoffPolicy.exponential,
     backoffPolicyDelay: const Duration(seconds: 30),
@@ -158,7 +180,7 @@ class DriveUploads {
 
   /// The body of the `@pragma('vm:entry-point')` function of the app, given to `bootstrapCastrosApp`.
   /// It runs in an isolate of its own, also with the app closed.
-  static void runWorker(UploadTarget Function() target) => Workmanager().executeTask((_, _) async {
+  static void runWorker(UploadTarget Function() target) => Workmanager().executeTask((task, _) async {
     WidgetsFlutterBinding.ensureInitialized();
     DartPluginRegistrant.ensureInitialized();
     UploadQueue? queue;
@@ -166,7 +188,7 @@ class DriveUploads {
       await CastrosFirebase.init();
       if (await FirebaseAuth.instance.authStateChanges().first == null) return true;
       queue = await UploadQueue.open();
-      return await UploadRunner(queue, target()).run();
+      return await UploadRunner(queue, target(), videos: task == _videoTask).run();
     } catch (error) {
       debugPrint('castros_core: uploads stopped (${error.runtimeType})');
       return false;

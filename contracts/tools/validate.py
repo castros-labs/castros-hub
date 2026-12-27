@@ -29,6 +29,8 @@ Checks beyond JSON Schema:
     refusals follow the rules.
   * Parts: costs, purchase events, supplier warranty and what a new quote or the last part
     to arrive changes follow the rules.
+  * Claims to suppliers: how one starts, what it costs and when, what is still missing, its
+    events and its notifications follow the rules.
   * Consumables and tools: totals, purchase events and the register follow the rules, and the
     profit of each month and year is the one of its work orders and expenses, also up to the same
     day of the previous month.
@@ -663,6 +665,148 @@ for c in cancelled["events"]:
     if written != c["expected"]:
         errors.append(f"cancelled parts, events: {c['note']}: {written}")
 
+# ---------------------------------------------------------------- claims to suppliers
+def claim_start(c: dict) -> dict:
+    part, today = c["part"], c["today"]
+    since = c.get("boughtOn") if part.get("source") == "stock" else part.get("receivedOn")
+    until = since and supplier_until(since, c["warranty"])
+    if until is None:
+        status = "notReceived" if part["state"] == "ordered" else "noWarranty"
+        return {"status": status, "until": None, "startsAs": "exceptionRequested", "warning": "noWarranty"}
+    expired = (date.fromisoformat(today) - date.fromisoformat(until)).days
+    if expired <= 0:
+        return {"status": "inWarranty", "until": until, "startsAs": "rmaOpen"}
+    status, warning = ("exceptionWindow", "expiredRecently") if expired <= 30 else ("expired", "refusalLikely")
+    return {"status": status, "until": until, "daysExpired": expired, "startsAs": "exceptionRequested", "warning": warning}
+
+
+def refund_asked(c: dict) -> bool:
+    return c["status"].startswith("confirmed") and c.get("shipment", {}).get("shippingCents", 0) > 0
+
+
+def claim_open(c: dict) -> bool:
+    if "deletedAt" in c:
+        return False
+    if c["status"] in ("exceptionRequested", "rmaOpen", "shipped"):
+        return True
+    return (
+        (c["status"] == "confirmedReplacement" and "replacement" not in c)
+        or any(c.get(k, {}).get("state") == "expected" for k in ("partRefund", "shippingRefund"))
+        or (refund_asked(c) and "shippingRefund" not in c)
+    )
+
+
+def claim_last(c: dict) -> str:
+    days = [c.get(k) for k in ("openedOn", "exceptionDecidedOn", "rmaOpenedOn", "resolvedOn")]
+    days += [c.get("shipment", {}).get("shippedOn"), c.get("replacement", {}).get("receivedOn")]
+    days += [c.get(k, {}).get("receivedOn") for k in ("partRefund", "shippingRefund")]
+    return max(d for d in days if d)
+
+
+def claim_costs(c: dict) -> list[dict]:
+    costs = []
+    if c.get("shipment", {}).get("shippingCents"):
+        costs.append({"on": c["shipment"]["shippedOn"], "amountCents": c["shipment"]["shippingCents"]})
+    for k in ("partRefund", "shippingRefund"):
+        if (r := c.get(k)) and r["state"] == "received" and r["amountCents"]:
+            costs.append({"on": r["receivedOn"], "amountCents": -r["amountCents"]})
+    return costs
+
+
+def claim_back(c: dict) -> str | None:
+    if "replacement" in c:
+        return None
+    if "resolvedOn" in c:
+        return "shipped" if "shipment" in c else "rmaOpen"
+    if c["status"] == "shipped":
+        return "rmaOpen"
+    return "exceptionRequested" if c["isException"] and "exceptionDecidedOn" in c else None
+
+
+def claim_figures(c: dict, cap: int | None) -> dict:
+    costs, asked = claim_costs(c), refund_asked(c)
+    paid = c["shipment"]["shippingCents"] if asked else None
+    return {
+        "isOpen": claim_open(c),
+        "lastStepOn": claim_last(c),
+        "costs": costs,
+        "warrantyCostCents": sum(x["amountCents"] for x in costs),
+        "shippingRefundAsked": asked,
+        "shippingRefundProposedCents": paid if cap is None or paid is None else min(paid, cap),
+        "back": claim_back(c),
+    }
+
+
+def claim_events(before: dict | None, after: dict, statuses: dict) -> list[dict]:
+    def money(c: dict | None, event: str) -> dict | None:
+        key, day, direction = {
+            "ret": ("shipment", "shippedOn", "out"),
+            "rfd": ("partRefund", "receivedOn", "in"),
+            "retrfd": ("shippingRefund", "receivedOn", "in"),
+        }[event]
+        m = (c or {}).get(key, {})
+        amount = m.get("shippingCents" if event == "ret" else "amountCents", 0)
+        if "fundingKey" not in m or not amount or m.get("state", "received") != "received":
+            return None
+        return {"event": event, "direction": direction, "amountCents": amount, "occurredOn": m[day], "fundingKey": m["fundingKey"]}
+
+    written = []
+    for event in ("ret", "rfd", "retrfd"):
+        old, new = money(before, event), money(after, event)
+        if old == new:
+            continue
+        if old and statuses[event] == "pending":
+            written.append({**(new or old), "write": "same", "status": "pending" if new else "dismissed"})
+            continue
+        if old:
+            written.append({**old, "direction": "in" if old["direction"] == "out" else "out", "write": "reversal", "status": "pending"})
+        if new:
+            written.append({**new, "write": "new", "status": "pending"})
+    return written
+
+
+def next_claim_event(part_id: str, kind: str, last: str | None) -> str:
+    return f"{next_part_event(part_id, last and last.removesuffix(f'-{kind}'))}-{kind}"
+
+
+def claim_stats(claims: list[dict]) -> dict:
+    kept = [c for c in claims if "deletedAt" not in c]
+    return {
+        "open": sum(1 for c in kept if claim_open(c)),
+        "accepted": sum(1 for c in kept if c["status"].startswith("confirmed")),
+        "decided": sum(1 for c in kept if c["status"].startswith("confirmed") or c["status"] in ("rejected", "exceptionRefused")),
+    }
+
+
+claims = load("test-vectors/tech-warranty.json")
+for c in claims["warrantyEligibility"]:
+    if (start := claim_start(c)) != c["expected"]:
+        errors.append(f"claim, how it starts: {c['note']}: {start}")
+    if c["warranty"] != claims["suppliers"][c["supplier"]]["warranty"]:
+        errors.append(f"claim, warranty of the supplier: {c['note']}")
+for c in claims["claims"]:
+    if (figures := claim_figures(c["claim"], c["returnShippingRefundCapCents"])) != c["expected"]:
+        errors.append(f"claim: {c['note']}: {figures}")
+for c in claims["claimEvents"]:
+    if (written := claim_events(c.get("before"), c["after"], c.get("statuses", {}))) != c["expected"]:
+        errors.append(f"claim events: {c['note']}: {written}")
+for c in claims["claimEventIds"]:
+    if next_claim_event(c["partId"], c["kind"], c.get("last")) != c["expected"]:
+        errors.append(f"claim event id: {c}")
+for c in claims["claimStats"]:
+    if (stats := claim_stats(c["claims"])) != c["expected"]:
+        errors.append(f"claims of a supplier: {c['note']}: {stats}")
+for c in claims["videoRoom"]:
+    if (c["count"] < 5) != c["expected"]:
+        errors.append(f"room for videos: {c}")
+for part_id, c in load("examples/tech-claims.example.json").items():
+    check_def("tech-claims.schema.json#/$defs/techClaim", c, f"tech claim {part_id}")
+    for key, kind in (("shippingEventId", "ret"), ("partRefundEventId", "rfd"), ("shippingRefundEventId", "retrfd")):
+        if c[key] != next_claim_event(part_id, kind, None):
+            errors.append(f"tech claim {part_id}: {key}")
+    if not c["videos"]:
+        errors.append(f"tech claim {part_id}: no video")
+
 # ---------------------------------------------------------------- consumables, tools and profit
 def within(day: str, period: str, until: str) -> bool:
     """In a month (YYYY-MM) or a year (YYYY), and not after until."""
@@ -704,7 +848,7 @@ def tool_state(tool: dict, today: str) -> dict:
     return {"isHere": here, "inWarranty": here and tool.get("warrantyUntil", "") >= today}
 
 
-def profit_of(orders: list[dict], expenses: list[dict], period: str, until: str = "9999") -> dict:
+def profit_of(orders: list[dict], expenses: list[dict], claims: list[dict], period: str, until: str = "9999") -> dict:
     """period: a month (YYYY-MM) or a year (YYYY)."""
     delivered = [w for w in orders if within(w.get("deliveredOn", ""), period, until)]
     closed = [w for w in orders if w["status"] == "closed" and within(w["closure"]["closedOn"], period, until)]
@@ -723,6 +867,7 @@ def profit_of(orders: list[dict], expenses: list[dict], period: str, until: str 
     parts = sum(w["partsCostCents"] - w.get("warrantyCost", {}).get("partsCents", 0) for w in delivered)
     shipping = sum(w["shippingCostCents"] - w.get("warrantyCost", {}).get("shippingCents", 0) + sent_back(w) for w in delivered)
     warranty = sum(rework(w) for w in orders if "deliveredOn" in w and rework_day(w) and within(rework_day(w), period, until))
+    warranty += sum(x["amountCents"] for c in claims for x in claim_costs(c) if within(x["on"], period, until))
     loss = sum(w["partsCostCents"] + w["shippingCostCents"] + sent_back(w) for w in closed)
     overhead = sum(overhead_totals(expenses, period, until).values())
     margin = revenue - parts - shipping - warranty
@@ -771,11 +916,11 @@ for expense_id, e in load("examples/tech-overhead.example.json").items():
 
 for c in load("test-vectors/tech-profit.json")["cases"]:
     for period, expected in {**c["expectedMonthly"], **c.get("expectedYearly", {})}.items():
-        if (figures := profit_of(c["workOrders"], c["overheadExpenses"], period)) != expected:
+        if (figures := profit_of(c["workOrders"], c["overheadExpenses"], c.get("claims", []), period)) != expected:
             errors.append(f"profit of {period}: {c['note']}: {figures}")
 
 
-def compared(orders: list[dict], expenses: list[dict], today: str) -> dict:
+def compared(orders: list[dict], expenses: list[dict], claims: list[dict], today: str) -> dict:
     day = date.fromisoformat(today)
     last = day.replace(day=1) - timedelta(days=1)
     whole = day.day >= last.day or (day + timedelta(days=1)).day == 1
@@ -783,13 +928,14 @@ def compared(orders: list[dict], expenses: list[dict], today: str) -> dict:
     keys = ("deliveredCount", "revenueCents", "profitCents", "avgProfitPerWoCents")
 
     def figures(month: str, until: str = "9999") -> dict:
-        profit = profit_of(orders, expenses, month, until)
+        profit = profit_of(orders, expenses, claims, month, until)
         return {k: profit[k] for k in keys}
 
     before = last.isoformat()[:7]
     happened = [w.get("deliveredOn") for w in orders] + [w.get("closure", {}).get("closedOn") for w in orders]
     happened += [w.get("redeliveredOn") for w in orders if any(w.get("warrantyCost", {}).values())]
     happened += [e["spentOn"] for e in expenses if "deletedAt" not in e]
+    happened += [x["on"] for c in claims for x in claim_costs(c)]
     has_previous = any(d and d.startswith(before) for d in happened)
     return {
         "current": figures(today[:7]),
@@ -798,7 +944,7 @@ def compared(orders: list[dict], expenses: list[dict], today: str) -> dict:
 
 
 for c in load("test-vectors/tech-profit.json")["comparisons"]:
-    if (figures := compared(c["workOrders"], c["overheadExpenses"], c["today"])) != c["expected"]:
+    if (figures := compared(c["workOrders"], c["overheadExpenses"], c.get("claims", []), c["today"])) != c["expected"]:
         errors.append(f"month comparison: {c['note']}: {figures}")
 
 # ---------------------------------------------------------------- attention, notifications and recommendations
@@ -838,6 +984,13 @@ def reminders(w: dict, today: str, horizon: int, days: dict) -> list[dict]:
     return found
 
 
+def claim_reminders(c: dict, today: str, horizon: int, days: int) -> list[dict]:
+    if not claim_open(c):
+        return []
+    ages = {(day := plus(today, n)): (date.fromisoformat(day) - date.fromisoformat(claim_last(c))).days for n in range(horizon + 1)}
+    return [{"on": day, "days": age} for day, age in ages.items() if age >= days and (age - days) % 7 == 0]
+
+
 def attention(orders: list[dict], today: str, days: dict) -> dict:
     def count(test) -> int:
         return sum(1 for w in orders if test(w))
@@ -866,6 +1019,9 @@ for c in alerts["alerts"]:
     names = {"stalled": "woStalled", "readyLong": "woReadyNotPicked", "unpaid": "woDeliveredUnpaid", "depositToRefund": "woClosedDepositToRefund"}
     if [n for k, n in names.items() if now[k]] != c["expectedAlerts"]:
         errors.append(f"tech alerts: {c}")
+for c in alerts["claimReminders"]:
+    if (found := claim_reminders(c["claim"], c["today"], c["horizonDays"], c["claimStalledDays"])) != c["expected"]:
+        errors.append(f"claim notifications: {c['note']}: {found}")
 for c in alerts["reminders"]:
     if (found := reminders(c["workOrder"], c["today"], c["horizonDays"], c["thresholds"])) != c["expected"]:
         errors.append(f"tech reminders: {c['note']}: {found}")

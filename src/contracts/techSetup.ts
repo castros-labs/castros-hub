@@ -22,6 +22,8 @@ export const TechAlertsSchema = z.strictObject({
   readyDays: z.int().min(1).max(90),
   /** After the order, for a part without an expected date. Default 14. */
   partLateDays: z.int().min(1).max(90),
+  /** Without news of a claim to a supplier. Absent: 14. Written only when it is another. */
+  claimStalledDays: z.int().min(1).max(90).optional(),
 });
 export type TechAlerts = z.infer<typeof TechAlertsSchema>;
 

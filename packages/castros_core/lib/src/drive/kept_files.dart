@@ -39,6 +39,21 @@ enum KeptFiles {
     return part.rename('${folder.path}/$name');
   }
 
+  /// Takes [file], too big to read whole, away from where it is.
+  Future<File> take(String name, File file) async {
+    final folder = await (await _folder()).create(recursive: true);
+    return file.rename('${folder.path}/$name');
+  }
+
+  /// What was left by an app that closed halfway.
+  Future<void> deleteAll(String prefix) async {
+    final folder = await _folder();
+    if (!folder.existsSync()) return;
+    for (final file in folder.listSync().whereType<File>()) {
+      if (file.uri.pathSegments.last.startsWith(prefix)) await file.delete();
+    }
+  }
+
   Future<void> delete(String name) async => (await find(name))?.delete();
 
   static Future<void> clear() async {

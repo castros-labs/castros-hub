@@ -1,0 +1,74 @@
+{
+  "partA": {
+    "woId": "woA",
+    "partName": "Ecrã · Marca A X10",
+    "supplierId": "supplierA",
+    "supplierName": "Fornecedor A",
+    "warrantyUntil": "2027-01-10",
+    "openedOn": "2026-12-01",
+    "description": "Linhas verticais no ecrã depois de aquecer.",
+    "status": "confirmedReplacement",
+    "isException": false,
+    "rmaNumber": "RMA-0815",
+    "rmaOpenedOn": "2026-12-01",
+    "instructions": "Enviar sem a moldura.",
+    "shipment": {
+      "shippedOn": "2026-12-02",
+      "carrier": "Correio registado",
+      "trackingNumber": "RR987654321PT",
+      "shippingCents": 450,
+      "fundingKey": "checking"
+    },
+    "proof": {
+      "addedAt": "2026-12-02T11:00:00Z"
+    },
+    "resolvedOn": "2026-12-12",
+    "shippingRefund": {
+      "state": "received",
+      "amountCents": 450,
+      "receivedOn": "2026-12-15",
+      "fundingKey": "checking"
+    },
+    "replacement": {
+      "receivedOn": "2026-12-14",
+      "partId": "partN"
+    },
+    "shippingEventId": "part-partA-ret",
+    "partRefundEventId": "part-partA-rfd",
+    "shippingRefundEventId": "part-partA-retrfd",
+    "videos": {
+      "videoA": {
+        "addedAt": "2026-12-01T10:15:00Z",
+        "file": {
+          "fileId": "driveFileV1",
+          "webViewLink": "https://drive.google.com/file/d/driveFileV1/view",
+          "mimeType": "video/mp4",
+          "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "name": "WO-0042_2026-12-01_101500_eoAA.mp4",
+          "sizeBytes": 157286400,
+          "uploadedAt": "2026-12-01T20:05:00Z"
+        }
+      }
+    },
+    "schemaVersion": 1
+  },
+  "partB": {
+    "woId": "woB",
+    "partName": "Bateria · Marca B",
+    "supplierId": "supplierB",
+    "supplierName": "Fornecedor B",
+    "openedOn": "2026-12-05",
+    "description": "Descarrega em duas horas.",
+    "status": "exceptionRequested",
+    "isException": true,
+    "shippingEventId": "part-partB-ret",
+    "partRefundEventId": "part-partB-rfd",
+    "shippingRefundEventId": "part-partB-retrfd",
+    "videos": {
+      "videoB": {
+        "addedAt": "2026-12-05T09:30:00Z"
+      }
+    },
+    "schemaVersion": 1
+  }
+}

@@ -380,7 +380,6 @@ classDiagram
     +Date receivedOn
     +WarrantyTerm warranty
     +Date warrantyUntil
-    +WarrantyClaim warrantyClaim
     +String fundingKey
   }
   class Supplier {
@@ -390,13 +389,16 @@ classDiagram
     +Cents returnShippingRefundCapCents
     +bool active
   }
-  class WarrantyClaim {
+  class Claim {
+    +String partId
     +ClaimStatus status
-    +String videoId
+    +bool isException
+    +Map videos
     +String rmaNumber
     +Shipment shipment
-    +Cents partRefundCents
-    +Cents shippingRefundCents
+    +Refund partRefund
+    +Refund shippingRefund
+    +Replacement replacement
   }
   class WoPayment {
     +String id
@@ -530,7 +532,8 @@ classDiagram
   WorkOrderPart "*" --> "0..1" PriceBookEntry
   WorkOrderPart "*" --> "0..1" Supplier
   Client "*" --> "0..1" Client : referredBy
-  WorkOrderPart "1" *-- "0..1" WarrantyClaim
+  WorkOrderPart "1" --> "0..1" Claim
+  Claim "*" --> "1" Supplier
   WorkOrder "1" *-- "0..1" Closure
   Closure "1" *-- "*" ReturnShipment
   StockItem "1" --> "*" StockMovement

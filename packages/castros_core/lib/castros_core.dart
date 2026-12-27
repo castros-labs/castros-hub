@@ -9,7 +9,7 @@ export 'src/config.dart';
 export 'src/drive/drive_client.dart' show DriveClient, DriveException, DriveFailure;
 export 'src/drive/drive_uploads.dart';
 export 'src/drive/kept_files.dart';
-export 'src/drive/upload_database.dart' show Upload, UploadIssue, UploadKind, UploadState;
+export 'src/drive/upload_database.dart' show Upload, UploadIssue, UploadKind, UploadState, UploadVideo;
 export 'src/drive/upload_runner.dart' show UploadTarget;
 export 'src/firebase/castros_firebase.dart';
 export 'src/l10n/comparison.dart';

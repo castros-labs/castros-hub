@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show File;
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -46,10 +48,14 @@ class DriveClient {
 
   static const folderType = 'application/vnd.google-apps.folder';
 
-  /// Google asks for another kind of upload above this.
+  /// Google asks for [uploadInPieces] above this.
   static const maxBytes = 5 * 1024 * 1024;
 
+  /// Google only takes multiples of 256 KB. What is lost with the connection is one piece at most.
+  static const _pieceBytes = 4 * 1024 * 1024;
+
   static const _timeout = Duration(seconds: 60);
+  static const _pieceTimeout = Duration(minutes: 3);
   static const _fields = 'id,webViewLink';
 
   final String _token;
@@ -146,6 +152,101 @@ class DriveClient {
     }
   }
 
+  /// Sends [file] in pieces (RF-HUB-40). [session] is where an earlier attempt stopped: it goes on from the
+  /// last piece that Google has. [onSession] is told of a new one, or null when it ended. [onSent] is told how
+  /// much Google has, and stops everything with false: then the answer is null.
+  /// https://developers.google.com/workspace/drive/api/guides/manage-uploads#resumable
+  Future<DriveFile?> uploadInPieces({
+    required String id,
+    required String folder,
+    required String name,
+    required String mimeType,
+    required String sha256,
+    required File file,
+    required int sizeBytes,
+    required String? session,
+    required Future<void> Function(String? session) onSession,
+    required Future<bool> Function(int sentBytes) onSent,
+  }) async {
+    var place = session;
+    var sent = 0;
+    if (place != null) {
+      try {
+        final answer = await _piece(place, 'bytes */$sizeBytes');
+        if (answer.file case final done?) return done;
+        sent = answer.sent;
+      } on DriveException catch (error) {
+        if (!_isOver(error)) rethrow;
+        place = null;
+      }
+    }
+    if (place == null) {
+      try {
+        final response = await _request(
+          'POST',
+          '/upload/drive/v3/files',
+          query: {'uploadType': 'resumable', 'fields': _fields},
+          headers: {'X-Upload-Content-Type': mimeType, 'X-Upload-Content-Length': '$sizeBytes'},
+          body: utf8.encode(
+            jsonEncode({
+              'id': id,
+              'name': name,
+              'parents': [folder],
+              'appProperties': {'sha256': sha256},
+            }),
+          ),
+        );
+        place = response.headers['location'];
+      } on DriveException catch (error) {
+        // Sent before, and the last answer was lost.
+        if (error.code == 409) return get(id);
+        rethrow;
+      }
+      if (place == null) throw const DriveException(DriveFailure.transient);
+      await onSession(place);
+    }
+    final source = await file.open();
+    try {
+      while (true) {
+        if (!await onSent(sent)) return null;
+        await source.setPosition(sent);
+        final bytes = await source.read(min(_pieceBytes, sizeBytes - sent));
+        final answer = await _piece(place, 'bytes $sent-${sent + bytes.length - 1}/$sizeBytes', bytes);
+        if (answer.file case final done?) return done;
+        if (answer.sent <= sent) throw const DriveException(DriveFailure.transient);
+        sent = answer.sent;
+      }
+    } on DriveException catch (error) {
+      if (!_isOver(error)) rethrow;
+      await onSession(null);
+      throw const DriveException(DriveFailure.transient);
+    } finally {
+      await source.close();
+    }
+  }
+
+  /// The session does not exist any more: from the start.
+  static bool _isOver(DriveException error) => error.code == 404 || error.code == 410;
+
+  /// One piece, or a question about what Google has ([bytes] empty).
+  Future<({DriveFile? file, int sent})> _piece(String session, String range, [List<int> bytes = const []]) async {
+    final response = await _call(
+      http.Request('PUT', Uri.parse(session))
+        ..headers['Content-Range'] = range
+        ..bodyBytes = bytes,
+      timeout: _pieceTimeout,
+    );
+    if (response.statusCode == _goOn) {
+      // "bytes=0-4194303", or nothing at all.
+      final last = int.tryParse(response.headers['range']?.split('-').last ?? '');
+      return (file: null, sent: last == null ? 0 : last + 1);
+    }
+    return (file: _file(_decode(response.body)), sent: 0);
+  }
+
+  /// "Resume incomplete": Google waits for the next piece.
+  static const _goOn = 308;
+
   /// To the trash, where Google deletes it after 30 days. One that is gone already is fine.
   Future<void> trash(String id) async {
     try {
@@ -173,25 +274,33 @@ class DriveClient {
     String method,
     String path, {
     Map<String, String> query = const {},
+    Map<String, String> headers = const {},
     List<int>? body,
     String contentType = 'application/json; charset=UTF-8',
-  }) async {
+  }) {
     final uri = AppConfig.useEmulators
         ? Uri.http('${AppConfig.emulatorHost}:$emulatorPort', path, query)
         : Uri.https('www.googleapis.com', path, query);
-    final request = http.Request(method, uri)..headers['Authorization'] = 'Bearer $_token';
+    final request = http.Request(method, uri)..headers.addAll(headers);
     if (body != null) {
       request
         ..headers['Content-Type'] = contentType
         ..bodyBytes = body;
     }
+    return _call(request);
+  }
+
+  Future<http.Response> _call(http.Request request, {Duration timeout = _timeout}) async {
+    request
+      ..headers['Authorization'] = 'Bearer $_token'
+      ..followRedirects = false;
     final http.Response response;
     try {
-      response = await http.Response.fromStream(await _http.send(request)).timeout(_timeout);
+      response = await _http.send(request).then(http.Response.fromStream).timeout(timeout);
     } on Exception {
       throw const DriveException(DriveFailure.transient);
     }
-    if (response.statusCode ~/ 100 == 2) return response;
+    if (response.statusCode ~/ 100 == 2 || response.statusCode == _goOn) return response;
     throw DriveException(_failure(response.statusCode, _decode(response.body)), response.statusCode);
   }
 

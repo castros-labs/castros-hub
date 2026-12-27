@@ -333,7 +333,7 @@ export const TechPartSchema = z.strictObject({
 });
 export type TechPart = z.infer<typeof TechPartSchema>;
 
-/** expected counts in the loss, but castros-finance is only told once received. none: the supplier does not refund. */
+/** expected: promised, still to arrive. none: the supplier does not refund. castros-finance is only told once received. */
 export const TechRefundStateSchema = z.enum(["expected", "received", "none"]);
 export type TechRefundState = z.infer<typeof TechRefundStateSchema>;
 
@@ -354,7 +354,7 @@ export const TechReturnShipmentSchema = z.strictObject({
   shippingFundingKey: FundingKeySchema.optional(),
   /** Its bridge event, once it was paid from a known source. */
   shippingEventId: z.string().regex(new RegExp("^wo-[A-Za-z0-9]+-ret-[0-9]+$", "u")),
-  /** expected counts in the loss, but castros-finance is only told once received. none: the supplier does not refund. */
+  /** expected already counts in the loss. */
   refund: TechRefundStateSchema,
   /** Expected, then what was received. Counts 0 with none. */
   refundCents: CentsSchema,

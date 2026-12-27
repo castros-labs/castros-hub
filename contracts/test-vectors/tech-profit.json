@@ -1,5 +1,5 @@
 {
-  "description": "Profit of the hobby by month and by year, worked out from the work orders and from the consumables and tools; no totals are stored. Revenue, parts and shipping (with the return shipping, less the refunds, of parts sent back before it was reopened) count on deliveredOn, paid or not. warrantyCost, which is inside the costs of the work order, counts on redeliveredOn; without it, on deliveredOn once it is delivered. A cancelled work order counts its loss on closedOn (undecidedCount: some of its bought parts still have no destination, so it can change). Consumables and tools count on spentOn. profit = revenue - parts - shipping - warrantyCost - closedLoss - overhead. avgProfitPerWo = (revenue - parts - shipping - warrantyCost) / deliveredCount, half-even; null without deliveries. A part kept from a cancelled work order was already booked there: the work order that uses it counts 0. comparisons: \"Este mês\" of the home screen: the month of today against the previous one up to the same day. On the last day of the month, or on a day that the previous month does not have, against the whole previous month. previous is null when the previous month has nothing at all.",
+  "description": "Profit of the hobby by month and by year, worked out from the work orders and from the consumables and tools; no totals are stored. Revenue, parts and shipping (with the return shipping, less the refunds, of parts sent back before it was reopened) count on deliveredOn, paid or not. warrantyCost, which is inside the costs of the work order, counts on redeliveredOn; without it, on deliveredOn once it is delivered. A cancelled work order counts its loss on closedOn (undecidedCount: some of its bought parts still have no destination, so it can change). Claims to suppliers (costs of tech-warranty.json) count in warrantyCost on their own dates. Consumables and tools count on spentOn. profit = revenue - parts - shipping - warrantyCost - closedLoss - overhead. avgProfitPerWo = (revenue - parts - shipping - warrantyCost) / deliveredCount, half-even; null without deliveries. A part kept from a cancelled work order was already booked there: the work order that uses it counts 0. comparisons: \"Este mês\" of the home screen: the month of today against the previous one up to the same day. On the last day of the month, or on a day that the previous month does not have, against the whole previous month. previous is null when the previous month has nothing at all.",
   "cases": [
     {
       "note": "Dois meses",
@@ -705,6 +705,92 @@
           "avgProfitPerWoCents": -352
         }
       }
+    },
+    {
+      "note": "Reclamação ao fornecedor: portes em dezembro, reembolso em janeiro, cada um no seu mês",
+      "workOrders": [
+        {
+          "id": "c1",
+          "status": "delivered",
+          "deliveredOn": "2026-12-05",
+          "finalPriceCents": 9000,
+          "partsCostCents": 3850,
+          "shippingCostCents": 400,
+          "category": "phone"
+        }
+      ],
+      "overheadExpenses": [],
+      "claims": [
+        {
+          "status": "confirmedRefund",
+          "isException": false,
+          "openedOn": "2026-12-20",
+          "shipment": {
+            "shippedOn": "2026-12-21",
+            "shippingCents": 450,
+            "fundingKey": "checking"
+          },
+          "resolvedOn": "2027-01-08",
+          "partRefund": {
+            "state": "received",
+            "amountCents": 3850,
+            "receivedOn": "2027-01-10",
+            "fundingKey": "checking"
+          },
+          "shippingRefund": {
+            "state": "expected",
+            "amountCents": 450
+          }
+        }
+      ],
+      "expectedMonthly": {
+        "2026-12": {
+          "deliveredCount": 1,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 9000,
+          "partsCents": 3850,
+          "shippingCents": 400,
+          "warrantyCostCents": 450,
+          "closedLossCents": 0,
+          "overheadCents": 0,
+          "profitCents": 4300,
+          "byCategory": {
+            "phone": 1
+          },
+          "avgProfitPerWoCents": 4300
+        },
+        "2027-01": {
+          "deliveredCount": 0,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 0,
+          "partsCents": 0,
+          "shippingCents": 0,
+          "warrantyCostCents": -3850,
+          "closedLossCents": 0,
+          "overheadCents": 0,
+          "profitCents": 3850,
+          "byCategory": {},
+          "avgProfitPerWoCents": null
+        }
+      },
+      "expectedYearly": {
+        "2027": {
+          "deliveredCount": 0,
+          "closedCount": 0,
+          "undecidedCount": 0,
+          "revenueCents": 0,
+          "partsCents": 0,
+          "shippingCents": 0,
+          "warrantyCostCents": -3850,
+          "closedLossCents": 0,
+          "overheadCents": 0,
+          "profitCents": 3850,
+          "byCategory": {},
+          "avgProfitPerWoCents": null
+        }
+      }
     }
   ],
   "comparisons": [
@@ -988,6 +1074,39 @@
           "deliveredCount": 0,
           "revenueCents": 0,
           "profitCents": -1500,
+          "avgProfitPerWoCents": null
+        }
+      }
+    },
+    {
+      "note": "No mês anterior só houve portes de uma reclamação",
+      "workOrders": [],
+      "overheadExpenses": [],
+      "claims": [
+        {
+          "status": "shipped",
+          "isException": false,
+          "openedOn": "2026-11-02",
+          "shipment": {
+            "shippedOn": "2026-11-03",
+            "shippingCents": 450,
+            "fundingKey": "checking"
+          }
+        }
+      ],
+      "today": "2026-12-10",
+      "expected": {
+        "current": {
+          "deliveredCount": 0,
+          "revenueCents": 0,
+          "profitCents": 0,
+          "avgProfitPerWoCents": null
+        },
+        "previous": {
+          "date": "2026-11-10",
+          "deliveredCount": 0,
+          "revenueCents": 0,
+          "profitCents": -450,
           "avgProfitPerWoCents": null
         }
       }

@@ -14,6 +14,7 @@ export 'review.g.dart';
 export 'site_content.g.dart';
 export 'site_message.g.dart';
 export 'system.g.dart';
+export 'tech_claims.g.dart';
 export 'tech_files.g.dart';
 export 'tech_overhead.g.dart';
 export 'tech_price_book.g.dart';

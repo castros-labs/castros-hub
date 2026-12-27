@@ -1,5 +1,5 @@
 {
-  "description": "Repair warranty until = deliveredOn + days; WO alerts: woStalled (status other than ready/delivered/closed unchanged >= stalledDays, includes awaitingRepair), woReadyNotPicked (ready >= readyDays), woDeliveredUnpaid (delivered and payment != paid), woClosedDepositToRefund (closed/cancelled with a deposit not refunded); part alerts: partOrderLate (ordered and today > expectedOn, or no expectedOn and today - orderedOn >= partLateDays). reminders: the notifications of one work order from today to today + horizonDays, at 09:00 in Lisbon. Each alert starts on the first day its condition is true (woDeliveredUnpaid and woClosedDepositToRefund: the day after the change of state) and repeats every 7 days. One a day per work order: partOrderLate, woStalled, woReadyNotPicked, woDeliveredUnpaid, woClosedDepositToRefund, in this order. days: since the change of state, for the text. attention: what the home screen counts on a day; arriving is a part expected on that day.",
+  "description": "Repair warranty until = deliveredOn + days; WO alerts: woStalled (status other than ready/delivered/closed unchanged >= stalledDays, includes awaitingRepair), woReadyNotPicked (ready >= readyDays), woDeliveredUnpaid (delivered and payment != paid), woClosedDepositToRefund (closed/cancelled with a deposit not refunded); part alerts: partOrderLate (ordered and today > expectedOn, or no expectedOn and today - orderedOn >= partLateDays). reminders: the notifications of one work order from today to today + horizonDays, at 09:00 in Lisbon. Each alert starts on the first day its condition is true (woDeliveredUnpaid and woClosedDepositToRefund: the day after the change of state) and repeats every 7 days. One a day per work order: partOrderLate, woStalled, woReadyNotPicked, woDeliveredUnpaid, woClosedDepositToRefund, in this order. days: since the change of state, for the text. attention: what the home screen counts on a day; arriving is a part expected on that day. claimReminders: the same for one claim to a supplier: claimStalled, claimStalledDays after its last step (tech-warranty.json) while it is open.",
   "repairWarranty": [
     {
       "deliveredOn": "2026-11-20",
@@ -788,6 +788,123 @@
         "stalled": 1,
         "undecided": 0
       }
+    }
+  ],
+  "claimReminders": [
+    {
+      "note": "Enviada a 01/12 sem resultado: aviso a 15/12 e depois todas as semanas",
+      "claim": {
+        "status": "shipped",
+        "isException": false,
+        "openedOn": "2026-11-28",
+        "shipment": {
+          "shippedOn": "2026-12-01",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        }
+      },
+      "today": "2026-12-02",
+      "horizonDays": 28,
+      "claimStalledDays": 14,
+      "expected": [
+        {
+          "on": "2026-12-15",
+          "days": 14
+        },
+        {
+          "on": "2026-12-22",
+          "days": 21
+        },
+        {
+          "on": "2026-12-29",
+          "days": 28
+        }
+      ]
+    },
+    {
+      "note": "Já passou do prazo: mantém o ritmo",
+      "claim": {
+        "status": "shipped",
+        "isException": false,
+        "openedOn": "2026-11-28",
+        "shipment": {
+          "shippedOn": "2026-12-01",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        }
+      },
+      "today": "2026-12-16",
+      "horizonDays": 10,
+      "claimStalledDays": 14,
+      "expected": [
+        {
+          "on": "2026-12-22",
+          "days": 21
+        }
+      ]
+    },
+    {
+      "note": "Com resultado, mas a substituição ainda não chegou",
+      "claim": {
+        "status": "confirmedReplacement",
+        "isException": false,
+        "openedOn": "2026-12-01",
+        "rmaNumber": "RMA-0815",
+        "rmaOpenedOn": "2026-12-01",
+        "shipment": {
+          "shippedOn": "2026-12-02",
+          "shippingCents": 450,
+          "fundingKey": "checking"
+        },
+        "resolvedOn": "2026-12-12"
+      },
+      "today": "2026-12-20",
+      "horizonDays": 14,
+      "claimStalledDays": 14,
+      "expected": [
+        {
+          "on": "2026-12-26",
+          "days": 14
+        },
+        {
+          "on": "2027-01-02",
+          "days": 21
+        }
+      ]
+    },
+    {
+      "note": "Recusada: nada a lembrar",
+      "claim": {
+        "status": "exceptionRefused",
+        "isException": true,
+        "openedOn": "2026-02-20",
+        "exceptionDecidedOn": "2026-02-25"
+      },
+      "today": "2026-03-20",
+      "horizonDays": 28,
+      "claimStalledDays": 14,
+      "expected": []
+    },
+    {
+      "note": "Outro prazo",
+      "claim": {
+        "status": "rmaOpen",
+        "isException": false,
+        "openedOn": "2026-12-01"
+      },
+      "today": "2026-12-05",
+      "horizonDays": 10,
+      "claimStalledDays": 7,
+      "expected": [
+        {
+          "on": "2026-12-08",
+          "days": 7
+        },
+        {
+          "on": "2026-12-15",
+          "days": 14
+        }
+      ]
     }
   ]
 }
