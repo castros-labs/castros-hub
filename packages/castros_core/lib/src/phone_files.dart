@@ -15,6 +15,11 @@ Future<bool> shrinkImage(File from, File to, {required int maxSide, int quality 
     }) ??
     false;
 
+/// Writes the video [from] in [to] as an MP4, with the same picture and sound and nothing about where or
+/// when it was made. False when it is not a video that fits in one.
+Future<bool> copyVideo(File from, File to) async =>
+    await _files.invokeMethod<bool>('video', {'from': from.path, 'to': to.path}) ?? false;
+
 /// Opens [file] in an app of the phone. False when none does.
 Future<bool> viewFile(File file, {required String name, required String mimeType}) =>
     _give('view', file, name, mimeType);

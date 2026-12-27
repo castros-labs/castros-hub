@@ -62,6 +62,12 @@ class Uploads extends Table {
 
   /// Chosen before the first attempt, so that repeating it never creates a second file.
   TextColumn get driveId => text().nullable()();
+
+  /// Address where Google receives the rest of a video. It lasts a week.
+  TextColumn get sessionUri => text().nullable()();
+
+  /// How much of a video Google already has.
+  IntColumn get sentBytes => integer().withDefault(const Constant(0))();
   TextColumn get state => textEnum<UploadState>().withDefault(const Constant('queued'))();
   IntColumn get attempts => integer().withDefault(const Constant(0))();
   DateTimeColumn get nextAttemptAt => dateTime().nullable()();
@@ -73,5 +79,28 @@ class UploadDatabase extends _$UploadDatabase {
   UploadDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, from, to) async {
+      // 2: videos. The app and the worker can both get here at the same time, after an update.
+      for (final column in [uploads.sessionUri, uploads.sentBytes]) {
+        if (await _has(column.name)) continue;
+        try {
+          await migrator.addColumn(uploads, column);
+        } on Exception {
+          if (!await _has(column.name)) rethrow;
+        }
+      }
+    },
+  );
+
+  Future<bool> _has(String column) async =>
+      (await customSelect('PRAGMA table_info(uploads)').get()).any((row) => row.read<String>('name') == column);
+}
+
+extension UploadVideo on Upload {
+  /// Sent in pieces and, unless the owner says otherwise, only by Wi-Fi (RF-HUB-40).
+  bool get isVideo => mimeType.startsWith('video/');
 }

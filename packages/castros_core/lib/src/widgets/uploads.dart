@@ -10,18 +10,26 @@ import 'feedback.dart';
 /// How an app calls its files, such as "fatura", "faturas" and "enviada".
 typedef UploadWords = ({String one, String many, String sent});
 
-/// Why [upload] is still on the phone.
-String uploadState(Upload upload) => switch (upload.issue) {
+/// Why [upload] is still on the phone. [wifiOnly] is about videos.
+String uploadState(Upload upload, {bool wifiOnly = false}) => switch (upload.issue) {
   UploadIssue.authorization => 'Falta autorizar o Google Drive.',
   UploadIssue.network =>
-    upload.state == UploadState.failed ? 'Não foi possível falar com o Google Drive.' : 'Volta a tentar sozinha.',
+    upload.state == UploadState.failed
+        ? 'Não foi possível falar com o Google Drive.'
+        : upload.isVideo
+        ? '${_sent(upload)}Continua sozinho.'
+        : 'Volta a tentar sozinha.',
   UploadIssue.quota => 'O Google Drive está cheio.',
   UploadIssue.disabled => 'A Google Drive API não está ativa no projeto.',
   UploadIssue.rejected => 'O Google Drive recusou o pedido.',
   UploadIssue.missingFile => 'O ficheiro já não está neste telemóvel.',
   null when upload.state == UploadState.blocked => 'Espera pelo número definitivo.',
+  null when upload.isVideo && upload.sentBytes > 0 => '${_sent(upload)}${wifiOnly ? 'Segue por Wi-Fi.' : ''}'.trim(),
+  null when upload.isVideo && wifiOnly => 'À espera de Wi-Fi.',
   null => upload.kind == UploadKind.trash ? 'Vai para o lixo do Google Drive.' : 'Segue assim que houver rede.',
 };
+
+String _sent(Upload video) => video.sentBytes == 0 ? '' : '${video.sentBytes * 100 ~/ video.sizeBytes}% enviado. ';
 
 /// What needs the owner, for "Atenção". [openUploads] goes to the [UploadsPage].
 List<Widget> uploadNotices(
@@ -94,7 +102,7 @@ class UploadsPage extends ConsumerWidget {
             color: isFailed ? Theme.of(context).colorScheme.error : null,
           ),
           title: Text(upload.name),
-          subtitle: Text(uploadState(upload)),
+          subtitle: Text(uploadState(upload, wifiOnly: ref.watch(driveUploadsProvider).videosWifiOnly)),
         ),
         if (isFailed)
           Padding(

@@ -115,6 +115,25 @@ class $UploadsTable extends Uploads with TableInfo<$UploadsTable, Upload> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sessionUriMeta = const VerificationMeta('sessionUri');
+  @override
+  late final GeneratedColumn<String> sessionUri = GeneratedColumn<String>(
+    'session_uri',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sentBytesMeta = const VerificationMeta('sentBytes');
+  @override
+  late final GeneratedColumn<int> sentBytes = GeneratedColumn<int>(
+    'sent_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   late final GeneratedColumnWithTypeConverter<UploadState, String> state = GeneratedColumn<String>(
     'state',
@@ -164,6 +183,8 @@ class $UploadsTable extends Uploads with TableInfo<$UploadsTable, Upload> {
     localName,
     details,
     driveId,
+    sessionUri,
+    sentBytes,
     state,
     attempts,
     nextAttemptAt,
@@ -210,6 +231,12 @@ class $UploadsTable extends Uploads with TableInfo<$UploadsTable, Upload> {
     if (data.containsKey('drive_id')) {
       context.handle(_driveIdMeta, driveId.isAcceptableOrUnknown(data['drive_id']!, _driveIdMeta));
     }
+    if (data.containsKey('session_uri')) {
+      context.handle(_sessionUriMeta, sessionUri.isAcceptableOrUnknown(data['session_uri']!, _sessionUriMeta));
+    }
+    if (data.containsKey('sent_bytes')) {
+      context.handle(_sentBytesMeta, sentBytes.isAcceptableOrUnknown(data['sent_bytes']!, _sentBytesMeta));
+    }
     if (data.containsKey('attempts')) {
       context.handle(_attemptsMeta, attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta));
     }
@@ -241,6 +268,8 @@ class $UploadsTable extends Uploads with TableInfo<$UploadsTable, Upload> {
       localName: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}local_name'])!,
       details: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}details'])!,
       driveId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}drive_id']),
+      sessionUri: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}session_uri']),
+      sentBytes: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}sent_bytes'])!,
       state: $UploadsTable.$converterstate.fromSql(
         attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}state'])!,
       ),
@@ -296,6 +325,12 @@ class Upload extends DataClass implements Insertable<Upload> {
 
   /// Chosen before the first attempt, so that repeating it never creates a second file.
   final String? driveId;
+
+  /// Address where Google receives the rest of a video. It lasts a week.
+  final String? sessionUri;
+
+  /// How much of a video Google already has.
+  final int sentBytes;
   final UploadState state;
   final int attempts;
   final DateTime? nextAttemptAt;
@@ -312,6 +347,8 @@ class Upload extends DataClass implements Insertable<Upload> {
     required this.localName,
     required this.details,
     this.driveId,
+    this.sessionUri,
+    required this.sentBytes,
     required this.state,
     required this.attempts,
     this.nextAttemptAt,
@@ -335,6 +372,10 @@ class Upload extends DataClass implements Insertable<Upload> {
     if (!nullToAbsent || driveId != null) {
       map['drive_id'] = Variable<String>(driveId);
     }
+    if (!nullToAbsent || sessionUri != null) {
+      map['session_uri'] = Variable<String>(sessionUri);
+    }
+    map['sent_bytes'] = Variable<int>(sentBytes);
     {
       map['state'] = Variable<String>($UploadsTable.$converterstate.toSql(state));
     }
@@ -361,6 +402,8 @@ class Upload extends DataClass implements Insertable<Upload> {
       localName: Value(localName),
       details: Value(details),
       driveId: driveId == null && nullToAbsent ? const Value.absent() : Value(driveId),
+      sessionUri: sessionUri == null && nullToAbsent ? const Value.absent() : Value(sessionUri),
+      sentBytes: Value(sentBytes),
       state: Value(state),
       attempts: Value(attempts),
       nextAttemptAt: nextAttemptAt == null && nullToAbsent ? const Value.absent() : Value(nextAttemptAt),
@@ -382,6 +425,8 @@ class Upload extends DataClass implements Insertable<Upload> {
       localName: serializer.fromJson<String>(json['localName']),
       details: serializer.fromJson<String>(json['details']),
       driveId: serializer.fromJson<String?>(json['driveId']),
+      sessionUri: serializer.fromJson<String?>(json['sessionUri']),
+      sentBytes: serializer.fromJson<int>(json['sentBytes']),
       state: $UploadsTable.$converterstate.fromJson(serializer.fromJson<String>(json['state'])),
       attempts: serializer.fromJson<int>(json['attempts']),
       nextAttemptAt: serializer.fromJson<DateTime?>(json['nextAttemptAt']),
@@ -403,6 +448,8 @@ class Upload extends DataClass implements Insertable<Upload> {
       'localName': serializer.toJson<String>(localName),
       'details': serializer.toJson<String>(details),
       'driveId': serializer.toJson<String?>(driveId),
+      'sessionUri': serializer.toJson<String?>(sessionUri),
+      'sentBytes': serializer.toJson<int>(sentBytes),
       'state': serializer.toJson<String>($UploadsTable.$converterstate.toJson(state)),
       'attempts': serializer.toJson<int>(attempts),
       'nextAttemptAt': serializer.toJson<DateTime?>(nextAttemptAt),
@@ -422,6 +469,8 @@ class Upload extends DataClass implements Insertable<Upload> {
     String? localName,
     String? details,
     Value<String?> driveId = const Value.absent(),
+    Value<String?> sessionUri = const Value.absent(),
+    int? sentBytes,
     UploadState? state,
     int? attempts,
     Value<DateTime?> nextAttemptAt = const Value.absent(),
@@ -438,6 +487,8 @@ class Upload extends DataClass implements Insertable<Upload> {
     localName: localName ?? this.localName,
     details: details ?? this.details,
     driveId: driveId.present ? driveId.value : this.driveId,
+    sessionUri: sessionUri.present ? sessionUri.value : this.sessionUri,
+    sentBytes: sentBytes ?? this.sentBytes,
     state: state ?? this.state,
     attempts: attempts ?? this.attempts,
     nextAttemptAt: nextAttemptAt.present ? nextAttemptAt.value : this.nextAttemptAt,
@@ -456,6 +507,8 @@ class Upload extends DataClass implements Insertable<Upload> {
       localName: data.localName.present ? data.localName.value : this.localName,
       details: data.details.present ? data.details.value : this.details,
       driveId: data.driveId.present ? data.driveId.value : this.driveId,
+      sessionUri: data.sessionUri.present ? data.sessionUri.value : this.sessionUri,
+      sentBytes: data.sentBytes.present ? data.sentBytes.value : this.sentBytes,
       state: data.state.present ? data.state.value : this.state,
       attempts: data.attempts.present ? data.attempts.value : this.attempts,
       nextAttemptAt: data.nextAttemptAt.present ? data.nextAttemptAt.value : this.nextAttemptAt,
@@ -477,6 +530,8 @@ class Upload extends DataClass implements Insertable<Upload> {
           ..write('localName: $localName, ')
           ..write('details: $details, ')
           ..write('driveId: $driveId, ')
+          ..write('sessionUri: $sessionUri, ')
+          ..write('sentBytes: $sentBytes, ')
           ..write('state: $state, ')
           ..write('attempts: $attempts, ')
           ..write('nextAttemptAt: $nextAttemptAt, ')
@@ -498,6 +553,8 @@ class Upload extends DataClass implements Insertable<Upload> {
     localName,
     details,
     driveId,
+    sessionUri,
+    sentBytes,
     state,
     attempts,
     nextAttemptAt,
@@ -518,6 +575,8 @@ class Upload extends DataClass implements Insertable<Upload> {
           other.localName == this.localName &&
           other.details == this.details &&
           other.driveId == this.driveId &&
+          other.sessionUri == this.sessionUri &&
+          other.sentBytes == this.sentBytes &&
           other.state == this.state &&
           other.attempts == this.attempts &&
           other.nextAttemptAt == this.nextAttemptAt &&
@@ -536,6 +595,8 @@ class UploadsCompanion extends UpdateCompanion<Upload> {
   final Value<String> localName;
   final Value<String> details;
   final Value<String?> driveId;
+  final Value<String?> sessionUri;
+  final Value<int> sentBytes;
   final Value<UploadState> state;
   final Value<int> attempts;
   final Value<DateTime?> nextAttemptAt;
@@ -552,6 +613,8 @@ class UploadsCompanion extends UpdateCompanion<Upload> {
     this.localName = const Value.absent(),
     this.details = const Value.absent(),
     this.driveId = const Value.absent(),
+    this.sessionUri = const Value.absent(),
+    this.sentBytes = const Value.absent(),
     this.state = const Value.absent(),
     this.attempts = const Value.absent(),
     this.nextAttemptAt = const Value.absent(),
@@ -569,6 +632,8 @@ class UploadsCompanion extends UpdateCompanion<Upload> {
     this.localName = const Value.absent(),
     this.details = const Value.absent(),
     this.driveId = const Value.absent(),
+    this.sessionUri = const Value.absent(),
+    this.sentBytes = const Value.absent(),
     this.state = const Value.absent(),
     this.attempts = const Value.absent(),
     this.nextAttemptAt = const Value.absent(),
@@ -587,6 +652,8 @@ class UploadsCompanion extends UpdateCompanion<Upload> {
     Expression<String>? localName,
     Expression<String>? details,
     Expression<String>? driveId,
+    Expression<String>? sessionUri,
+    Expression<int>? sentBytes,
     Expression<String>? state,
     Expression<int>? attempts,
     Expression<DateTime>? nextAttemptAt,
@@ -604,6 +671,8 @@ class UploadsCompanion extends UpdateCompanion<Upload> {
       if (localName != null) 'local_name': localName,
       if (details != null) 'details': details,
       if (driveId != null) 'drive_id': driveId,
+      if (sessionUri != null) 'session_uri': sessionUri,
+      if (sentBytes != null) 'sent_bytes': sentBytes,
       if (state != null) 'state': state,
       if (attempts != null) 'attempts': attempts,
       if (nextAttemptAt != null) 'next_attempt_at': nextAttemptAt,
@@ -623,6 +692,8 @@ class UploadsCompanion extends UpdateCompanion<Upload> {
     Value<String>? localName,
     Value<String>? details,
     Value<String?>? driveId,
+    Value<String?>? sessionUri,
+    Value<int>? sentBytes,
     Value<UploadState>? state,
     Value<int>? attempts,
     Value<DateTime?>? nextAttemptAt,
@@ -640,6 +711,8 @@ class UploadsCompanion extends UpdateCompanion<Upload> {
       localName: localName ?? this.localName,
       details: details ?? this.details,
       driveId: driveId ?? this.driveId,
+      sessionUri: sessionUri ?? this.sessionUri,
+      sentBytes: sentBytes ?? this.sentBytes,
       state: state ?? this.state,
       attempts: attempts ?? this.attempts,
       nextAttemptAt: nextAttemptAt ?? this.nextAttemptAt,
@@ -683,6 +756,12 @@ class UploadsCompanion extends UpdateCompanion<Upload> {
     if (driveId.present) {
       map['drive_id'] = Variable<String>(driveId.value);
     }
+    if (sessionUri.present) {
+      map['session_uri'] = Variable<String>(sessionUri.value);
+    }
+    if (sentBytes.present) {
+      map['sent_bytes'] = Variable<int>(sentBytes.value);
+    }
     if (state.present) {
       map['state'] = Variable<String>($UploadsTable.$converterstate.toSql(state.value));
     }
@@ -712,6 +791,8 @@ class UploadsCompanion extends UpdateCompanion<Upload> {
           ..write('localName: $localName, ')
           ..write('details: $details, ')
           ..write('driveId: $driveId, ')
+          ..write('sessionUri: $sessionUri, ')
+          ..write('sentBytes: $sentBytes, ')
           ..write('state: $state, ')
           ..write('attempts: $attempts, ')
           ..write('nextAttemptAt: $nextAttemptAt, ')
@@ -743,6 +824,8 @@ typedef $$UploadsTableCreateCompanionBuilder = UploadsCompanion Function({
   Value<String> localName,
   Value<String> details,
   Value<String?> driveId,
+  Value<String?> sessionUri,
+  Value<int> sentBytes,
   Value<UploadState> state,
   Value<int> attempts,
   Value<DateTime?> nextAttemptAt,
@@ -760,6 +843,8 @@ typedef $$UploadsTableUpdateCompanionBuilder = UploadsCompanion Function({
   Value<String> localName,
   Value<String> details,
   Value<String?> driveId,
+  Value<String?> sessionUri,
+  Value<int> sentBytes,
   Value<UploadState> state,
   Value<int> attempts,
   Value<DateTime?> nextAttemptAt,
@@ -804,6 +889,12 @@ class $$UploadsTableFilterComposer extends Composer<_$UploadDatabase, $UploadsTa
 
   ColumnFilters<String> get driveId =>
       $composableBuilder(column: $table.driveId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get sessionUri =>
+      $composableBuilder(column: $table.sessionUri, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sentBytes =>
+      $composableBuilder(column: $table.sentBytes, builder: (column) => ColumnFilters(column));
 
   ColumnWithTypeConverterFilters<UploadState, UploadState, String> get state =>
       $composableBuilder(column: $table.state, builder: (column) => ColumnWithTypeConverterFilters(column));
@@ -858,6 +949,12 @@ class $$UploadsTableOrderingComposer extends Composer<_$UploadDatabase, $Uploads
   ColumnOrderings<String> get driveId =>
       $composableBuilder(column: $table.driveId, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get sessionUri =>
+      $composableBuilder(column: $table.sessionUri, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get sentBytes =>
+      $composableBuilder(column: $table.sentBytes, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get state =>
       $composableBuilder(column: $table.state, builder: (column) => ColumnOrderings(column));
 
@@ -901,6 +998,10 @@ class $$UploadsTableAnnotationComposer extends Composer<_$UploadDatabase, $Uploa
   GeneratedColumn<String> get details => $composableBuilder(column: $table.details, builder: (column) => column);
 
   GeneratedColumn<String> get driveId => $composableBuilder(column: $table.driveId, builder: (column) => column);
+
+  GeneratedColumn<String> get sessionUri => $composableBuilder(column: $table.sessionUri, builder: (column) => column);
+
+  GeneratedColumn<int> get sentBytes => $composableBuilder(column: $table.sentBytes, builder: (column) => column);
 
   GeneratedColumnWithTypeConverter<UploadState, String> get state =>
       $composableBuilder(column: $table.state, builder: (column) => column);
@@ -950,6 +1051,8 @@ class $$UploadsTableTableManager
                 Value<String> localName = const Value.absent(),
                 Value<String> details = const Value.absent(),
                 Value<String?> driveId = const Value.absent(),
+                Value<String?> sessionUri = const Value.absent(),
+                Value<int> sentBytes = const Value.absent(),
                 Value<UploadState> state = const Value.absent(),
                 Value<int> attempts = const Value.absent(),
                 Value<DateTime?> nextAttemptAt = const Value.absent(),
@@ -966,6 +1069,8 @@ class $$UploadsTableTableManager
                 localName: localName,
                 details: details,
                 driveId: driveId,
+                sessionUri: sessionUri,
+                sentBytes: sentBytes,
                 state: state,
                 attempts: attempts,
                 nextAttemptAt: nextAttemptAt,
@@ -984,6 +1089,8 @@ class $$UploadsTableTableManager
                 Value<String> localName = const Value.absent(),
                 Value<String> details = const Value.absent(),
                 Value<String?> driveId = const Value.absent(),
+                Value<String?> sessionUri = const Value.absent(),
+                Value<int> sentBytes = const Value.absent(),
                 Value<UploadState> state = const Value.absent(),
                 Value<int> attempts = const Value.absent(),
                 Value<DateTime?> nextAttemptAt = const Value.absent(),
@@ -1000,6 +1107,8 @@ class $$UploadsTableTableManager
                 localName: localName,
                 details: details,
                 driveId: driveId,
+                sessionUri: sessionUri,
+                sentBytes: sentBytes,
                 state: state,
                 attempts: attempts,
                 nextAttemptAt: nextAttemptAt,
