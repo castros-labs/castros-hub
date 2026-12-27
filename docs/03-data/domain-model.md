@@ -482,6 +482,16 @@ classDiagram
     +Date warrantyUntil
     +ToolGone gone
   }
+  class SupplierInvoice {
+    +String id
+    +String woId
+    +String[] partIds
+    +String stockItemId
+    +String movementId
+    +String expenseId
+    +Timestamp addedAt
+    +DriveFileRef file
+  }
   class TestSession {
     +String token
     +String woId
@@ -511,6 +521,9 @@ classDiagram
   WorkOrder "1" *-- "*" WorkOrderPart
   WorkOrder "1" *-- "*" WoPayment
   WorkOrder "1" *-- "0..20" WoPhoto
+  WorkOrderPart "1..*" --> "0..5" SupplierInvoice
+  OverheadExpense "1" --> "0..5" SupplierInvoice
+  StockItem "1" --> "*" SupplierInvoice
   WorkOrder "1" *-- "*" Diagnostic
   WorkOrder "1" *-- "*" WoDocument
   WorkOrderPart "*" --> "0..1" StockItem
