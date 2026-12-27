@@ -12,6 +12,7 @@ export * from "./review.ts";
 export * from "./siteContent.ts";
 export * from "./siteMessage.ts";
 export * from "./system.ts";
+export * from "./techFiles.ts";
 export * from "./techOverhead.ts";
 export * from "./techPriceBook.ts";
 export * from "./techSetup.ts";

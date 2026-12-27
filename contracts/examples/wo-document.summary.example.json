@@ -3,8 +3,10 @@
   "issuedAt": "2026-11-20T15:05:00Z",
   "number": "WO-0042",
   "issuer": {
-    "brandName": "Castro's Tech",
-    "logoAsset": "logo-v1"
+    "brandName": "castro's",
+    "logoAsset": "logo-v1",
+    "phone": "+351910000000",
+    "website": "exemplo.pt"
   },
   "client": {
     "name": "Cliente Exemplo",

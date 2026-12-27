@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://castros-labs.github.io/castros-hub/contracts/tech-files.schema.json",
+  "title": "castro's tech files of a repair",
+  "description": "Photos and PDFs of a work order. The files are in the owner's Google Drive, in Tech/WO/{woNumber}/; these documents say where. createdAt and updatedAt are Firestore timestamps handled by the repositories and are not part of these shapes.",
+  "$defs": {
+    "techPhoto": {
+      "x-type-name": "TechPhoto",
+      "description": "tech/main/workOrders/{woId}/photos/{photoId}. At most 20 per work order, counted in its photoCount.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "takenAt",
+        "schemaVersion"
+      ],
+      "properties": {
+        "kind": {
+          "x-type-name": "TechPhotoKind",
+          "description": "intake: Entrada/Danos. during: Durante. output: Saída. supplierInvoice: Fatura do fornecedor.",
+          "enum": [
+            "intake",
+            "during",
+            "output",
+            "supplierInvoice"
+          ]
+        },
+        "takenAt": {
+          "description": "When it was added.",
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "file": {
+          "description": "Absent while it waits on the phone that took it.",
+          "$ref": "common.schema.json#/$defs/driveFileRef"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "techDocument": {
+      "x-type-name": "TechDocument",
+      "description": "tech/main/workOrders/{woId}/documents/{docId}. One version of a PDF (wo-document.schema.json). Rules in test-vectors/tech-documents.json.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "version",
+        "generatedAt",
+        "numberAtGeneration",
+        "inputHash",
+        "schemaVersion"
+      ],
+      "properties": {
+        "kind": {
+          "x-type-name": "TechDocumentKind",
+          "description": "As in wo-document.schema.json.",
+          "enum": [
+            "intakeReceipt",
+            "serviceSummary"
+          ]
+        },
+        "version": {
+          "description": "1, 2, 3… of its kind.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "generatedAt": {
+          "description": "Issue date of the PDF.",
+          "$ref": "common.schema.json#/$defs/instant"
+        },
+        "numberAtGeneration": {
+          "description": "One with a provisional number never goes to the Drive: it is made again with the final one.",
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/woNumber"
+            },
+            {
+              "$ref": "common.schema.json#/$defs/provisionalWoNumber"
+            }
+          ]
+        },
+        "inputHash": {
+          "description": "SHA-256 of what it says about the repair. Another one now means \"Desatualizado\".",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "file": {
+          "description": "Absent while it waits on the phone that made it.",
+          "$ref": "common.schema.json#/$defs/driveFileRef"
+        },
+        "schemaVersion": {
+          "description": "Document version, starts at 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "photos": {
+    "photoA": {
+      "kind": "intake",
+      "takenAt": "2026-11-16T10:15:00Z",
+      "file": {
+        "fileId": "driveFileA1",
+        "webViewLink": "https://drive.google.com/file/d/driveFileA1/view",
+        "mimeType": "image/jpeg",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "name": "WO-0042_2026-11-16_101500_otoA.jpg",
+        "sizeBytes": 245760,
+        "uploadedAt": "2026-11-16T10:20:00Z"
+      },
+      "schemaVersion": 1
+    },
+    "photoB": {
+      "kind": "during",
+      "takenAt": "2026-11-18T09:30:00Z",
+      "schemaVersion": 1
+    }
+  },
+  "documents": {
+    "documentA": {
+      "kind": "intakeReceipt",
+      "version": 1,
+      "generatedAt": "2026-11-16T10:16:00Z",
+      "numberAtGeneration": "WO-TMP-7QK2",
+      "inputHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "schemaVersion": 1
+    },
+    "documentB": {
+      "kind": "intakeReceipt",
+      "version": 2,
+      "generatedAt": "2026-11-16T10:20:00Z",
+      "numberAtGeneration": "WO-0042",
+      "inputHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "file": {
+        "fileId": "driveFileB2",
+        "webViewLink": "https://drive.google.com/file/d/driveFileB2/view",
+        "mimeType": "application/pdf",
+        "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "name": "WO-0042_rececao_v2.pdf",
+        "sizeBytes": 245760,
+        "uploadedAt": "2026-11-16T10:20:00Z"
+      },
+      "schemaVersion": 1
+    }
+  }
+}

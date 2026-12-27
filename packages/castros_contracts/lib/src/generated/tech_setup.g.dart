@@ -8,6 +8,8 @@ import 'common.g.dart';
 import 'defs.g.dart';
 
 final _re0 = RegExp(r'^[A-Za-z0-9_-]{2,32}$', unicode: true);
+final _re1 = RegExp(r'^\+[1-9][0-9]{7,14}$', unicode: true);
+final _re2 = RegExp(r'^[^\s:]+\.[^\s:]+$', unicode: true);
 
 /// Optional protection of the app (RF-TECH-59, 60). Both are off by default.
 final class TechSecurity {
@@ -563,6 +565,64 @@ final class TechMethodFunding {
   Map<String, Object?> toJson() => {'cash': cash, 'mbway': mbway, 'transfer': transfer};
 }
 
+/// What the PDFs for the client say about the owner (Definições → Documentos).
+final class TechDocumentSettings {
+  const TechDocumentSettings({this.phoneE164, this.website, this.conditions});
+
+  factory TechDocumentSettings.fromJson(Object? json, [String path = r'$']) {
+    final m = J.object(json, path, allowed: const {'phoneE164', 'website', 'conditions'}, required: const []);
+    return TechDocumentSettings(
+      phoneE164: m.containsKey('phoneE164') ? J.string(m['phoneE164'], '$path/phoneE164', pattern: _re1) : null,
+      website: m.containsKey('website')
+          ? J.string(m['website'], '$path/website', minLength: 4, maxLength: 60, pattern: _re2)
+          : null,
+      conditions: m.containsKey('conditions')
+          ? J.list(
+              m['conditions'],
+              '$path/conditions',
+              (e1, p1) => J.string(e1, p1, minLength: 1, maxLength: 300),
+              maxItems: 10,
+            )
+          : null,
+    );
+  }
+
+  /// In the header. Absent: not shown.
+  final String? phoneE164;
+
+  /// In the header, without https://. Absent: not shown.
+  final String? website;
+
+  /// Of the intake receipt. Absent means the default (castros-tech docs/07-seed-data.md).
+  final List<String>? conditions;
+
+  TechDocumentSettings copyWith({
+    Object? phoneE164 = J.unset,
+    Object? website = J.unset,
+    Object? conditions = J.unset,
+  }) => TechDocumentSettings(
+    phoneE164: identical(phoneE164, J.unset) ? this.phoneE164 : phoneE164 as String?,
+    website: identical(website, J.unset) ? this.website : website as String?,
+    conditions: identical(conditions, J.unset) ? this.conditions : conditions as List<String>?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TechDocumentSettings &&
+          phoneE164 == other.phoneE164 &&
+          website == other.website &&
+          J.eq(conditions, other.conditions);
+
+  @override
+  int get hashCode => Object.hashAll([phoneE164, website, J.hash(conditions)]);
+
+  @override
+  String toString() => 'TechDocumentSettings(phoneE164: $phoneE164, website: $website, conditions: $conditions)';
+
+  Map<String, Object?> toJson() => {'phoneE164': ?phoneE164, 'website': ?website, 'conditions': ?conditions};
+}
+
 /// tech/main
 final class TechSettings {
   const TechSettings({
@@ -571,6 +631,7 @@ final class TechSettings {
     this.fundingSources,
     this.paymentMethodFunding,
     this.alerts,
+    this.documents,
     this.lastDeletionAt,
     required this.schemaVersion,
   });
@@ -585,6 +646,7 @@ final class TechSettings {
         'fundingSources',
         'paymentMethodFunding',
         'alerts',
+        'documents',
         'lastDeletionAt',
         'schemaVersion',
       },
@@ -606,6 +668,7 @@ final class TechSettings {
           ? TechMethodFunding.fromJson(m['paymentMethodFunding'], '$path/paymentMethodFunding')
           : null,
       alerts: m.containsKey('alerts') ? TechAlerts.fromJson(m['alerts'], '$path/alerts') : null,
+      documents: m.containsKey('documents') ? TechDocumentSettings.fromJson(m['documents'], '$path/documents') : null,
       lastDeletionAt: m.containsKey('lastDeletionAt')
           ? Defs.instant(m['lastDeletionAt'], '$path/lastDeletionAt')
           : null,
@@ -626,6 +689,9 @@ final class TechSettings {
   /// Absent means the default: 14, 7 and 14 days.
   final TechAlerts? alerts;
 
+  /// Absent: the PDFs have only the logo, and the default conditions.
+  final TechDocumentSettings? documents;
+
   /// Server time of the last physical delete in a collection that clients keep in sync by updatedAt. A new value makes them read those collections again.
   final DateTime? lastDeletionAt;
 
@@ -638,6 +704,7 @@ final class TechSettings {
     Object? fundingSources = J.unset,
     Object? paymentMethodFunding = J.unset,
     Object? alerts = J.unset,
+    Object? documents = J.unset,
     Object? lastDeletionAt = J.unset,
     int? schemaVersion,
   }) => TechSettings(
@@ -650,6 +717,7 @@ final class TechSettings {
         ? this.paymentMethodFunding
         : paymentMethodFunding as TechMethodFunding?,
     alerts: identical(alerts, J.unset) ? this.alerts : alerts as TechAlerts?,
+    documents: identical(documents, J.unset) ? this.documents : documents as TechDocumentSettings?,
     lastDeletionAt: identical(lastDeletionAt, J.unset) ? this.lastDeletionAt : lastDeletionAt as DateTime?,
     schemaVersion: schemaVersion ?? this.schemaVersion,
   );
@@ -663,6 +731,7 @@ final class TechSettings {
           J.eq(fundingSources, other.fundingSources) &&
           paymentMethodFunding == other.paymentMethodFunding &&
           alerts == other.alerts &&
+          documents == other.documents &&
           lastDeletionAt == other.lastDeletionAt &&
           schemaVersion == other.schemaVersion;
 
@@ -673,13 +742,14 @@ final class TechSettings {
     J.hash(fundingSources),
     paymentMethodFunding,
     alerts,
+    documents,
     lastDeletionAt,
     schemaVersion,
   ]);
 
   @override
   String toString() =>
-      'TechSettings(security: $security, pricing: $pricing, fundingSources: $fundingSources, paymentMethodFunding: $paymentMethodFunding, alerts: $alerts, lastDeletionAt: $lastDeletionAt, schemaVersion: $schemaVersion)';
+      'TechSettings(security: $security, pricing: $pricing, fundingSources: $fundingSources, paymentMethodFunding: $paymentMethodFunding, alerts: $alerts, documents: $documents, lastDeletionAt: $lastDeletionAt, schemaVersion: $schemaVersion)';
 
   Map<String, Object?> toJson() => {
     if (security case final x0?) 'security': x0.toJson(),
@@ -687,6 +757,7 @@ final class TechSettings {
     if (fundingSources case final x0?) 'fundingSources': [for (final x1 in x0) x1.toJson()],
     if (paymentMethodFunding case final x0?) 'paymentMethodFunding': x0.toJson(),
     if (alerts case final x0?) 'alerts': x0.toJson(),
+    if (documents case final x0?) 'documents': x0.toJson(),
     if (lastDeletionAt case final x0?) 'lastDeletionAt': J.instantToJson(x0),
     'schemaVersion': schemaVersion,
   };
