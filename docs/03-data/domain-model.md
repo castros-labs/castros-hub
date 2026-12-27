@@ -354,6 +354,7 @@ classDiagram
     +RepairWarranty repairWarranty
     +int warrantyReopenCount
     +Closure closure
+    +ReturnShipment[] returnShipments
     +profitCents() Cents
     +transitionTo(WoStatus s)
   }
@@ -442,20 +443,21 @@ classDiagram
     +MoveKind kind
     +int quantity
     +Cents unitCostCents
-    +bool costAlreadyExpensed
+    +int expensedUnits
+    +String undoes
     +String woId
+    +String partId
   }
   class Closure {
     +String reason
     +Date closedOn
-    +PartDisposition[] partsDisposition
-    +ReturnShipment[] returnShipments
-    +Cents lossCents
+    +int undecidedParts
   }
   class ReturnShipment {
     +String supplier
     +String[] partIds
     +Cents shippingCents
+    +RefundState refund
     +Cents refundCents
   }
   class PriceBookEntry {
@@ -524,10 +526,10 @@ classDiagram
 **Key invariants**
 
 - `finalPriceCents = partsClientCents + shippingClientCents + laborCents`, always a **multiple of 5 €**. Client part prices = cost + internal margin (degressive brackets or manual) rounded up to the euro; shipping charged = cost rounded up to the euro; gifts at 0 with their cost in a host line. Labour starts at 20,00 € and absorbs the rounding to 5 € and the competitor adjustment against the cheapest reference shop: target = degressive marginal brackets on the shop's total (85% of the first 50 €, 80% to 150 €, 75% to 300 €, 70% above), ceiling = target + 10%; +5 € steps up to the target (never above the ceiling), one −5 € step above the ceiling (never leaving less than 20 € profit). Costs, margins and shop prices never reach client-facing documents.
-- `profitCents` (per WO) = `finalPriceCents − partsCostCents − shippingCostCents` (parts margins + labour). `closed` (Concluída, cancelled with reason) WOs never charge anything (quotes are free); their profit is `−closure.lossCents` = −(purchased parts + shipping + return shipping − refunds), booked on `closedOn`. Monthly and yearly profit also subtracts warranty rework costs and `OverheadExpense` (consumables & tools, never linked to a WO), and is counted on **`deliveredOn`** (details and vectors: `castros-tech/docs/04-domain/pricing-payments-profit.md`).
+- `profitCents` (per WO) = `finalPriceCents − partsCostCents − shippingCostCents` (parts margins + labour). `closed` (Concluída, cancelled with reason) WOs never charge anything (quotes are free); their profit is −(purchased parts + shipping + return shipping − refunds), booked on `closedOn`. Monthly and yearly profit also subtracts warranty rework costs and `OverheadExpense` (consumables & tools, never linked to a WO), and is counted on **`deliveredOn`** (details and vectors: `castros-tech/docs/04-domain/pricing-payments-profit.md`).
 - `woNumber` is `null` while `numberStatus = provisional`. It is assigned exactly once, by a Firestore transaction on `tech/main/counters/workOrders`.
 - The repair warranty counts from the first delivery. After a return in warranty it keeps its date, unless a part was replaced: then the same number of days counts from the new delivery.
-- Taking parts from stock creates a `StockMovement(out)` with `FieldValue.increment(−q)` and copies the item's average unit cost into the part (used for the client price). Units with `costAlreadyExpensed` (kept from a cancelled WO) are consumed first and count 0 in the WO's `partsCostCents`.
+- Taking parts from stock creates a `StockMovement(out)` with `FieldValue.increment(−q)` and copies the item's average unit cost into the part (used for the client price). `expensedUnits` (kept from a cancelled WO) are consumed first and count 0 in the WO's `partsCostCents`.
 - Every quote line creates or updates a `PriceBookEntry` (matched by `partKey`) in the same batch as the quote snapshot.
 
 ## 4. Shared — test catalog, bridge, notifications, audit

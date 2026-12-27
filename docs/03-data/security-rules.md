@@ -24,6 +24,7 @@ Custom claims can only be set through the Admin SDK, which never runs in CI ([AD
 | `finance/market` | read, write (only `activeTickers`, ≤ 50) | **read** | — |
 | `finance/market/quotes/{ticker}` | read, delete | **create/update** (validated; ticker must be in `activeTickers`) | — |
 | `tech/main` and `tech/main/**` | read, write (WO numbering and counter validated) | — | — |
+| `tech/main/stockMovements/{id}` | read, create. Never changed or deleted: a batch sent twice is refused whole, so a quantity is not counted twice | — | — |
 | `testCatalog/draft/**` | read, write | — | — |
 | `testCatalog/stats/months/{YYYY-MM}` | read, write (month ID validated) | — | — |
 | `testCatalog/published` | read, create (v1), update (+1 only) | **read** | — |

@@ -27,7 +27,7 @@ flowchart LR
 | **R2 — Tech MVP** | Replace the repairs spreadsheet | Real repairs run end-to-end: intake → quote with margins → payment → bridge confirmed in Finance → summary PDF in Drive |
 | **R3 — Test MVP** | Android diagnostics + QR into WOs | A phone is tested before and after a repair, offline, and the comparison appears in the WO and the PDF |
 | **R4 — Património** | Investments, quotes, CA, PPR, Desafio, Calculadora, warranties, vehicles, alerts | Net worth tracked monthly against the annual goal |
-| **R5 — Completo** | `/check` web, stock, full dashboards, GDPR, encrypted automatic backups, Web Push, iOS PWA polish | Everything in the specification is available |
+| **R5 — Completo** | `/check` web, stock on the Hub, full dashboards, GDPR, encrypted automatic backups, Web Push, iOS PWA polish | Everything in the specification is available |
 | **R6 — Opcional** | SideStore iOS build, post-MVP tests (GPS, SIM, magnetometer, barometer), per-category budgets | — |
 | **T — Grande teste final** | Test everything at once: shared vectors, Gherkin scenarios, rules tests in the Emulator Suite (RNF-12), CSP, PDF snapshots, end-to-end flows, domain coverage (RNF-23) | Everything passes and every "Usable when" above is checked. Only then does real data enter |
 
@@ -78,8 +78,8 @@ Decided on 2026-12-21.
 - Tech **"Hoje"** screen; part order tracking; suppliers with warranty terms; supplier claims (RMA) with video, tracking and shipping refunds
 - **Quote window**: client prices from part costs with the degressive internal margin (whole euros), manual margins and profiles, gift lines, labour 20 € by default, totals in multiples of 5 € adjusted towards a bracketed target below the cheapest reference shop
 - **Price book** fed by every quote, with reference-shop prices and history
-- Part orders: buying, arrival and late orders are in the Tech app, with the suppliers. The destination of the parts of a cancelled WO, and its loss, come with the stock
-- Cancelled WOs: keep parts in inventory or return them to the supplier, with the loss and return bridge events
+- Part orders: buying, arrival and late orders are in the Tech app, with the suppliers
+- Stock with average cost, and cancelled WOs whose parts are kept in inventory or returned to the supplier, with the loss and the bridge events of returns and refunds: in the Tech app. The invoice of a lot comes with the Drive folders
 - Parts, payments, bridge producer + inbox in the Finance app, consumables & tools tab. The "Ponte" page of the Hub, which confirms several at once, comes with the Tech on the Hub
 - Drive folders for WOs, photos, intake and service-summary PDFs (client prices only); Drive and the upload queue of the apps already exist from R1
 - Upload queue of the Hub, for photos taken without a connection, with "Enviar pendentes (n)" (RF-HUB-16, 17): in R1 the Hub sends a receipt at once
@@ -97,7 +97,7 @@ Decided on 2026-12-21.
 
 ### R5 — Completo
 
-- `/check` web (iOS and laptops), stock, full dashboards, GDPR anonymisation, automatic and encrypted backups, generic Web Push, iOS PWA polish, WCAG audit
+- `/check` web (iOS and laptops), stock on the Hub, full dashboards, GDPR anonymisation, automatic and encrypted backups, generic Web Push, iOS PWA polish, WCAG audit
 
 ### R6 — Opcional
 
