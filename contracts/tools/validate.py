@@ -510,6 +510,153 @@ for text, expected in [
     if normalize_phone(text) != expected:
         errors.append(f"phone-numbers: {text!r} -> {normalize_phone(text)}, expected {expected}")
 
+# ---------------------------------------------------------------- stock of parts
+def stock_after(item: dict, m: dict) -> dict:
+    """Totals of an item after one movement. Taking something back also takes back its weight in the average."""
+    q, avg, n = item["quantityOnHand"], item["avgUnitCostCents"], m["quantity"]
+    expensed = item["expensedQuantity"] + (1 if n > 0 else -1) * m.get("expensedUnits", 0)
+    if m["kind"] == "in" or "undoes" in m:
+        value = q * avg + n * m["unitCostCents"]
+        if n > 0:
+            avg = m["unitCostCents"] if q <= 0 else round(Fraction(value, q + n))
+        elif q + n > 0 and value >= 0:
+            avg = round(Fraction(value, q + n))
+    return {"quantityOnHand": q + n, "avgUnitCostCents": avg, "expensedQuantity": expensed}
+
+
+EMPTY = {"quantityOnHand": 0, "avgUnitCostCents": 0, "expensedQuantity": 0}
+
+
+def stock_run(movements: list[dict]) -> tuple[dict, list[dict]]:
+    item, consumptions, made = dict(EMPTY), [], []
+    for m in movements:
+        q, expensed = item["quantityOnHand"], max(item["expensedQuantity"], 0)
+        # What the app fills in when it writes the movement.
+        if m["kind"] == "out" and "undoes" not in m:
+            m = {**m, "unitCostCents": item["avgUnitCostCents"], "expensedUnits": min(expensed, -m["quantity"])}
+            consumptions.append({"woId": m["woId"], "quantity": -m["quantity"], "pricingUnitCostCents": m["unitCostCents"], "expensedUnits": m["expensedUnits"], "costCents": (-m["quantity"] - m["expensedUnits"]) * m["unitCostCents"]})
+        elif m["kind"] == "adjust":
+            m = {**m, "unitCostCents": item["avgUnitCostCents"], "expensedUnits": max(expensed - max(q + m["quantity"], 0), 0) if m["quantity"] < 0 else 0}
+        elif "undoes" in m:
+            first = next(x for x in made if x["id"] == m["undoes"])
+            m = {**m, "unitCostCents": first["unitCostCents"], "expensedUnits": first.get("expensedUnits", 0)}
+            if m["quantity"] != -first["quantity"]:
+                errors.append(f"stock: {m} does not take back the whole movement")
+        made.append(m)
+        item = stock_after(item, m)
+    return item, consumptions, made
+
+
+def stock_recalculated(movements: list[dict]) -> dict:
+    undone = {m["undoes"] for m in movements if "undoes" in m}
+    item = dict(EMPTY)
+    for m in movements:
+        if "undoes" not in m and m.get("id") not in undone:
+            item = stock_after(item, m)
+    return item
+
+
+stock = load("test-vectors/tech-stock.json")
+for c in stock["cases"]:
+    item, consumptions, made = stock_run(c["movements"])
+    if {**item, "consumptions": consumptions} != c["expected"]:
+        errors.append(f"stock: {c['note']}: {item} {consumptions}")
+    if (again := stock_recalculated(made)) != c["expectedRecalculated"]:
+        errors.append(f"stock recalculated: {c['note']}: {again}")
+for c in stock["lots"]:
+    if round(Fraction(c["totalCents"], c["quantity"])) != c["expectedUnitCostCents"]:
+        errors.append(f"stock lot: {c}")
+
+workshop_stock = load("examples/tech-stock.example.json")
+for item_id, item in workshop_stock["items"].items():
+    check_def("tech-stock.schema.json#/$defs/techStockItem", item, f"tech stock item {item_id}")
+    name = item["description"].lower() if item["partType"] in ("accessory", "other") else item["partType"]
+    if item_id != "|".join([item["category"], item.get("model", "").lower(), name]).replace("/", "-"):
+        errors.append(f"tech stock item {item_id}: id")
+    moves = [m for m in workshop_stock["movements"].values() if m["itemId"] == item_id]
+    totals = stock_recalculated(sorted(moves, key=lambda m: m["at"]))
+    if totals != {k: item[k] for k in totals}:
+        errors.append(f"tech stock item {item_id}: totals {totals}")
+for movement_id, m in workshop_stock["movements"].items():
+    check_def("tech-stock.schema.json#/$defs/techStockMovement", m, f"tech stock movement {movement_id}")
+    if "partId" in m and movement_id.rsplit("-", 1)[0] != m["partId"]:
+        errors.append(f"tech stock movement {movement_id}: id")
+
+
+# ---------------------------------------------------------------- parts of a cancelled work order
+def is_undecided(p: dict) -> bool:
+    return p["source"] == "purchase" and p["state"] in ("ordered", "received", "installed") and not p.get("keepOnArrival")
+
+
+def cancelled_cost(status: str, parts: list[dict], estimate: int, returns: list[dict]) -> dict:
+    closed = status == "closed"
+    counted = [
+        {**p, "unitCostCents": 0, "partCents": (p["quantity"] - p.get("expensedUnits", 0)) * p["unitCostCents"]}
+        for p in parts
+        if p["state"] != "backToStock" and not (closed and p["state"] == "planned")
+    ]
+    if closed:
+        shipping = sum(p.get("shippingCents", 0) for p in counted)
+    else:
+        shipping = parts_cost(counted, estimate)["shippingCostCents"]
+    cost = sum(p["partCents"] for p in counted)
+    back = sum(r["shippingCents"] for r in returns)
+    refund = sum(r["refundCents"] for r in returns if r["refund"] != "none")
+    return {"partsCostCents": cost, "shippingCostCents": shipping, "returnShippingCents": back, "refundCents": refund, "totalCents": cost + shipping + back - refund}
+
+
+def reopened(part: dict, item: dict | None) -> dict:
+    n = part["quantity"]
+    if part["state"] == "backToStock":
+        return {"state": "received", "movement": "out"}
+    if part["state"] == "keptInInventory" and item and min(item["quantityOnHand"], item["expensedQuantity"]) >= n:
+        return {"state": "received", "movement": "out"}
+    return {"state": part["state"], "movement": None}
+
+
+def shipment_events(before: dict | None, after: dict | None, statuses: dict) -> list[dict]:
+    def shipping(s: dict | None) -> dict | None:
+        if s is None or "shippingFundingKey" not in s or not s["shippingCents"]:
+            return None
+        return {"event": "ret", "direction": "out", "amountCents": s["shippingCents"], "occurredOn": s["sentOn"], "fundingKey": s["shippingFundingKey"]}
+
+    def refund(s: dict | None) -> dict | None:
+        if s is None or s["refund"] != "received" or "refundFundingKey" not in s or not s["refundCents"]:
+            return None
+        return {"event": "rfd", "direction": "in", "amountCents": s["refundCents"], "occurredOn": s["refundedOn"], "fundingKey": s["refundFundingKey"]}
+
+    written = []
+    for kind, money in (("ret", shipping), ("rfd", refund)):
+        old, new = money(before), money(after)
+        if old == new:
+            continue
+        if old is None:
+            written.append({**new, "write": "new", "status": "pending"})
+        elif statuses[kind] == "pending":
+            written.append({**(new or old), "write": "same", "status": "pending" if new else "dismissed"})
+        else:
+            written.append({**old, "write": "reversal", "direction": "in" if old["direction"] == "out" else "out", "status": "pending"})
+            if new:
+                written.append({**new, "write": "new", "status": "pending"})
+    return written
+
+
+cancelled = load("test-vectors/tech-cancelled-parts.json")
+for c in cancelled["undecided"]:
+    if is_undecided(c["part"]) != c["expected"]:
+        errors.append(f"cancelled parts, undecided: {c['note']}")
+for c in cancelled["costs"]:
+    cost = cancelled_cost(c["status"], c["parts"], c.get("estimateCents", 0), c.get("returns", []))
+    if cost != c["expected"]:
+        errors.append(f"cancelled parts, cost: {c['note']}: {cost}")
+for c in cancelled["reopen"]:
+    if reopened(c["part"], c.get("item")) != c["expected"]:
+        errors.append(f"cancelled parts, reopened: {c['note']}")
+for c in cancelled["events"]:
+    written = shipment_events(c.get("before"), c.get("after"), c.get("statuses", {}))
+    if written != c["expected"]:
+        errors.append(f"cancelled parts, events: {c['note']}: {written}")
+
 # ---------------------------------------------------------------- WO documents
 for name in ("wo-document.intake.example.json", "wo-document.summary.example.json"):
     d = load(f"examples/{name}")

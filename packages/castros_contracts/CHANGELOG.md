@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.0
+
+- Stock of castro's tech: `TechStockItem`, `TechStockMovement`.
+- Destination of the parts of a cancelled work order: new states and stock fields in `TechPart`, `TechWorkOrder.returnShipments`, `TechClosure.undecidedParts`, and `TechQuoteLineInput.stockItemId`. Clients before this version cannot read a work order or a part that has them.
+
 ## 0.19.0
 
 - Orders of parts in castro's tech: supplier, dates, tracking, real cost, warranty and bridge event in `TechPart`, and `TechWorkOrder.openOrders`. Clients before this version cannot read a work order or a part that has them.

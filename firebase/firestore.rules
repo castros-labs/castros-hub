@@ -218,10 +218,23 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Every other tech collection (1 level) — workOrders and counters excluded above
+    // Movements of the stock: created once, never changed. The quantity of the item moves by
+    // increments in the same batch. An SDK that lost the confirmation sends the batch again; the
+    // movement then exists, so this is an update and the whole batch is refused.
+    match /tech/main/stockMovements/{movementId} {
+      allow read: if isOwner();
+      allow create: if isOwner()
+        && incoming().itemId is string
+        && incoming().kind in ['in', 'out', 'adjust']
+        && incoming().quantity is int
+        && incoming().unitCostCents is int && incoming().unitCostCents >= 0;
+      allow update, delete: if false;
+    }
+
+    // Every other tech collection (1 level) — workOrders, counters and stockMovements excluded above
     match /tech/main/{collection}/{docId} {
       allow read: if isOwner();
-      allow write: if isOwner() && !(collection in ['workOrders', 'counters']);
+      allow write: if isOwner() && !(collection in ['workOrders', 'counters', 'stockMovements']);
     }
 
     // WO subcollections (parts, payments, photos, diagnostics, documents)

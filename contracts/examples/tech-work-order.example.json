@@ -114,16 +114,34 @@
       "closure": {
         "outcome": "cancelled",
         "reason": "quoteDeclined",
-        "closedOn": "2026-12-18"
+        "closedOn": "2026-12-18",
+        "undecidedParts": 0
       },
       "payment": {
         "status": "settled",
         "paidCents": 0,
         "depositCents": 0
       },
-      "partsCostCents": 0,
+      "partsCostCents": 3850,
       "partsClientCents": 0,
-      "shippingCostCents": 0,
+      "shippingCostCents": 617,
+      "returnShipments": {
+        "1795190531000231": {
+          "supplierId": "s1",
+          "supplierName": "Fornecedor A",
+          "partIds": [
+            "p3"
+          ],
+          "sentOn": "2026-12-18",
+          "trackingNumber": "RR987654321PT",
+          "shippingCents": 450,
+          "shippingFundingKey": "checking",
+          "shippingEventId": "wo-woB-ret-1795190531000231",
+          "refund": "expected",
+          "refundCents": 3850,
+          "refundEventId": "wo-woB-rfd-1795190531000231"
+        }
+      },
       "photoCount": 0,
       "schemaVersion": 1
     },

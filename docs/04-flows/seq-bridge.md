@@ -77,6 +77,8 @@ stateDiagram-v2
 - The `n` of a payment is unique (milliseconds and three random digits), so two phones without a connection never choose the same one. After a correction of a confirmed event, the payment goes on in `n + 1`: the same correction made twice stays one.
 - **Annulled** while `pending`: the same event becomes `dismissed`. After that: only the reversal.
 - A **part** makes one event when it is bought, with its shipping (the shipping of a purchase with several parts goes in the first one). After a reversal it goes on in `part-{partId}n2`, `n3`… Correcting only the supplier, the tracking or the warranty writes no event. Reference results: [`tech-part-orders.json`](../../contracts/test-vectors/tech-part-orders.json).
+- A **return to a supplier** has its own number, made like the one of a payment. Its shipping makes an event at once. Its refund makes one only when it is marked as received, with the real amount: what is only expected never reaches Finance. Reference results: [`tech-cancelled-parts.json`](../../contracts/test-vectors/tech-cancelled-parts.json).
+- A **stock lot** makes one event with the total paid. Taking parts from the stock, or keeping them there, moves no money and writes none.
 - A change that does not move money (deposit ↔ payment) writes no event.
 - An event confirmed while the phone had no connection: the rules refuse the rewritten event and everything written with it. The app tells the owner, who corrects it again.
 - A work order that gets its final number updates the number shown by its `pending` events.

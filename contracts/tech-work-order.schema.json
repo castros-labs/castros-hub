@@ -160,6 +160,11 @@
         "closedOn": {
           "description": "Day of the cancellation.",
           "$ref": "common.schema.json#/$defs/date"
+        },
+        "undecidedParts": {
+          "description": "Bought parts whose destination is still to choose. Absent: cancelled before this was asked.",
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -321,6 +326,12 @@
         "isInHand": {
           "description": "Already here: nothing to buy.",
           "type": "boolean"
+        },
+        "stockItemId": {
+          "description": "Item of the stock it is taken from when the client approves. Never with isInHand.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
         },
         "comparable": {
           "description": "Counts in the comparison with the shops.",
@@ -637,6 +648,7 @@
       "properties": {
         "source": {
           "x-type-name": "TechPartSource",
+          "description": "purchase: bought for this repair, or already here. stock: taken from tech/main/stockItems.",
           "enum": [
             "purchase",
             "stock"
@@ -644,12 +656,15 @@
         },
         "state": {
           "x-type-name": "TechPartState",
-          "description": "planned: to buy. ordered: bought, on its way. received: here. installed: used in the repair.",
+          "description": "planned: to buy. ordered: bought, on its way. received: here. installed: used in the repair. When the work order is cancelled: keptInInventory, returnedToSupplier, or backToStock for what came from the stock.",
           "enum": [
             "planned",
             "ordered",
             "received",
-            "installed"
+            "installed",
+            "keptInInventory",
+            "returnedToSupplier",
+            "backToStock"
           ]
         },
         "receivedOn": {
@@ -728,7 +743,7 @@
           "maximum": 99
         },
         "unitCostCents": {
-          "description": "Cost of one: the one of the quote until it is bought, then what it really cost.",
+          "description": "Cost of one: the one of the quote until it is bought, then what it really cost. From the stock, the average on the day it was taken.",
           "$ref": "common.schema.json#/$defs/cents"
         },
         "shippingCents": {
@@ -743,6 +758,37 @@
           "description": "Its last bridge event: part-{partId}, then part-{partId}n2, n3… It stays after a cancelled order, so that the next one never repeats it.",
           "type": "string",
           "pattern": "^part-[A-Za-z0-9]+$"
+        },
+        "stockItemId": {
+          "description": "Item of the stock it came from, or where it was kept.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "stockMovementId": {
+          "description": "Its last movement in the stock: {partId}-1, {partId}-2… It stays after the part went back, so that the next one never repeats it.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9]+-[0-9]+$"
+        },
+        "expensedUnits": {
+          "description": "Units from the stock whose cost was already booked as the loss of a cancelled work order: they cost 0 here.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        },
+        "expensedWoIds": {
+          "description": "Cancelled work orders that already booked the cost of those units.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "keepOnArrival": {
+          "description": "The work order was cancelled with it on its way: it goes to the stock when it arrives.",
+          "type": "boolean"
         },
         "margin": {
           "$ref": "tech-price-book.schema.json#/$defs/techMargin"
@@ -781,6 +827,94 @@
           "description": "Document version, starts at 1.",
           "type": "integer",
           "minimum": 1
+        }
+      }
+    },
+    "techReturnShipment": {
+      "x-type-name": "TechReturnShipment",
+      "description": "Bought parts of a cancelled work order sent back to a supplier (RF-TECH-70). Its key in returnShipments is the {n} of its bridge events. It stays when the work order is reopened. Rules in test-vectors/tech-cancelled-parts.json.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partIds",
+        "sentOn",
+        "shippingCents",
+        "shippingEventId",
+        "refund",
+        "refundCents",
+        "refundEventId"
+      ],
+      "properties": {
+        "supplierId": {
+          "description": "Supplier.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "supplierName": {
+          "description": "Name of the supplier when the parts were bought.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "partIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "sentOn": {
+          "description": "Day it was sent.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "trackingNumber": {
+          "description": "Tracking number, or a link.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "shippingCents": {
+          "description": "What it cost to send back.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "shippingFundingKey": {
+          "description": "Absent: already paid, castros-finance is not told.",
+          "$ref": "common.schema.json#/$defs/fundingKey"
+        },
+        "shippingEventId": {
+          "description": "Its bridge event, once it was paid from a known source.",
+          "type": "string",
+          "pattern": "^wo-[A-Za-z0-9]+-ret-[0-9]+$"
+        },
+        "refund": {
+          "x-type-name": "TechRefundState",
+          "description": "expected counts in the loss, but castros-finance is only told once received. none: the supplier does not refund.",
+          "enum": [
+            "expected",
+            "received",
+            "none"
+          ]
+        },
+        "refundCents": {
+          "description": "Expected, then what was received. Counts 0 with none.",
+          "$ref": "common.schema.json#/$defs/cents"
+        },
+        "refundedOn": {
+          "description": "Day the money arrived. Only with received.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "refundFundingKey": {
+          "description": "Where it arrived. Absent: castros-finance is not told.",
+          "$ref": "common.schema.json#/$defs/fundingKey"
+        },
+        "refundEventId": {
+          "description": "Its bridge event, once received.",
+          "type": "string",
+          "pattern": "^wo-[A-Za-z0-9]+-rfd-[0-9]+$"
         }
       }
     },
@@ -956,6 +1090,13 @@
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/techOpenOrder"
+          }
+        },
+        "returnShipments": {
+          "description": "Parts sent back to their suppliers, by the {n} of their events.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/techReturnShipment"
           }
         },
         "payment": {
