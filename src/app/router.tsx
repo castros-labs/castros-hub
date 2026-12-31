@@ -162,6 +162,9 @@ const intakeRoute = createRoute({
 const editWorkOrderRoute = createRoute({ getParentRoute: () => techRoute, path: '/reparacoes/$id/editar' }).lazy(() =>
   import('../features/tech/workorders/WorkOrderFormPage.tsx').then((m) => m.Route),
 );
+const quoteRoute = createRoute({ getParentRoute: () => techRoute, path: '/reparacoes/$id/orcamento' }).lazy(() =>
+  import('../features/tech/quote/QuotePage.tsx').then((m) => m.Route),
+);
 const editClientRoute = createRoute({ getParentRoute: () => techRoute, path: '/clientes/$id/editar' }).lazy(() =>
   import('../features/tech/clients/ClientFormPage.tsx').then((m) => m.Route),
 );
@@ -258,6 +261,7 @@ export const router = createRouter({
       benchRoute,
       intakeRoute,
       editWorkOrderRoute,
+      quoteRoute,
       editClientRoute,
       editDeviceRoute,
       workOrderRoute,

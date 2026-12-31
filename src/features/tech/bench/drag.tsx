@@ -3,8 +3,8 @@
 import { useState, type DragEvent } from 'react';
 import { cn } from '../../../components/cn.ts';
 import type { TechWorkOrderStatus } from '../../../contracts/index.ts';
+import { optionsOf } from '../../../domain/tech/status.ts';
 import { numberOf, type Order } from '../../../domain/tech/workOrders.ts';
-import { targetsOf } from '../status/targets.ts';
 import type { StatusFlow } from '../status/useStatusFlow.tsx';
 import { STATUS_LABELS } from '../texts.tsx';
 
@@ -13,7 +13,7 @@ export type Dragging = ReturnType<typeof useDragging>;
 export function useDragging(flow: StatusFlow) {
   const [dragged, setDragged] = useState<Order>();
   const [over, setOver] = useState<TechWorkOrderStatus>();
-  const targets = dragged ? targetsOf(dragged.value) : [];
+  const targets = dragged ? optionsOf(dragged.value) : [];
   const end = () => {
     setDragged(undefined);
     setOver(undefined);

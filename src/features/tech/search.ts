@@ -95,6 +95,7 @@ export const dashboardHref = (search: DashboardSearch) => `/tech/painel${default
 export const accountsHref = (search: AccountsSearch) => `/tech/painel/contas${defaultStringifySearch(search)}`;
 export const intakeHref = (search: IntakeSearch = {}) => `/tech/reparacoes/nova${defaultStringifySearch(search)}`;
 export const orderHref = (id: string) => `/tech/reparacoes/${id}`;
+export const quoteHref = (id: string) => `${orderHref(id)}/orcamento`;
 export const clientHref = (id: string) => `/tech/clientes/${id}`;
 export const deviceHref = (id: string) => `/tech/equipamentos/${id}`;
 export const editHref = (page: string) => `${page}/editar`;
