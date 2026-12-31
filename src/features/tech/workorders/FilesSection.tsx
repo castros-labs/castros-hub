@@ -30,7 +30,7 @@ export function FilesSection({ photos, documents }: { photos: Live<Docs<TechPhot
       ) : (
         <>
           <InvalidNotice count={photos.data.invalid + documents.data.invalid} />
-          {all.length === 0 && documents.data.list.length === 0 && <p className="text-muted-foreground text-sm">Ainda não há ficheiros.</p>}
+          {all.length === 0 && documents.data.list.length === 0 && <p className="text-muted-foreground text-sm">Ainda não há ficheiros. O comprovativo, o resumo e as fotografias fazem-se na app Tech.</p>}
           {(Object.keys(DOCUMENT_LABELS) as TechDocumentKind[]).map((kind) => {
             // The newest version comes first.
             const latest = documents.data?.list.find(({ value }) => value.kind === kind)?.value;

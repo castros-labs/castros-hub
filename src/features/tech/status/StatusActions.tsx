@@ -17,7 +17,7 @@ export function StatusActions({ order, flow, toBuy }: { order: Order; flow: Stat
   const needsQuote = next === 'awaitingApproval' && !value.quote;
   const isAsked = value.status === 'awaitingApproval' && isPending(value);
   const button = (label: string, run: () => void, isMain = true): ReactNode => (
-    <Button variant={isMain ? 'default' : 'outline'} disabled={disabled} onClick={run} className="h-auto min-h-10 whitespace-normal">
+    <Button variant={isMain ? 'default' : 'outline'} disabled={disabled} onClick={run} className="h-auto min-h-10 max-w-full whitespace-normal">
       {label}
     </Button>
   );

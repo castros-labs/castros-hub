@@ -29,12 +29,18 @@ export function Field({ label, error, hint, children }: { label: string; error?:
 
 type TextProps = { label: string; value: string; error?: string | undefined; hint?: string | undefined; autoFocus?: boolean | undefined; maxLength?: number; onChange: (value: string) => void };
 
+type LineProps = TextProps & {
+  inputMode?: 'text' | 'tel' | 'email' | 'numeric' | undefined;
+  /** Personal data: a browser with an online spelling checker would send it away. */
+  isPersonal?: boolean;
+};
+
 /** One line of text. Names and the like go up to 60 characters. */
-export function TextField({ label, value, error, hint, autoFocus, maxLength = MAX_NAME, onChange }: TextProps) {
+export function TextField({ label, value, error, hint, autoFocus, maxLength = MAX_NAME, inputMode, isPersonal, onChange }: LineProps) {
   return (
     <Field label={label} error={error} hint={hint}>
       {(aria) => (
-        <input {...aria} value={value} onChange={(e) => onChange(e.target.value)} autoFocus={autoFocus} autoComplete="off" maxLength={maxLength} className={control} />
+        <input {...aria} value={value} onChange={(e) => onChange(e.target.value)} autoFocus={autoFocus} autoComplete="off" inputMode={inputMode} spellCheck={isPersonal ? false : undefined} maxLength={maxLength} className={control} />
       )}
     </Field>
   );
@@ -162,9 +168,9 @@ export function Choice<T extends string>({
 }) {
   const name = useId();
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className={isTitled ? 'mb-1 text-sm font-medium' : 'sr-only'}>{label}</legend>
-      <div className={cn('flex rounded-md border p-1', error && 'border-destructive')}>
+      <div className={cn('flex flex-wrap rounded-md border p-1', error && 'border-destructive')}>
         {options.map(([id, text]) => (
           <label
             key={id}

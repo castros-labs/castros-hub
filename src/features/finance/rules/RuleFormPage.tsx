@@ -16,7 +16,7 @@ import { useEntities, type EntityDoc } from '../entities/entities.ts';
 import { Choice, control, Field } from '../../../components/fields.tsx';
 import { CategorySelect } from '../fields.tsx';
 import { FormPage, Waiting } from '../FormPage.tsx';
-import { useLeave } from '../leave.ts';
+import { useLeave } from '../../../core/leave.ts';
 import { counted, UNCATEGORIZED_LABEL } from '../texts.tsx';
 import { useAttempt } from '../transactions/ledger.ts';
 import { ChangeRow } from './ApplyRules.tsx';

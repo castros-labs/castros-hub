@@ -12,11 +12,13 @@ const tab = cn(
 
 function TechLayout() {
   const navigate = useNavigate();
+  const path = useLocation({ select: ({ pathname }) => pathname });
   useShortcuts({
+    // There it would throw away what was typed.
+    keys: { w: () => path !== '/tech/reparacoes/nova' && void navigate({ to: '/tech/reparacoes/nova' }) },
     go: { b: () => void navigate({ to: '/tech' }), d: () => void navigate({ to: '/tech/painel' }) },
     openSearch: () => navigate({ to: '/tech' }),
   });
-  const path = useLocation({ select: ({ pathname }) => pathname });
   // Pages without a tab of their own.
   const at = (prefix: string) => path.startsWith(prefix) && 'bg-accent text-foreground';
   return (

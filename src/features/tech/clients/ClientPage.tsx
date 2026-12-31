@@ -1,18 +1,21 @@
 import { createLazyRoute } from '@tanstack/react-router';
 import { HrefLink } from '../../../components/HrefLink.tsx';
 import { Section } from '../../../components/Section.tsx';
+import { buttonClass } from '../../../components/ui/button.tsx';
 import type { TechClient } from '../../../contracts/index.ts';
 import type { Docs } from '../../../core/firebase/documents.ts';
-import { formatDate, formatInstantDate } from '../../../core/i18n/format.ts';
 import { useLive } from '../../../core/live.ts';
 import { useToday } from '../../../core/today.ts';
 import { recommendedBy } from '../../../domain/tech/clients.ts';
 import { deviceName, possibleWarranty } from '../../../domain/tech/workOrders.ts';
+import { deleteClient } from '../data/clientWrites.ts';
 import { clients, devices, workOrders } from '../data/tech.ts';
-import { BackLink, Contacts, DeviceIcon, Field, InTheApp, linkClass, Missing, Waiting } from '../parts.tsx';
-import { clientHref, clientsHref, deviceHref } from '../search.ts';
-import { CATEGORY_LABELS, referralText } from '../texts.tsx';
+import { DeleteButton } from '../DeleteButton.tsx';
+import { BackLink, Contacts, DeviceIcon, linkClass, Missing, Waiting } from '../parts.tsx';
+import { clientHref, clientsHref, deviceHref, editHref, intakeHref } from '../search.ts';
+import { CATEGORY_LABELS } from '../texts.tsx';
 import { OrderHistory } from '../workorders/OrderHistory.tsx';
+import { ReferralSection } from './ReferralSection.tsx';
 
 export const Route = createLazyRoute('/tech/clientes/$id')({ component: ClientPage });
 
@@ -35,9 +38,7 @@ function Ficha({ id, client, all }: { id: string; client: TechClient; all: Docs<
   const ofOrders = useLive(workOrders);
   const own = ofDevices.data?.list.filter(({ value }) => value.clientId === id) ?? [];
   const orders = ofOrders.data?.list.filter(({ value }) => value.clientId === id) ?? [];
-  const brought = recommendedBy(all.list, id);
-  const { answer, history } = client.referral;
-  const referrer = answer.referredByClientId;
+  const issue = orders.length > 0 ? 'clientHasWorkOrders' : recommendedBy(all.list, id).length > 0 ? 'clientRecommendedOthers' : undefined;
   return (
     <>
       <header className="space-y-2">
@@ -51,7 +52,23 @@ function Ficha({ id, client, all }: { id: string; client: TechClient; all: Docs<
           </p>
         )}
         {!client.phoneE164 && !client.email && <p className="text-muted-foreground text-sm">Sem telefone nem e-mail</p>}
-        <InTheApp />
+        <div className="flex flex-wrap items-center gap-2">
+          <HrefLink href={intakeHref({ cliente: id })} className={buttonClass()}>
+            Nova reparação
+          </HrefLink>
+          <HrefLink href={editHref(clientHref(id))} className={buttonClass({ variant: 'outline' })}>
+            Editar
+          </HrefLink>
+          <DeleteButton
+            label="Eliminar"
+            title={`Eliminar ${client.name}?`}
+            description={`${own.length === 0 ? '' : own.length === 1 ? 'O equipamento deste cliente também é eliminado, com o código de desbloqueio. ' : `Os ${own.length} equipamentos deste cliente também são eliminados, com os códigos de desbloqueio. `}Não é possível desfazer.`}
+            issue={issue}
+            remove={() => deleteClient(id)}
+            done="Cliente eliminado"
+            href={clientsHref({})}
+          />
+        </div>
       </header>
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <div className="min-w-0 space-y-4">
@@ -79,41 +96,7 @@ function Ficha({ id, client, all }: { id: string; client: TechClient; all: Docs<
               ))}
             </ul>
           </Section>
-          <Section title="Recomendações">
-            <dl className="space-y-3">
-              <Field label="Recomendado por">
-                {referrer !== undefined && all.find(referrer) ? (
-                  <HrefLink href={clientHref(referrer)} className={linkClass}>
-                    {referralText(answer, all.find)}
-                  </HrefLink>
-                ) : (
-                  referralText(answer, all.find)
-                )}
-              </Field>
-              {brought.length > 0 && (
-                <Field label={`Recomendou · ${brought.length}`}>
-                  <span className="flex flex-col items-start">
-                    {brought.map((other) => (
-                      <HrefLink key={other.id} href={clientHref(other.id)} className={linkClass}>
-                        {other.value.name}
-                      </HrefLink>
-                    ))}
-                  </span>
-                </Field>
-              )}
-              {(client.referralRewards?.length ?? 0) > 0 && (
-                <Field label="Agradecimentos">{client.referralRewards?.map(({ on, note }) => `${formatDate(on)} · ${note}`).join('\n')}</Field>
-              )}
-              {(history?.length ?? 0) > 0 && (
-                <Field label="Respostas anteriores">
-                  {history
-                    ?.map(({ at, from, to }) => `${formatInstantDate(new Date(at))} · ${referralText(from, all.find)} → ${referralText(to, all.find)}`)
-                    .reverse()
-                    .join('\n')}
-                </Field>
-              )}
-            </dl>
-          </Section>
+          <ReferralSection id={id} client={client} all={all} />
         </div>
         {ofOrders.data ? <OrderHistory orders={orders} hasDevice /> : <Waiting failed={ofOrders.failed} />}
       </div>

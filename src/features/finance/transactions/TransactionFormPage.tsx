@@ -8,7 +8,7 @@ import { billsOf } from '../../../domain/finance/statements.ts';
 import { oneTransaction } from '../data/finance.ts';
 import { versionOf } from '../data/ledgerWrites.ts';
 import { FormPage, Waiting } from '../FormPage.tsx';
-import { useLeave } from '../leave.ts';
+import { useLeave } from '../../../core/leave.ts';
 import { SaveRule, type Learnable } from '../rules/SaveRule.tsx';
 import { TYPE_LABELS } from '../texts.tsx';
 import { SettlementForm } from '../third-parties/SettlementForm.tsx';

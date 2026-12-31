@@ -11,7 +11,7 @@ import { categories, categoryRules } from '../data/finance.ts';
 import { addStarterRules } from '../data/setupWrites.ts';
 import { Check } from '../../../components/fields.tsx';
 import { FormPage, Waiting } from '../FormPage.tsx';
-import { useLeave } from '../leave.ts';
+import { useLeave } from '../../../core/leave.ts';
 import { counted } from '../texts.tsx';
 import { useAttempt } from '../transactions/ledger.ts';
 

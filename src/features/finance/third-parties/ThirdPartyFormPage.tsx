@@ -14,7 +14,7 @@ import { newId } from '../data/server.ts';
 import { savePerson } from '../data/thirdPartyWrites.ts';
 import { AmountField, Choice, control, Field } from '../../../components/fields.tsx';
 import { FormPage, Waiting } from '../FormPage.tsx';
-import { useLeave } from '../leave.ts';
+import { useLeave } from '../../../core/leave.ts';
 import { useFormFocus } from '../../../components/useFormFocus.ts';
 import { useAttempt } from '../transactions/ledger.ts';
 

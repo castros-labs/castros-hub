@@ -65,7 +65,7 @@ function ClientsPage() {
             {counted(found.length, 'cliente', 'clientes')}
           </p>
           {found.length === 0 ? (
-            <Empty>{data.list.length === 0 ? 'Ainda não há clientes. São criados na app Tech.' : 'Nenhum cliente encontrado.'}</Empty>
+            <Empty>{data.list.length === 0 ? 'Ainda não há clientes. São criados com a primeira reparação.' : 'Nenhum cliente encontrado.'}</Empty>
           ) : (
             <ul className="bg-card divide-y rounded-lg border">
               {found.slice(0, limit).map(({ id, value }) => {

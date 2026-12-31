@@ -8,6 +8,7 @@ type Props = {
   title: string;
   description: ReactNode;
   confirmLabel: string;
+  cancelLabel?: string;
   onConfirm: () => void;
   destructive?: boolean;
   /** More than a sentence: it goes below the description. */
@@ -16,7 +17,7 @@ type Props = {
 };
 
 /** Confirmation dialog (Radix AlertDialog): focus trapped, Escape cancels, focus goes back to where it was. */
-export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, onConfirm, destructive, children, confirmDisabled }: Props) {
+export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, cancelLabel = 'Cancelar', onConfirm, destructive, children, confirmDisabled }: Props) {
   // Radix only gives the focus back to its own trigger, and these dialogs are opened by state.
   const opener = useRef<Element | null>(null);
   return (
@@ -38,7 +39,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
           {children}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Primitive.Cancel asChild>
-              <Button variant="outline">Cancelar</Button>
+              <Button variant="outline">{cancelLabel}</Button>
             </Primitive.Cancel>
             <Primitive.Action asChild>
               <Button variant={destructive ? 'destructive' : 'default'} onClick={onConfirm} disabled={confirmDisabled}>

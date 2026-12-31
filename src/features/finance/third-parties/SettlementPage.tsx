@@ -1,6 +1,6 @@
 import { createLazyRoute } from '@tanstack/react-router';
 import { FormPage, Waiting } from '../FormPage.tsx';
-import { useLeave } from '../leave.ts';
+import { useLeave } from '../../../core/leave.ts';
 import { useLedger } from '../transactions/ledger.ts';
 import { SettlementForm, settlementWith } from './SettlementForm.tsx';
 

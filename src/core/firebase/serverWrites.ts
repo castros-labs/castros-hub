@@ -17,17 +17,22 @@ import { trackWrite } from './pendingWrites.ts';
 export const stamp = () => ({ updatedAt: serverTimestamp() });
 export const created = () => ({ createdAt: serverTimestamp(), ...stamp() });
 
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /** Everything or nothing, calculated from what is stored now. Nothing stays in a queue. */
-export function run<T>(change: (t: Transaction) => Promise<T>): Promise<T> {
-  const attempt = () => runTransaction(getServerDb(), change);
-  return trackWrite(
-    attempt().catch((error: unknown) => {
+export function run<T>(change: (t: Transaction) => Promise<T>, tries = 2): Promise<T> {
+  const attempt = async (left: number): Promise<T> => {
+    try {
+      return await runTransaction(getServerDb(), change);
+    } catch (error) {
       // Someone changed it between the read and the write, and the rules answered before the transaction could notice.
       // Reading again says what happened.
-      if (error instanceof FirebaseError && error.code === 'permission-denied') return attempt();
-      throw error;
-    }),
-  );
+      if (!(error instanceof FirebaseError) || error.code !== 'permission-denied' || left <= 1) throw error;
+      await pause(Math.random() * 200);
+      return attempt(left - 1);
+    }
+  };
+  return trackWrite(attempt(tries));
 }
 
 /** Only what is different; a field that is gone is deleted. */

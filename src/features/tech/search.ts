@@ -64,6 +64,13 @@ export function claimsSearch(raw: Record<string, unknown>): ClaimsSearch {
   return { ver: oneOf(['por-resolver', 'paradas'], raw.ver) };
 }
 
+/** Known when it starts from the page of a client or of a device. */
+export type IntakeSearch = { cliente?: string | undefined; equipamento?: string | undefined };
+
+export function intakeSearch(raw: Record<string, unknown>): IntakeSearch {
+  return { cliente: idParam(raw.cliente), equipamento: idParam(raw.equipamento) };
+}
+
 /** `em`: month or year. Absent: this month. */
 export type DashboardSearch = { em?: string | undefined };
 
@@ -86,6 +93,8 @@ export const clientsHref = (search: ClientsSearch) => `/tech/clientes${defaultSt
 export const claimsHref = (search: ClaimsSearch) => `/tech/reclamacoes${defaultStringifySearch(search)}`;
 export const dashboardHref = (search: DashboardSearch) => `/tech/painel${defaultStringifySearch(search)}`;
 export const accountsHref = (search: AccountsSearch) => `/tech/painel/contas${defaultStringifySearch(search)}`;
+export const intakeHref = (search: IntakeSearch = {}) => `/tech/reparacoes/nova${defaultStringifySearch(search)}`;
 export const orderHref = (id: string) => `/tech/reparacoes/${id}`;
 export const clientHref = (id: string) => `/tech/clientes/${id}`;
 export const deviceHref = (id: string) => `/tech/equipamentos/${id}`;
+export const editHref = (page: string) => `${page}/editar`;

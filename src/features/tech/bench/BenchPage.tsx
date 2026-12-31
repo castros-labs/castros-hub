@@ -1,8 +1,9 @@
 import { createLazyRoute } from '@tanstack/react-router';
-import { Columns3, Table2, X } from 'lucide-react';
+import { Columns3, Plus, Table2, X } from 'lucide-react';
 import { useState } from 'react';
+import { HrefLink } from '../../../components/HrefLink.tsx';
 import { Empty, InvalidNotice } from '../../../components/states.tsx';
-import { Button } from '../../../components/ui/button.tsx';
+import { Button, buttonClass } from '../../../components/ui/button.tsx';
 import type { TechWorkOrder, TechWorkOrderStatus } from '../../../contracts/index.ts';
 import { formatCents } from '../../../core/i18n/format.ts';
 import { useLive } from '../../../core/live.ts';
@@ -17,7 +18,7 @@ import { BENCH_ORDER, COLUMN_ORDER, isOpen, matchesOrder, STATUSES, type Order }
 import { clients, workOrders } from '../data/tech.ts';
 import { useAlertDays, useMore, useSearchText } from '../hooks.ts';
 import { More, searchClass, selectClass, Waiting } from '../parts.tsx';
-import type { BenchSearch } from '../search.ts';
+import { intakeHref, type BenchSearch } from '../search.ts';
 import { useStatusFlow } from '../status/useStatusFlow.tsx';
 import { CATEGORY_LABELS, DELETED_CLIENT, FILTER_LABELS, PAYMENT_LABELS, periodName, STATUS_LABELS } from '../texts.tsx';
 import { ByState, Columns, Table, type Group } from './views.tsx';
@@ -110,28 +111,34 @@ function BenchPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">Bancada</h1>
-        {isWide && !ver && !lista && (
-          <div role="group" aria-label="Ver como" className="flex gap-1">
-            {([
-              ['columns', 'Colunas', Columns3],
-              ['table', 'Tabela', Table2],
-            ] as const).map(([id, label, Icon]) => (
-              <Button
-                key={id}
-                size="sm"
-                variant={view === id ? 'default' : 'outline'}
-                aria-pressed={view === id}
-                onClick={() => {
-                  localStorage.setItem(VIEW_KEY, id);
-                  setView(id);
-                }}
-              >
-                <Icon aria-hidden />
-                {label}
-              </Button>
-            ))}
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {isWide && !ver && !lista && (
+            <div role="group" aria-label="Ver como" className="flex gap-1">
+              {([
+                ['columns', 'Colunas', Columns3],
+                ['table', 'Tabela', Table2],
+              ] as const).map(([id, label, Icon]) => (
+                <Button
+                  key={id}
+                  size="sm"
+                  variant={view === id ? 'default' : 'outline'}
+                  aria-pressed={view === id}
+                  onClick={() => {
+                    localStorage.setItem(VIEW_KEY, id);
+                    setView(id);
+                  }}
+                >
+                  <Icon aria-hidden />
+                  {label}
+                </Button>
+              ))}
+            </div>
+          )}
+          <HrefLink href={intakeHref()} className={buttonClass()} title="Tecla W">
+            <Plus aria-hidden />
+            Nova reparação
+          </HrefLink>
+        </div>
       </div>
 
       <div role="search" className="flex flex-wrap items-center gap-2">
@@ -185,7 +192,7 @@ function BenchPage() {
             {aviso === 'receivable' && ` · falta receber ${formatCents(sum(found.map(({ value }) => receivable(value) ?? 0)))}`}
           </p>
           {data.list.length === 0 ? (
-            <Empty>Ainda não há reparações. São criadas na app Tech.</Empty>
+            <Empty>Ainda não há reparações.</Empty>
           ) : groups.length === 0 ? (
             <Empty>Nenhuma reparação encontrada.</Empty>
           ) : isColumns ? (

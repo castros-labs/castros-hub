@@ -16,6 +16,7 @@ import {
   claimsSearch,
   clientsSearch,
   dashboardSearch as techDashboardSearch,
+  intakeSearch,
 } from '../features/tech/search.ts';
 import { auditSearch } from '../features/audit/search.ts';
 import { MODULES, rememberRoute } from './modules.ts';
@@ -153,6 +154,20 @@ const benchRoute = createRoute({
   path: '/',
   validateSearch: benchSearch,
 }).lazy(() => import('../features/tech/bench/BenchPage.tsx').then((m) => m.Route));
+const intakeRoute = createRoute({
+  getParentRoute: () => techRoute,
+  path: '/reparacoes/nova',
+  validateSearch: intakeSearch,
+}).lazy(() => import('../features/tech/intake/IntakePage.tsx').then((m) => m.Route));
+const editWorkOrderRoute = createRoute({ getParentRoute: () => techRoute, path: '/reparacoes/$id/editar' }).lazy(() =>
+  import('../features/tech/workorders/WorkOrderFormPage.tsx').then((m) => m.Route),
+);
+const editClientRoute = createRoute({ getParentRoute: () => techRoute, path: '/clientes/$id/editar' }).lazy(() =>
+  import('../features/tech/clients/ClientFormPage.tsx').then((m) => m.Route),
+);
+const editDeviceRoute = createRoute({ getParentRoute: () => techRoute, path: '/equipamentos/$id/editar' }).lazy(() =>
+  import('../features/tech/devices/DeviceFormPage.tsx').then((m) => m.Route),
+);
 const workOrderRoute = createRoute({ getParentRoute: () => techRoute, path: '/reparacoes/$id' }).lazy(() =>
   import('../features/tech/workorders/WorkOrderPage.tsx').then((m) => m.Route),
 );
@@ -241,6 +256,10 @@ export const router = createRouter({
     ]),
     techRoute.addChildren([
       benchRoute,
+      intakeRoute,
+      editWorkOrderRoute,
+      editClientRoute,
+      editDeviceRoute,
       workOrderRoute,
       clientsRoute,
       clientRoute,

@@ -2,7 +2,7 @@ import { createLazyRoute } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { HrefLink } from '../../../components/HrefLink.tsx';
 import { Section } from '../../../components/Section.tsx';
-import { Button } from '../../../components/ui/button.tsx';
+import { Button, buttonClass } from '../../../components/ui/button.tsx';
 import type { TechClaim, TechPart, TechWorkOrder } from '../../../contracts/index.ts';
 import type { Doc, Docs } from '../../../core/firebase/documents.ts';
 import { formatCents, formatDate, formatInstant } from '../../../core/i18n/format.ts';
@@ -15,11 +15,14 @@ import { costOf, profitOf } from '../../../domain/tech/payments.ts';
 import { deviceName, historyOf, isCovered, numberOf } from '../../../domain/tech/workOrders.ts';
 import { OrderAge } from '../bench/OrderAge.tsx';
 import { ClaimDetails, claimMoneyRows } from '../claims/ClaimDetails.tsx';
+import { deleteOrder } from '../data/orderWrites.ts';
 import { claims, clients, devices, documents, parts, photos, settings, workOrders } from '../data/tech.ts';
+import { DeleteButton } from '../DeleteButton.tsx';
+import { CodeActions } from '../devices/CodeActions.tsx';
 import { UnlockCode } from '../devices/UnlockCode.tsx';
 import { useAlertDays } from '../hooks.ts';
 import { Amount, BackLink, Contacts, DeviceIcon, Field, linkClass, Missing, OwnerOnly, Waiting } from '../parts.tsx';
-import { benchHref, clientHref, deviceHref } from '../search.ts';
+import { benchHref, clientHref, deviceHref, editHref, orderHref } from '../search.ts';
 import { StatusActions } from '../status/StatusActions.tsx';
 import { useStatusFlow } from '../status/useStatusFlow.tsx';
 import { CATEGORY_LABELS, claimCostText, closureText, lossBreakdown, STATUS_LABELS } from '../texts.tsx';
@@ -86,7 +89,14 @@ function Ficha({ id, order, orders }: { id: string; order: TechWorkOrder; orders
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
-          <Section title="Reparação">
+          <Section
+            title="Reparação"
+            action={
+              <HrefLink href={editHref(orderHref(id))} className={buttonClass({ variant: 'outline', size: 'sm' })}>
+                Editar
+              </HrefLink>
+            }
+          >
             <dl className="grid gap-3 sm:grid-cols-2">
               <Field label="Problema">{order.reportedProblem}</Field>
               <Field label="Danos visíveis">{order.visibleDamage}</Field>
@@ -148,11 +158,27 @@ function Ficha({ id, order, orders }: { id: string; order: TechWorkOrder; orders
               </span>
             </p>
             {/* A new code starts hidden, whoever changed it. */}
-            {device && <UnlockCode key={code?.updatedAt} code={code} number={codeOrder && numberOf(codeOrder)} />}
+            {device && (
+              <>
+                <UnlockCode key={code?.updatedAt} code={code} number={codeOrder && numberOf(codeOrder)} />
+                <CodeActions deviceId={order.deviceId} about={deviceName(device)} code={code} woId={id} />
+              </>
+            )}
           </Section>
           <PaymentSection order={{ id, value: order }} flow={flow} />
           {ofParts.data && <Money order={order} parts={ofParts.data} claims={own} finalPrice={finalPriceCents} />}
           <History order={order} />
+          {order.status === 'received' && (
+            <DeleteButton
+              label="Eliminar reparação"
+              title={`Eliminar ${numberOf(order)}?`}
+              description={`${order.woNumber === null ? '' : 'O número não volta a ser usado. '}O cliente e o equipamento ficam. Não é possível desfazer.`}
+              issue={order.photoCount > 0 || (ofDocuments.data?.list.length ?? 0) > 0 ? 'hasFiles' : undefined}
+              remove={() => deleteOrder(id)}
+              done="Reparação eliminada"
+              href={benchHref()}
+            />
+          )}
         </div>
       </div>
       {dialog}
