@@ -15,7 +15,7 @@
 | Instants | `timestamp` (`*At`), written with `serverTimestamp()` when possible |
 | Common fields | Every mutable document has `createdAt`, `updatedAt` (`timestamp`) and `schemaVersion` (`int`, starts at `1`) |
 | Soft delete | `deletedAt: timestamp \| null` on transactions, trades, warranties, parts and overhead expenses. Physical deletes are rare and always audited |
-| Changes only | Clients keep a local copy of the finance reference collections (`accounts`, `paymentMethods`, `categories`, `portfolios`, `entities`, `categoryRules`, `cardStatements`, `thirdParties`, `recurring`) and of the tech ones (`clients`, `devices`, `workOrders`, and on the Hub also `claims` and `overheadExpenses`) and ask the server only for `updatedAt >` their last sync. **Every write there sets `updatedAt: serverTimestamp()`, and every physical delete also sets `lastDeletionAt` of the domain (`finance/main` or `tech/main`)**, in the same batch: a deleted document never shows up in a query of changes. A script or a client that skips this leaves the others with old data for up to 30 days |
+| Changes only | Clients keep a local copy of the finance reference collections (`accounts`, `paymentMethods`, `categories`, `portfolios`, `entities`, `categoryRules`, `cardStatements`, `thirdParties`, `recurring`) and of the tech ones (`clients`, `devices`, `workOrders`, `stockItems`, `overheadExpenses`, `claims`, and in the app also `suppliers` and `priceBook`) and ask the server only for `updatedAt >` their last sync. **Every write there sets `updatedAt: serverTimestamp()`, and every physical delete also sets `lastDeletionAt` of the domain (`finance/main` or `tech/main`)**, in the same batch: a deleted document never shows up in a query of changes. A script or a client that skips this leaves the others with old data for up to 30 days. An app that is already following the whole collection when `lastDeletionAt` changes keeps that listener, because the delete reaches it, and reads everything in full once at its next opening |
 | Optional fields | Written as absent (not `null`) unless `null` carries meaning (`woNumber`, `deletedAt`) |
 | Text limits | `description` ≤ 120 chars, `notes` ≤ 1000 chars, `summary` ≤ 200 chars (validated in rules for critical paths) |
 
@@ -83,7 +83,7 @@ flowchart LR
 | `alerts` | map | `{ warrantyDays: 30, vehicleOffsetsDays: [30,15,7], vehicleCountdownDays: 90, pprReminderDay: 28 }`. The card reminder follows the payment day of each card |
 | `defaultPaymentMethodId` | string | Pre-selected in quick add |
 | `netWorthGoals` | map `{"2027": cents}` | Annual net worth goals |
-| `lastDeletionAt` | timestamp | Last physical delete in a reference collection (see "Changes only" above). A new value makes every client read those collections again |
+| `lastDeletionAt` | timestamp | Last physical delete in a reference collection (see "Changes only" above). A new value makes every client read those collections in full again |
 
 ### `finance/main/accounts/{accountId}`
 
@@ -265,7 +265,7 @@ Written by the app at the first open of a new month: `liquidityCents`, `emergenc
 | `pricing` | map | `{ brackets: [{upToCents: 5000, rateBp: 1000}, {upToCents: 15000, rateBp: 600}, {upToCents: null, rateBp: 300}], minMarginCents: 100, maxMarginCents: null, lineRoundingStepCents: 100, totalStepCents: 500, defaultLaborCents: 2000, competitorBrackets: [{upToCents: 5000, rateBp: 8500}, {upToCents: 15000, rateBp: 8000}, {upToCents: 30000, rateBp: 7500}, {upToCents: null, rateBp: 7000}], competitorCeilingGapBp: 1000, competitorStepCents: 500, minProfitCents: 2000, referenceShops: [{id, name, includesLabor, active}], referenceStaleAfterDays: 60, marginProfiles: [{id, name, mode, value}] }`. Shop names live only here (real data). Internal only |
 | `defaultRepairWarrantyDays` | int | 90 |
 | `security` | map | `{ biometricLock: false, flagSecure: false }`. The phone keeps a copy, to lock before there is a session |
-| `lastDeletionAt` | timestamp | Last physical delete of a client, a device or a work order (see "Changes only" above) |
+| `lastDeletionAt` | timestamp | Last physical delete in a reference collection: today a client, a device or a work order (see "Changes only" above) |
 | `intakeConditions` | array<string> | Printed on the intake receipt |
 | `branding` | map | `{ name: "castro's tech", logoAsset: "logo-v1" }` |
 
