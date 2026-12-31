@@ -286,7 +286,7 @@ Written by the app at the first open of a new month: `liquidityCents`, `emergenc
 | Field | Type | Req. | Notes |
 |---|---|---|---|
 | `woNumber` | string \| null | ✔ | `WO-0001`… `null` while provisional |
-| `provisionalNumber` | string | ✔ | `WO-TMP-XXXX` (4 random chars of `0-9A-Z`). Every WO starts with one, also online |
+| `provisionalNumber` | string | ✔ | `WO-TMP-XXXX` (4 random chars of `0-9A-Z`). Every WO has one: in the app it is the first number, also online; a WO created in the Hub gets the final one at once and never shows it |
 | `numberStatus` | enum | ✔ | `provisional`, `final` |
 | `clientId`, `deviceId` | string | ✔ | |
 | `clientSnapshot` | map | ✔ | `{ name, phoneE164 }` for PDFs (cleared on anonymisation) |
