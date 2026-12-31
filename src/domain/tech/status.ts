@@ -143,6 +143,9 @@ export const startWarranty = (warranty: TechRepairWarranty, on: string): TechRep
   until: warranty.enabled ? addDays(on, warranty.days) : undefined,
 });
 
+export const withPrice = (order: TechWorkOrder, price: number): TechWorkOrder =>
+  withSummary({ ...order, finalPriceCents: price, laborCents: price - order.partsClientCents - (order.shippingClientCents ?? 0) });
+
 /** `order` after `change`. */
 export function applyChange(order: TechWorkOrder, change: StatusChange, { at, today }: { at: string; today: string }): TechWorkOrder {
   if (check(order, change, today)) refuse('statusChange');
@@ -170,8 +173,7 @@ export function applyChange(order: TechWorkOrder, change: StatusChange, { at, to
     after.redeliveredOn = wasDelivered ? on : undefined;
     if (!wasDelivered || change.partReplaced) after.repairWarranty = startWarranty(order.repairWarranty, on);
     const price = change.finalPriceCents ?? order.finalPriceCents ?? refuse('statusChange');
-    after.finalPriceCents = price;
-    after.laborCents = price - order.partsClientCents - (order.shippingClientCents ?? 0);
+    return withPrice(after, price);
   }
   return withSummary(after);
 }

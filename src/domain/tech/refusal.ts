@@ -1,4 +1,4 @@
-/** Why a change of a work order was refused. The screens turn it into text; the app has the same reasons. */
+/** Why a change was refused. The screens turn it into text; the app has the same reasons. */
 export type TechIssue =
   | 'statusChange'
   /** Another device changed it since it was shown. */
@@ -11,7 +11,22 @@ export type TechIssue =
   | 'partHasClaim'
   /** The payment, or its event for castros-finance, is not the one that was shown. */
   | 'paymentChanged'
-  | 'gone';
+  | 'gone'
+  /** Another device changed the same fields since the form opened. */
+  | 'fieldsChanged'
+  | 'codeChanged'
+  | 'clientGone'
+  | 'deviceGone'
+  | 'recommendsItself'
+  | 'clientHasWorkOrders'
+  | 'clientRecommendedOthers'
+  | 'deviceHasWorkOrders'
+  | 'workOrderInProgress'
+  | 'hasPayments'
+  | 'hasPurchases'
+  | 'hasStockParts'
+  /** Photos or documents: the app also cleans Google Drive and what is waiting to be sent. */
+  | 'hasFiles';
 
 export class TechError extends Error {
   readonly issue: TechIssue;

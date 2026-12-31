@@ -22,6 +22,12 @@ export function matchesClient(client: TechClient, query: string): boolean {
   return digits !== '' && client.phoneE164.includes(digits);
 }
 
+/** Same name or same phone (RF-TECH-01). */
+export const duplicatesOf = (clients: readonly Client[], name: string, phoneE164: string | undefined): Client[] => {
+  const wanted = normalizeText(name);
+  return clients.filter(({ value }) => value.nameNormalized === wanted || (phoneE164 !== undefined && value.phoneE164 === phoneE164));
+};
+
 export const recommendedBy = (clients: readonly Client[], id: string) =>
   clients.filter(({ value }) => value.referral.answer.referredByClientId === id);
 
