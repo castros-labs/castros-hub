@@ -11,10 +11,28 @@ const ISSUES: Record<TechIssue, string> = {
   partHasClaim: 'Uma das peças tem uma reclamação ao fornecedor. Elimine primeiro a reclamação, na app, em Mais → Reclamações.',
   paymentChanged: 'Este movimento foi alterado entretanto. Nada foi gravado: veja como ficou e tente outra vez.',
   gone: 'Esta reparação já não existe: foi eliminada noutro aparelho.',
+  fieldsChanged: 'Estes dados foram alterados entretanto noutro aparelho. Nada foi gravado.',
+  codeChanged: 'O código deste equipamento foi alterado entretanto. Nada foi gravado: veja como ficou e tente outra vez.',
+  clientGone: 'Este cliente já não existe: foi eliminado noutro aparelho.',
+  deviceGone: 'Este equipamento já não existe: foi eliminado noutro aparelho.',
+  recommendsItself: 'Um cliente não pode recomendar-se a si próprio.',
+  clientHasWorkOrders: 'Este cliente tem reparações registadas e não pode ser eliminado.',
+  clientRecommendedOthers: 'Este cliente recomendou outros e não pode ser eliminado.',
+  deviceHasWorkOrders: 'Este equipamento tem reparações registadas e não pode ser eliminado.',
+  workOrderInProgress: 'Esta reparação já avançou e não pode ser eliminada. Conclua-a como cancelada.',
+  hasPayments: 'Esta reparação tem dinheiro registado. Anule primeiro os movimentos.',
+  hasPurchases: 'Esta reparação tem peças compradas. Anule primeiro as compras, na app.',
+  hasStockParts: 'Esta reparação tem peças do stock. Devolva-as primeiro ao stock, na app.',
+  hasFiles: 'Esta reparação tem fotografias ou documentos. Elimine-a na app, que também os tira do Google Drive.',
 };
 
+export const issueText = (issue: TechIssue) => ISSUES[issue];
+
+/** Of an error text: seeing the form again with what is stored now solves it. */
+export const isOutdated = (text: string) => text === ISSUES.fieldsChanged;
+
 export const errorText = (error: unknown): string =>
-  error instanceof TechError ? ISSUES[error.issue] : 'Não foi possível guardar. Verifique a ligação e tente outra vez.';
+  error instanceof TechError ? issueText(error.issue) : 'Não foi possível guardar. Verifique a ligação e tente outra vez.';
 
 export const noticeUndo = (text: string, undo: () => Promise<void>) =>
   noticeUndoWith(text, undo, errorText, (error) => error instanceof TechError);

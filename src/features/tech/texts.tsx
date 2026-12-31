@@ -10,6 +10,7 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
+import { BAD_AMOUNT } from '../../components/fields.tsx';
 import type {
   DeviceCategory,
   TechClaimStatus,
@@ -20,14 +21,16 @@ import type {
   TechPaymentStatus,
   TechReferralAnswer,
   TechReferralSource,
+  TechUnlockCodeType,
   TechWorkOrderStatus,
 } from '../../contracts/index.ts';
 import { formatCents, formatMonth } from '../../core/i18n/format.ts';
-import { ratio } from '../../domain/shared/money.ts';
+import { parseEuros, ratio } from '../../domain/shared/money.ts';
 import { counted } from '../../domain/shared/text.ts';
 import type { BenchFilter } from '../../domain/tech/alerts.ts';
 import type { WorkOrderCost } from '../../domain/tech/payments.ts';
 import type { Client } from '../../domain/tech/clients.ts';
+import { isMultipleOf5 } from '../../domain/tech/status.ts';
 import type { AccountLine } from './search.ts';
 
 export const STATUS_LABELS: Record<TechWorkOrderStatus, string> = {
@@ -99,6 +102,8 @@ export const CLAIM_LABELS: Record<TechClaimStatus, string> = {
   rejected: 'Avaria não confirmada',
 };
 
+export const CODE_LABELS: Record<TechUnlockCodeType, string> = { pin: 'PIN', password: 'Palavra-passe', pattern: 'Padrão' };
+
 export const SOURCE_LABELS: Record<TechReferralSource, string> = {
   client: 'Um cliente',
   person: 'Outra pessoa',
@@ -129,8 +134,19 @@ export const CLOSURE_LABELS: Record<TechClosureReason, string> = {
   other: 'Outro motivo',
 };
 
+export const NO_PERSONAL_DATA = 'Não escreva aqui dados pessoais do cliente.';
+export const RESOLUTION = 'Resolução: o que foi feito';
+export const PRICE_HINT = 'Múltiplo de 5 €. Sem custos: 0.';
 export const DELETED_CLIENT = 'Cliente eliminado';
 export const LOAD_FAILED = 'Não foi possível ler os dados. Verifique a ligação e volte a abrir a página.';
+
+/** Of a final price that was typed. */
+export function priceError(text: string): string | undefined {
+  if (text.trim() === '') return 'Indique o valor. Sem custos: 0.';
+  const cents = parseEuros(text);
+  if (cents === undefined) return BAD_AMOUNT;
+  return isMultipleOf5(cents) ? undefined : 'O valor tem de ser múltiplo de 5 €.';
+}
 
 export const closureText = ({ reason, note }: TechClosure) => `Cancelada: ${note ?? CLOSURE_LABELS[reason]}`;
 

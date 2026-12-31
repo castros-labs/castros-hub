@@ -132,7 +132,7 @@ export function DeviceIcon({ category, className }: { category: DeviceCategory; 
 }
 
 /** Where a change is made while the Hub only shows. */
-export const InTheApp = ({ children = 'Muda-se na app Tech.' }: { children?: string }) => (
+export const InTheApp = ({ children }: { children: string }) => (
   <p className="text-muted-foreground text-xs">{children}</p>
 );
 

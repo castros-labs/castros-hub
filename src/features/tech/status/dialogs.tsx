@@ -1,24 +1,25 @@
 // What a change of state asks before it is made (RF-TECH-09, 13…15, 78). The app asks the same.
 import { Ban, ChevronRight, Undo2 } from 'lucide-react';
 import { useState } from 'react';
-import { BAD_AMOUNT, AmountField, Choice, DateField, dateError, Field, REQUIRED, Select, TextArea, TextField } from '../../../components/fields.tsx';
+import { AmountField, Choice, DateField, dateError, Field, REQUIRED, Select, TextArea, TextField } from '../../../components/fields.tsx';
 import { Button } from '../../../components/ui/button.tsx';
 import { ModalForm, ModalTitle } from '../../../components/ui/modal.tsx';
-import type { TechClosureReason, TechUnlockCode, TechWorkOrder, TechWorkOrderStatus } from '../../../contracts/index.ts';
+import type { TechClosureReason, TechWorkOrder, TechWorkOrderStatus } from '../../../contracts/index.ts';
 import { euroInput, formatCents, formatDate } from '../../../core/i18n/format.ts';
 import { useLive } from '../../../core/live.ts';
 import { useToday } from '../../../core/today.ts';
 import { parseEuros } from '../../../domain/shared/money.ts';
 import { counted } from '../../../domain/shared/text.ts';
 import { goneParts, LATER, type Destinations } from '../../../domain/tech/closure.ts';
+import { CODE_NOT_NEEDED, type CodeAnswer } from '../../../domain/tech/intake.ts';
 import { isFromStock, isHere } from '../../../domain/tech/parts.ts';
-import { beforeClosing, isBack, isMultipleOf5, startWarranty, type StatusChange } from '../../../domain/tech/status.ts';
+import { beforeClosing, isBack, startWarranty, type StatusChange } from '../../../domain/tech/status.ts';
 import { Stock } from '../../../domain/tech/stock.ts';
 import { isCovered, numberOf, type Order } from '../../../domain/tech/workOrders.ts';
 import { devices, stockItems, workOrders } from '../data/tech.ts';
-import { UnlockCode } from '../devices/UnlockCode.tsx';
+import { answerOf, CodeQuestion, NO_REPLY, replyErrors } from '../devices/CodeQuestion.tsx';
 import { Waiting } from '../parts.tsx';
-import { CLOSURE_LABELS, STATUS_LABELS } from '../texts.tsx';
+import { CLOSURE_LABELS, NO_PERSONAL_DATA, PRICE_HINT, priceError, RESOLUTION, STATUS_LABELS } from '../texts.tsx';
 import { partName } from '../workorders/PartsSection.tsx';
 import { DestinationFields } from './DestinationFields.tsx';
 import { useDestinations, useShelf } from './destinations.ts';
@@ -27,9 +28,7 @@ import { targetsOf } from './targets.ts';
 /** What every dialog of the module gets from the flow. */
 export type Frame = { about: string; onCancel: () => void; isBusy: boolean; disabled: boolean; error: string };
 
-type ChangeProps = { order: Order; frame: Frame; onChange: (change: StatusChange, extras?: { destinations?: Destinations; confirmedCode?: TechUnlockCode | undefined }) => void };
-
-const NO_PERSONAL_DATA = 'Não escreva aqui dados pessoais do cliente.';
+type ChangeProps = { order: Order; frame: Frame; onChange: (change: StatusChange, extras?: { destinations?: Destinations; code?: CodeAnswer | undefined }) => void };
 
 /** Every state it can go to. */
 export function StatusMenu({ order, frame, onChoose }: { order: Order; frame: Frame; onChoose: (to: TechWorkOrderStatus) => void }) {
@@ -93,7 +92,6 @@ export function ReasonForm({ to, frame, onChange }: ChangeProps & { to: TechWork
   );
 }
 
-const RESOLUTION = 'Resolução: o que foi feito';
 const MAX_RESOLUTION = 2000;
 
 /** What was done, before "Pronta". */
@@ -143,7 +141,7 @@ export function DeliveryForm({ order: { value: order }, frame, onChange }: Chang
   const min = order.deliveredOn ?? order.receivedOn;
   const errors = {
     resolution: needsResolution && !resolution.trim() ? REQUIRED : undefined,
-    price: isRework ? undefined : price.trim() === '' ? 'Indique o valor. Sem custos: 0.' : cents === undefined ? BAD_AMOUNT : isMultipleOf5(cents) ? undefined : 'O valor tem de ser múltiplo de 5 €.',
+    price: isRework ? undefined : priceError(price),
     replaced: isRework && replaced === '' ? 'Responda para calcular a garantia.' : undefined,
     on: dateError(on, { min, max: today, early: order.deliveredOn ? 'Data anterior à primeira entrega.' : 'Data anterior à receção.' }),
   };
@@ -180,7 +178,7 @@ export function DeliveryForm({ order: { value: order }, frame, onChange }: Chang
           onChange={setReplaced}
         />
       ) : (
-        <AmountField label="Valor final" hint="Múltiplo de 5 €. Sem custos: 0." value={price} error={shown.price} autoFocus={!needsResolution} selects onChange={setPrice} />
+        <AmountField label="Valor final" hint={PRICE_HINT} value={price} error={shown.price} autoFocus={!needsResolution} selects onChange={setPrice} />
       )}
       <DateField label="Data de entrega" value={on} min={min} max={today} error={shown.on} onChange={setOn} />
       {!errors.on && <p className="bg-muted rounded-md p-3 text-sm">{warrantyText(order, on, isRework, replaced === '' ? undefined : replaced === 'yes')}</p>}
@@ -298,8 +296,6 @@ export function ReopenForm({ order, frame, onChange }: ChangeProps) {
   );
 }
 
-const CODE_NOT_NEEDED = 'Código de desbloqueio não necessário para verificar a anomalia.';
-
 /** "Em Garantia": inside the period or by exception, and whether the unlock code is needed (RF-TECH-15, 78). */
 export function ReturnForm({ order, frame, onChange }: ChangeProps) {
   const today = useToday();
@@ -311,10 +307,10 @@ export function ReturnForm({ order, frame, onChange }: ChangeProps) {
   const code = device?.unlockCode;
   const codeOrder = orders?.find(code?.updatedInWo);
   const [isNeeded, setNeeded] = useState<'yes' | 'no' | ''>('');
-  const [isSame, setSame] = useState<'yes' | 'no' | ''>('');
+  const [reply, setReply] = useState(NO_REPLY);
   const [attempts, setAttempts] = useState(0);
-  const asksSame = isNeeded === 'yes' && code !== undefined;
-  const errors = { needed: isNeeded === '' ? 'Escolha uma opção.' : undefined, same: asksSame && isSame === '' ? 'Escolha uma opção.' : undefined };
+  const asksCode = isNeeded === 'yes';
+  const errors = { needed: isNeeded === '' ? 'Escolha uma opção.' : undefined, code: asksCode ? replyErrors(reply, code) : {} };
   const shown: Partial<typeof errors> = attempts > 0 ? errors : {};
   return (
     <ModalForm
@@ -324,8 +320,8 @@ export function ReturnForm({ order, frame, onChange }: ChangeProps) {
       attempts={attempts}
       onSubmit={() => {
         setAttempts(attempts + 1);
-        if (errors.needed || errors.same) return;
-        onChange({ to: 'inWarranty', confirmed: !covered, note: isNeeded === 'no' ? CODE_NOT_NEEDED : undefined }, { confirmedCode: asksSame && isSame === 'yes' ? code : undefined });
+        if (errors.needed || Object.values(errors.code).some(Boolean)) return;
+        onChange({ to: 'inWarranty', confirmed: !covered, note: isNeeded === 'no' ? CODE_NOT_NEEDED : undefined }, { code: asksCode ? answerOf(reply, code) : undefined });
       }}
     >
       <p className="text-sm">
@@ -342,24 +338,7 @@ export function ReturnForm({ order, frame, onChange }: ChangeProps) {
         error={shown.needed}
         onChange={setNeeded}
       />
-      {isNeeded === 'yes' && !code && <p className="text-sm">Não há código guardado. Escreva-o na app, na ficha do equipamento.</p>}
-      {asksSame && (
-        <>
-          <UnlockCode key={code.updatedAt} code={code} number={codeOrder && numberOf(codeOrder)} />
-          <Choice
-            label="Ainda é este?"
-            isTitled
-            options={[
-              ['no', 'Não'],
-              ['yes', 'Sim'],
-            ]}
-            value={isSame}
-            error={shown.same}
-            onChange={setSame}
-          />
-          {isSame === 'no' && <p className="text-sm">Altere-o na app, na ficha do equipamento.</p>}
-        </>
-      )}
+      {asksCode && <CodeQuestion reply={reply} stored={code} number={codeOrder && numberOf(codeOrder)} errors={shown.code ?? {}} onChange={setReply} />}
     </ModalForm>
   );
 }
