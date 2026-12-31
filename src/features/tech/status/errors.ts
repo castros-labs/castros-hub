@@ -5,8 +5,9 @@ import { TechError, type TechIssue } from '../../../domain/tech/refusal.ts';
 const ISSUES: Record<TechIssue, string> = {
   statusChange: 'Esta mudança de estado já não é possível.',
   workOrderChanged: 'A reparação foi alterada entretanto. Nada foi gravado: veja como ficou e tente outra vez.',
+  quoteChanged: 'O orçamento ou o estado desta reparação foi alterado entretanto noutro aparelho. Nada foi gravado.',
   refundTooHigh: 'O cliente ficaria com mais dinheiro devolvido do que pagou.',
-  orderedQuantity: 'Uma peça deste orçamento já foi comprada noutra quantidade. Para comprar mais, junte outra linha ao orçamento, na app.',
+  orderedQuantity: 'Uma peça deste orçamento já foi comprada noutra quantidade. Para comprar mais, junte outra peça ao orçamento.',
   stockUsed: 'Uma das peças já saiu do stock para outra reparação.',
   partHasClaim: 'Uma das peças tem uma reclamação ao fornecedor. Elimine primeiro a reclamação, na app, em Mais → Reclamações.',
   paymentChanged: 'Este movimento foi alterado entretanto. Nada foi gravado: veja como ficou e tente outra vez.',
@@ -29,7 +30,7 @@ const ISSUES: Record<TechIssue, string> = {
 export const issueText = (issue: TechIssue) => ISSUES[issue];
 
 /** Of an error text: seeing the form again with what is stored now solves it. */
-export const isOutdated = (text: string) => text === ISSUES.fieldsChanged;
+export const isOutdated = (text: string) => text === ISSUES.fieldsChanged || text === ISSUES.quoteChanged;
 
 export const errorText = (error: unknown): string =>
   error instanceof TechError ? issueText(error.issue) : 'Não foi possível guardar. Verifique a ligação e tente outra vez.';

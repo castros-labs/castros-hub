@@ -1,6 +1,7 @@
 // Everything the Hub changes in a repair: its texts, its state, its parts, the stock and the payments (RF-TECH-07, 09…15,
-// 25…27, 31, 33, 70, 71). A new one is in intakeWrites.ts. Each change is one transaction on the server, calculated from what is stored now, that writes the same as
-// the app (castros-tech lib/data/firestore). Nothing waits in a queue: without a connection there is no change.
+// 25…27, 31, 33, 70, 71). A new one is in intakeWrites.ts, and its quote in quoteWrites.ts. Each change is one transaction
+// on the server, calculated from what is stored now, that writes the same as the app (castros-tech lib/data/firestore).
+// Nothing waits in a queue: without a connection there is no change.
 import {
   arrayRemove,
   arrayUnion,
@@ -51,7 +52,7 @@ const partsOf = (id: string) => collection(orderRef(id), 'parts');
 
 type Stored = { id: string; order: TechWorkOrder; raw: DocumentData };
 
-async function readOrder(t: Transaction, id: string): Promise<Stored> {
+export async function readOrder(t: Transaction, id: string): Promise<Stored> {
   const raw = (await t.get(orderRef(id))).data() ?? refuse('gone');
   return { id, order: readable(TechWorkOrderSchema, raw, 'workOrders'), raw };
 }
@@ -114,7 +115,7 @@ function historyField(edit: HistoryEdit, { order, raw }: Stored): unknown {
   return [...all.slice(1 - MAX_HISTORY), stored(edit.add)];
 }
 
-function putOrder(t: Transaction, was: Stored, { order }: Outcome, history?: HistoryEdit, more: DocumentData = {}): void {
+export function putOrder(t: Transaction, was: Stored, { order }: Outcome, history?: HistoryEdit, more: DocumentData = {}): void {
   // One by one, and only by the payments themselves.
   const { statusHistory: _, payments: __, ...before } = was.order;
   const { statusHistory: ___, payments: ____, ...after } = readable(TechWorkOrderSchema, order, 'workOrders');
@@ -179,7 +180,7 @@ export type Change = {
 export const changeOf = ({ id, value }: Order): Change => ({ id, shown: value, tried: new Map() });
 
 /** What decides which changes are possible, and what was agreed with the client. */
-const stateOf = ({ status, lastStatusChangeAt, quote }: TechWorkOrder) => stable({ status, lastStatusChangeAt, quote });
+export const stateOf = ({ status, lastStatusChangeAt, quote }: TechWorkOrder) => stable({ status, lastStatusChangeAt, quote });
 
 type Work = { outcome: Outcome; events?: BridgeWrite[] | undefined };
 
