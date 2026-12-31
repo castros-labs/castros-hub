@@ -11,10 +11,10 @@ import type { Doc, Docs } from '../../../core/firebase/documents.ts';
 import { accounts, paymentMethods, settings } from '../data/finance.ts';
 import { newId } from '../data/server.ts';
 import { deleteMethod, saveMethod, setMethodArchived } from '../data/setupWrites.ts';
-import { EditForm } from '../EditForm.tsx';
+import { EditForm } from '../../../core/EditForm.tsx';
 import { Check, control, Field, REQUIRED, Select, TextField } from '../../../components/fields.tsx';
 import { FormPage, Waiting } from '../FormPage.tsx';
-import { useLeave } from '../leave.ts';
+import { useLeave } from '../../../core/leave.ts';
 import { METHOD_LABELS } from '../texts.tsx';
 import { useAttempt } from '../transactions/ledger.ts';
 

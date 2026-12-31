@@ -14,7 +14,7 @@ import { oneTransaction } from '../data/finance.ts';
 import { recurringChange, saveRecurring } from '../data/recurringWrites.ts';
 import { control, Field, type Aria } from '../../../components/fields.tsx';
 import { FormPage, Waiting } from '../FormPage.tsx';
-import { useLeave } from '../leave.ts';
+import { useLeave } from '../../../core/leave.ts';
 import { useTransactionFields } from '../transactions/formFields.ts';
 import { useFormFocus } from '../../../components/useFormFocus.ts';
 import { useAttempt, useLedger, type Ledger } from '../transactions/ledger.ts';
