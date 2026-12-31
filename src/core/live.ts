@@ -58,3 +58,21 @@ export function liveStores<T>(create: (key: string) => LiveStore<T>): (key: stri
 export function useLive<T>(store: LiveStore<T>): Live<T> {
   return useSyncExternalStore(store.subscribe, store.get);
 }
+
+/** Waits until the data here is as wanted: what the server confirmed can take a moment to arrive. Never longer than `ms`. */
+export function arrival<T>(store: LiveStore<T>, isHere: (data: T) => boolean, ms = 3_000): Promise<void> {
+  return new Promise((resolve) => {
+    const check = () => {
+      const { data } = store.get();
+      if (data !== undefined && isHere(data)) end();
+    };
+    const stop = store.subscribe(check);
+    const timer = setTimeout(end, ms);
+    function end() {
+      clearTimeout(timer);
+      stop();
+      resolve();
+    }
+    check();
+  });
+}

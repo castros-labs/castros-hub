@@ -1,5 +1,5 @@
-// Everything the Hub changes in a repair: its state, its parts, the stock and the payments (RF-TECH-09…15, 25…27, 31,
-// 33, 70, 71). Each change is one transaction on the server, calculated from what is stored now, that writes the same as
+// Everything the Hub changes in a repair: its texts, its state, its parts, the stock and the payments (RF-TECH-07, 09…15,
+// 25…27, 31, 33, 70, 71). A new one is in intakeWrites.ts. Each change is one transaction on the server, calculated from what is stored now, that writes the same as
 // the app (castros-tech lib/data/firestore). Nothing waits in a queue: without a connection there is no change.
 import {
   arrayRemove,
@@ -14,7 +14,6 @@ import {
 import {
   BridgeEventSchema,
   TechClaimSchema,
-  TechDeviceSchema,
   TechPartSchema,
   TechSettingsSchema,
   TechStockItemSchema,
@@ -24,7 +23,6 @@ import {
   type TechPaymentMethod,
   type TechStatusChange,
   type TechStockItem,
-  type TechUnlockCode,
   type TechWorkOrder,
   type TechWorkOrderStatus,
 } from '../../../contracts/index.ts';
@@ -35,14 +33,16 @@ import type { Entry } from '../../../domain/shared/entry.ts';
 import { stable } from '../../../domain/shared/stable.ts';
 import { eventIdAfter, movesMoney, paymentEventId, paymentEvents, shipmentEvents, type BridgeWrite } from '../../../domain/tech/bridge.ts';
 import { reopen, settle, shipmentsOf, type Destinations } from '../../../domain/tech/closure.ts';
-import { current, installAll, withOpenOrders, type Outcome, type Part, type PartEdit } from '../../../domain/tech/parts.ts';
+import { editRepair, needsResolution, type CodeAnswer, type RepairEdit } from '../../../domain/tech/intake.ts';
+import { current, installAll, isBought, isFromStock, withOpenOrders, type Outcome, type Part, type PartEdit } from '../../../domain/tech/parts.ts';
 import { fundingOf, newPaymentId, withPayment, withSummary } from '../../../domain/tech/payments.ts';
 import { approve, putBack, takeBackApproval } from '../../../domain/tech/quotes.ts';
 import { refuse } from '../../../domain/tech/refusal.ts';
 import { applyChange, finishesRepair, isApproved, MAX_HISTORY, type StatusChange } from '../../../domain/tech/status.ts';
 import { Stock, type StockWrite } from '../../../domain/tech/stock.ts';
 import { numberOf, type Order } from '../../../domain/tech/workOrders.ts';
-import { eventRef, inTech, main, read, readable, stored } from './server.ts';
+import { answerCode } from './deviceWrites.ts';
+import { deleteForGood, eventRef, inTech, main, read, readable, stored, withEdits } from './server.ts';
 
 const orderRef = (id: string) => doc(inTech('workOrders'), id);
 const partsOf = (id: string) => collection(orderRef(id), 'parts');
@@ -206,20 +206,20 @@ function runChange({ id, shown, tried }: Change, work: (t: Transaction, now: Sto
 export type Extras = {
   /** Of the bought parts, when it is cancelled. */
   destinations?: Destinations | undefined;
-  /** The owner saw the code of the device and said it is still that one (RF-TECH-78). */
-  confirmedCode?: TechUnlockCode | undefined;
+  /** About the code of the device, when it is needed to check the fault (RF-TECH-78). */
+  code?: CodeAnswer | undefined;
 };
 
 /**
  * Going back to "Aguarda Aprovação" also takes back the approval, and a repair that is ready has the parts that were
  * here installed. Cancelling it sends its parts to their destinations, and reopening it brings back the ones that can.
  */
-export const changeStatus = (change: Change, wanted: StatusChange, { destinations, confirmedCode }: Extras = {}): Promise<Done> =>
+export const changeStatus = (change: Change, wanted: StatusChange, { destinations, code }: Extras = {}): Promise<Done> =>
   runChange(change, async (t, now, at) => {
     const today = lisbonDate();
     const { order: before, id } = now;
     const order = applyChange(before, wanted, { at, today });
-    if (confirmedCode) await confirmCode(t, before.deviceId, confirmedCode, id, at);
+    if (code) await answerCode(t, before.deviceId, code, at, id);
     if (wanted.to === 'awaitingApproval' && isApproved(order)) {
       const { parts, stock } = await readShelf(t, now, at);
       return { outcome: takeBackApproval(order, parts, { at, stock }) };
@@ -236,14 +236,6 @@ export const changeStatus = (change: Change, wanted: StatusChange, { destination
     const installed = finishesRepair(before.status, wanted.to) ? installAll(await readParts(id), wanted.deliveredOn ?? today) : [];
     return { outcome: { order, parts: installed, stock: [] } };
   });
-
-/** Reads and writes: only once everything else was read. */
-async function confirmCode(t: Transaction, deviceId: string, code: TechUnlockCode, woId: string, at: string): Promise<void> {
-  const ref = doc(inTech('devices'), deviceId);
-  const device = await read(t, ref, TechDeviceSchema);
-  if (stable(device?.unlockCode) !== stable(code)) refuse('workOrderChanged');
-  t.update(ref, { unlockCode: stored({ ...code, updatedAt: at, updatedInWo: woId }), ...stamp() });
-}
 
 const toldOf = (woId: string, order: TechWorkOrder, shipments: NonNullable<TechWorkOrder['returnShipments']>) =>
   Object.values(shipments).flatMap((shipment) => shipmentEvents({ woId, woNumber: numberOf(order) }, shipment));
@@ -344,6 +336,40 @@ export const decideParts = ({ id, tried }: Decision, { keep, returns }: Destinat
     putParts(t, id, outcome.parts);
     putStock(t, outcome.stock);
     putEvents(t, toldOf(id, now.order, shipments));
+  });
+
+// ---------------------------------------------------------- texts and the end
+
+/** What the form changed: the texts, the day, the warranty and, once delivered, the price. */
+export const saveOrder = ({ id, value: shown }: Order, draft: RepairEdit): Promise<void> =>
+  run(async (t) => {
+    const now = await readOrder(t, id);
+    const order = withEdits(now.order, shown, editRepair(shown, draft));
+    // Delivered, or taken back, since the form opened.
+    const { deliveredOn, resolution, finalPriceCents: price } = order;
+    const isLate = deliveredOn !== undefined && order.receivedOn > deliveredOn;
+    const isUnsaid = resolution === undefined && now.order.resolution !== undefined && needsResolution(order);
+    if (isLate || isUnsaid || (price !== now.order.finalPriceCents && deliveredOn === undefined)) refuse('fieldsChanged');
+    putOrder(t, now, { order, parts: [], stock: [] });
+  });
+
+/** Only one created by mistake. Its number is not used again. */
+export const deleteOrder = (id: string): Promise<void> =>
+  run(async (t) => {
+    const ref = orderRef(id);
+    const raw = (await t.get(ref)).data();
+    // The answer to the last attempt was lost.
+    if (!raw) return;
+    const order = readable(TechWorkOrderSchema, raw, 'workOrders');
+    if (order.status !== 'received') refuse('workOrderInProgress');
+    if (Object.values(order.payments ?? {}).some(({ annulledAt }) => annulledAt === undefined)) refuse('hasPayments');
+    // Left from an approval that was taken back.
+    const parts = await readParts(id);
+    if (parts.some(({ value }) => isBought(value))) refuse('hasPurchases');
+    if (current(parts).some(({ value }) => isFromStock(value))) refuse('hasStockParts');
+    const files = await Promise.all(['photos', 'documents'].map((name) => getDocs(collection(ref, name))));
+    if (files.some(({ empty }) => !empty)) refuse('hasFiles');
+    deleteForGood(t, ref, 'WO em Receção apagada', parts.map((part) => doc(partsOf(id), part.id)));
   });
 
 // ----------------------------------------------------------------- payments
