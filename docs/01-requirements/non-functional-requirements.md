@@ -22,7 +22,7 @@
 
 | ID | Requisito | Métrica / limite | Verificação |
 |---|---|---|---|
-| **RNF-07** | **Offline-first** na castros-finance, na Castro's Tech e na PWA do Hub: criar, editar e consultar sem rede, com sincronização automática. Conflitos resolvidos por **"última escrita ganha"**. Contadores com `FieldValue.increment`. | 100% das operações de criação e edição disponíveis offline (exceto a numeração definitiva de WO, que fica pendente). | Testes com o dispositivo em modo de avião. |
+| **RNF-07** | **Offline-first** na castros-finance e na castro's tech: criar, editar e consultar sem rede, com sincronização automática. **O Hub consulta sem rede e grava só com ligação**: cada mudança é confirmada pelo servidor na hora, e sem rede os botões de gravar ficam desligados. Conflitos resolvidos por **"última escrita ganha"**. Contadores com `FieldValue.increment`. | 100% das operações de criação e edição das apps disponíveis offline (exceto a numeração definitiva de WO, que fica pendente). | Testes com o dispositivo em modo de avião. |
 | **RNF-08** | Cada sessão da **Castro's Test** funciona 100% offline. O APK traz um catálogo base embutido. | Nenhuma chamada de rede obrigatória durante uma sessão. | Teste num dispositivo sem Wi-Fi nem SIM, numa primeira instalação. |
 | **RNF-09** | A disponibilidade depende do Firebase e do Google. Não há SLA próprio. Os crons toleram atrasos. | Os jobs são idempotentes e toleram até 1 h de atraso ou uma execução saltada. | Revisão dos workflows. |
 

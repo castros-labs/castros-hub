@@ -322,6 +322,8 @@ Written by the app at the first open of a new month: `liquidityCents`, `emergenc
 
 A WO is physically deleted only in `received` (created by mistake), with a connection, and audited. Its number is not used again. Later it is cancelled instead (`closed`).
 
+**How a change of state or payment is written.** The apps use one batch, which also works without a connection. The Hub uses one server transaction, only with a connection: it reads the WO, its parts, the stock items, the claims and the `bridge` events involved, works the change out from them, and writes the same fields, ids and stock movements as the app. If the state, the quote or the payment is no longer what the owner saw, it refuses and writes nothing; if its own change is already there, because the answer was lost, it writes nothing more. Whoever changes a part also writes its WO, so reading the WO in the transaction is enough to notice it.
+
 ### Work order subcollections
 
 | Path | Key fields |
