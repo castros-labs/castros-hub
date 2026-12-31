@@ -15,7 +15,7 @@ import { savePerson } from '../data/thirdPartyWrites.ts';
 import { AmountField, Choice, control, Field } from '../../../components/fields.tsx';
 import { FormPage, Waiting } from '../FormPage.tsx';
 import { useLeave } from '../leave.ts';
-import { useFormFocus } from '../transactions/formFields.ts';
+import { useFormFocus } from '../../../components/useFormFocus.ts';
 import { useAttempt } from '../transactions/ledger.ts';
 
 export const NewRoute = createLazyRoute('/finance/terceiros/nova')({ component: NewPersonPage });

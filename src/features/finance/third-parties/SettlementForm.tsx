@@ -15,7 +15,7 @@ import { changeOf, save, versionOf } from '../data/ledgerWrites.ts';
 import { AmountField, Choice, control, Field, Select } from '../../../components/fields.tsx';
 import { thirdPartyBalance } from '../texts.tsx';
 import { signedAmount } from '../transactions/amount.ts';
-import { useFormFocus } from '../transactions/formFields.ts';
+import { useFormFocus } from '../../../components/useFormFocus.ts';
 import { noticeUndo, useAttempt, type Ledger } from '../transactions/ledger.ts';
 import { OutdatedNotice } from '../transactions/OutdatedNotice.tsx';
 

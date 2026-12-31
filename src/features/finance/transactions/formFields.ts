@@ -1,6 +1,6 @@
 // What the forms that describe a transaction share: the fields, what they mean and what is wrong with them. A
 // transaction uses them, and so does what repeats every month (RF-FIN-09, 12, 13, 15, 18).
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { FinanceTransaction } from '../../../contracts/index.ts';
 import { euroInput } from '../../../core/i18n/format.ts';
 import { useToday } from '../../../core/today.ts';
@@ -244,13 +244,4 @@ export function useTransactionFields(ledger: Ledger, { before, start = {}, isRec
     changeType,
     changeDestination,
   };
-}
-
-/** The form, with the first field that is wrong in focus after each attempt. */
-export function useFormFocus(attempts: number) {
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (attempts > 0) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-  }, [attempts]);
-  return form;
 }

@@ -27,13 +27,42 @@ export function Field({ label, error, hint, children }: { label: string; error?:
   );
 }
 
+type TextProps = { label: string; value: string; error?: string | undefined; hint?: string | undefined; autoFocus?: boolean | undefined; maxLength?: number; onChange: (value: string) => void };
+
 /** One line of text. Names and the like go up to 60 characters. */
-export function TextField({ label, value, error, hint, autoFocus, onChange }: { label: string; value: string; error?: string | undefined; hint?: string | undefined; autoFocus?: boolean; onChange: (value: string) => void }) {
+export function TextField({ label, value, error, hint, autoFocus, maxLength = MAX_NAME, onChange }: TextProps) {
   return (
     <Field label={label} error={error} hint={hint}>
       {(aria) => (
-        <input {...aria} value={value} onChange={(e) => onChange(e.target.value)} autoFocus={autoFocus} autoComplete="off" maxLength={MAX_NAME} className={control} />
+        <input {...aria} value={value} onChange={(e) => onChange(e.target.value)} autoFocus={autoFocus} autoComplete="off" maxLength={maxLength} className={control} />
       )}
+    </Field>
+  );
+}
+
+export function TextArea({ label, value, error, hint, autoFocus, maxLength, rows = 3, onChange }: TextProps & { rows?: number }) {
+  return (
+    <Field label={label} error={error} hint={hint}>
+      {(aria) => (
+        <textarea {...aria} value={value} onChange={(e) => onChange(e.target.value)} autoFocus={autoFocus} maxLength={maxLength} rows={rows} className={cn(control, 'h-auto py-2')} />
+      )}
+    </Field>
+  );
+}
+
+const BAD_DATE = 'Escolha a data.';
+
+/** What is wrong with a day typed between two others, all "YYYY-MM-DD". */
+export function dateError(date: string, { min, max, early }: { min?: string | undefined; max: string; early?: string }): string | undefined {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return BAD_DATE;
+  if (date > max) return 'A data não pode ser futura.';
+  return min !== undefined && date < min ? early : undefined;
+}
+
+export function DateField({ label, value, error, min, max, onChange }: { label: string; value: string; error?: string | undefined; min?: string | undefined; max: string; onChange: (value: string) => void }) {
+  return (
+    <Field label={label} error={error}>
+      {(aria) => <input {...aria} type="date" value={value} min={min} max={max} onChange={(e) => onChange(e.target.value)} className={control} />}
     </Field>
   );
 }
@@ -115,22 +144,50 @@ export function Select({
   );
 }
 
-export function Choice<T extends string>({ label, options, value, onChange }: { label: string; options: readonly (readonly [T, string])[]; value: T; onChange: (value: T) => void }) {
+/** `isTitled` shows the label, for a choice that does not explain itself. */
+export function Choice<T extends string>({
+  label,
+  options,
+  value,
+  error,
+  isTitled = false,
+  onChange,
+}: {
+  label: string;
+  options: readonly (readonly [T, string])[];
+  value: T;
+  error?: string | undefined;
+  isTitled?: boolean;
+  onChange: (value: T) => void;
+}) {
   const name = useId();
   return (
     <fieldset>
-      <legend className="sr-only">{label}</legend>
-      <div className="flex rounded-md border p-1">
+      <legend className={isTitled ? 'mb-1 text-sm font-medium' : 'sr-only'}>{label}</legend>
+      <div className={cn('flex rounded-md border p-1', error && 'border-destructive')}>
         {options.map(([id, text]) => (
           <label
             key={id}
-            className="has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-ring/50 flex h-8 flex-1 cursor-pointer items-center justify-center rounded px-3 text-sm font-medium has-focus-visible:ring-[3px]"
+            className="has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-ring/50 flex min-h-8 flex-1 cursor-pointer items-center justify-center rounded px-3 text-center text-sm font-medium has-focus-visible:ring-[3px]"
           >
-            <input type="radio" name={name} checked={value === id} onChange={() => onChange(id)} className="sr-only" />
+            <input
+              type="radio"
+              name={name}
+              checked={value === id}
+              onChange={() => onChange(id)}
+              aria-invalid={error !== undefined}
+              aria-describedby={error && `${name}-note`}
+              className="sr-only"
+            />
             {text}
           </label>
         ))}
       </div>
+      {error && (
+        <p id={`${name}-note`} className="text-destructive mt-1 text-sm">
+          {error}
+        </p>
+      )}
     </fieldset>
   );
 }
