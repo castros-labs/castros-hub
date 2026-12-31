@@ -26,8 +26,11 @@ final class SyncMark {
     fullAt: fullAt,
   );
 
+  /// Version 1 could say that a copy with deleted documents was up to date: it is read in full once.
+  static const _version = 2;
+
   String encode() => jsonEncode([
-    1,
+    _version,
     updatedAt?.seconds,
     updatedAt?.nanoseconds,
     documents,
@@ -41,7 +44,7 @@ final class SyncMark {
     if (text == null) return null;
     try {
       if (jsonDecode(text) case [
-        1,
+        _version,
         final int? seconds,
         final int? nanoseconds,
         final int documents,

@@ -38,6 +38,9 @@ class CachedCollection {
 
   bool _isFirstAnswer = true;
 
+  /// The open server listener follows the whole collection, so deletes reach it by themselves.
+  bool _followsAll = false;
+
   /// The server confirmed that the collection is empty.
   bool _isEmpty = false;
 
@@ -74,15 +77,24 @@ class CachedCollection {
   }
 
   /// Opens the server listener, and opens it again for everything when something was deleted.
+  ///
+  /// A listener that already follows everything stays open. Closing it and opening the same one at
+  /// once can answer with the list from before the delete, as if it were up to date. The mark keeps
+  /// the deletion this listener opened with, so the next opening reads everything once.
   void _ask() {
     final (local, deletion) = (_local, _deletion);
     if (local == null || deletion == null || deletion == _asked) return;
+    if (_followsAll) {
+      _asked = deletion;
+      return;
+    }
     final mark = _mark;
     final onlyChanges =
         _asked == null &&
         SyncPolicy.canReadChanges(mark, cached: local.size, deletion: deletion.at, now: DateTime.now());
     _asked = deletion;
     _isFirstAnswer = true;
+    _followsAll = !onlyChanges;
 
     final after = onlyChanges ? mark!.updatedAt! : null;
     final query = after == null
@@ -93,7 +105,7 @@ class CachedCollection {
         .snapshots(includeMetadataChanges: true)
         .listen(
           (snapshot) => _onServer(snapshot, isFull: after == null, deletion: deletion.at),
-          onError: _controller.addError,
+          onError: _onServerError,
         );
     unawaited(previous?.cancel());
   }
@@ -119,6 +131,12 @@ class CachedCollection {
     } else {
       _remember(updatedAt: SyncPolicy.newest(newest, _mark?.updatedAt));
     }
+  }
+
+  /// Firestore closes a listener that failed: the next delete has to open another one.
+  void _onServerError(Object error, StackTrace stackTrace) {
+    _followsAll = false;
+    _controller.addError(error, stackTrace);
   }
 
   void _remember({ServerTime? updatedAt, int? documents}) {

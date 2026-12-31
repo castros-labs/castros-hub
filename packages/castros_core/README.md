@@ -33,6 +33,8 @@ Shared Flutter code for **castros-finance** and **castros-tech** ([ADR-0011](../
 
 This holds only if **every write sets `updatedAt: serverTimestamp()` and every delete goes through `deleteForGood`**, which also sets `<domain>/main.lastDeletionAt`. `fromServer`, `anyOnServer` and `onServer` throw `NeedsConnection` offline, after 10 s at the most. What `onServer` could not do in that time is not written later.
 
+The collection is read in full when there is no mark, when part of the copy is gone, when `lastDeletionAt` changed and after 30 days. **A listener that already reads everything stays open when something is deleted**: the delete reaches it by itself. Closing it and opening the same one at once can answer with the old list as if it were up to date (seen on the Firestore emulator). The mark does not move with those deletes, so the next opening reads everything once.
+
 The app writes its own `commit`: the Finance one needs receipts because its batches have increments; the Tech one does not.
 
 ## Notifications
