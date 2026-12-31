@@ -36,7 +36,8 @@ import {
 import { countedCategory, isActive, mergeDetails, mergedInto, mergeRules, renamed } from '../../../domain/finance/entities.ts';
 import { normalizeText } from '../../../domain/shared/text.ts';
 import { docsOf, parse, type Doc, type Docs } from '../../../core/firebase/documents.ts';
-import { inFinance, main, run, writeAudit } from './server.ts';
+import { run, writeAudit } from '../../../core/firebase/serverWrites.ts';
+import { inFinance, main } from './server.ts';
 
 /** Transactions per commit; the limit of Firestore is 500 writes. */
 const PAGE = 400;

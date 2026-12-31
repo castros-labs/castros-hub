@@ -10,7 +10,7 @@ import { categories } from '../data/finance.ts';
 import { newId } from '../data/server.ts';
 import { saveCategory, setCategoryArchived } from '../data/setupWrites.ts';
 import { EditForm } from '../EditForm.tsx';
-import { control, Field, REQUIRED, TextField } from '../fields.tsx';
+import { control, Field, REQUIRED, TextField } from '../../../components/fields.tsx';
 import { FormPage, Waiting } from '../FormPage.tsx';
 import { useLeave } from '../leave.ts';
 import { GROUP_LABELS } from '../texts.tsx';

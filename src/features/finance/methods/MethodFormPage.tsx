@@ -12,7 +12,7 @@ import { accounts, paymentMethods, settings } from '../data/finance.ts';
 import { newId } from '../data/server.ts';
 import { deleteMethod, saveMethod, setMethodArchived } from '../data/setupWrites.ts';
 import { EditForm } from '../EditForm.tsx';
-import { Check, control, Field, REQUIRED, Select, TextField } from '../fields.tsx';
+import { Check, control, Field, REQUIRED, Select, TextField } from '../../../components/fields.tsx';
 import { FormPage, Waiting } from '../FormPage.tsx';
 import { useLeave } from '../leave.ts';
 import { METHOD_LABELS } from '../texts.tsx';

@@ -12,7 +12,7 @@ import { balanceAfter, type Direction } from '../../../domain/finance/thirdParti
 import { parseEuros } from '../../../domain/shared/money.ts';
 import type { Doc } from '../../../core/firebase/documents.ts';
 import { changeOf, save, versionOf } from '../data/ledgerWrites.ts';
-import { AmountField, Choice, control, Field, Select } from '../fields.tsx';
+import { AmountField, Choice, control, Field, Select } from '../../../components/fields.tsx';
 import { thirdPartyBalance } from '../texts.tsx';
 import { signedAmount } from '../transactions/amount.ts';
 import { useFormFocus } from '../transactions/formFields.ts';

@@ -12,7 +12,7 @@ import { occurrence } from '../../../domain/finance/recurringTemplate.ts';
 import { addMonths, dateIn, dayOf, monthOf } from '../../../domain/shared/dates.ts';
 import { oneTransaction } from '../data/finance.ts';
 import { recurringChange, saveRecurring } from '../data/recurringWrites.ts';
-import { control, Field, type Aria } from '../fields.tsx';
+import { control, Field, type Aria } from '../../../components/fields.tsx';
 import { FormPage, Waiting } from '../FormPage.tsx';
 import { useLeave } from '../leave.ts';
 import { useFormFocus, useTransactionFields } from '../transactions/formFields.ts';

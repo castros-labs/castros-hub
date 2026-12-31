@@ -12,7 +12,7 @@ import type { Doc, Docs } from '../../../core/firebase/documents.ts';
 import { thirdParties } from '../data/finance.ts';
 import { newId } from '../data/server.ts';
 import { savePerson } from '../data/thirdPartyWrites.ts';
-import { AmountField, Choice, control, Field } from '../fields.tsx';
+import { AmountField, Choice, control, Field } from '../../../components/fields.tsx';
 import { FormPage, Waiting } from '../FormPage.tsx';
 import { useLeave } from '../leave.ts';
 import { useFormFocus } from '../transactions/formFields.ts';

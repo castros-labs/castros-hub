@@ -12,7 +12,7 @@ import { accounts } from '../data/finance.ts';
 import { newId } from '../data/server.ts';
 import { saveAccount } from '../data/setupWrites.ts';
 import { EditForm } from '../EditForm.tsx';
-import { AmountField, BAD_AMOUNT, Check, control, Field, REQUIRED, Select, TextField, type Aria } from '../fields.tsx';
+import { AmountField, BAD_AMOUNT, Check, control, Field, REQUIRED, Select, TextField, type Aria } from '../../../components/fields.tsx';
 import { FormPage, Waiting } from '../FormPage.tsx';
 import { useLeave } from '../leave.ts';
 import { ACCOUNT_LABELS } from '../texts.tsx';

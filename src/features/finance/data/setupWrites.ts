@@ -47,7 +47,8 @@ import {
 } from '../../../domain/finance/setup.ts';
 import { docsOf } from '../../../core/firebase/documents.ts';
 import { ifMissing, openedStatement } from './ledgerWrites.ts';
-import { created, deleteForGood, differences, inFinance, main, read, run, setMain, stamp } from './server.ts';
+import { created, differences, run, stamp } from '../../../core/firebase/serverWrites.ts';
+import { deleteForGood, inFinance, main, read, setMain } from './server.ts';
 
 const account = (id: string) => doc(inFinance('accounts'), id);
 const method = (id: string) => doc(inFinance('paymentMethods'), id);
