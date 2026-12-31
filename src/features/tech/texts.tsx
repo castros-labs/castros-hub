@@ -15,6 +15,8 @@ import type {
   TechClaimStatus,
   TechClosure,
   TechClosureReason,
+  TechPaymentKind,
+  TechPaymentMethod,
   TechPaymentStatus,
   TechReferralAnswer,
   TechReferralSource,
@@ -71,6 +73,9 @@ export const PAYMENT_LABELS: Record<TechPaymentStatus, string> = {
   depositToRefund: 'Sinal por devolver',
 };
 
+export const KIND_LABELS: Record<TechPaymentKind, string> = { deposit: 'Sinal', payment: 'Pagamento', refund: 'Reembolso' };
+export const METHOD_LABELS: Record<TechPaymentMethod, string> = { cash: 'Numerário', mbway: 'MB Way', transfer: 'Transferência' };
+
 export const FILTER_LABELS: Record<BenchFilter, string> = {
   ready: 'Prontas por levantar',
   unpaid: 'Entregues por pagar',
@@ -116,7 +121,7 @@ export const LINE_LABELS: Record<AccountLine, string> = {
   overhead: 'Consumíveis e ferramentas',
 };
 
-const CLOSURE_LABELS: Record<TechClosureReason, string> = {
+export const CLOSURE_LABELS: Record<TechClosureReason, string> = {
   quoteDeclined: 'O cliente recusou o orçamento',
   noRepairPossible: 'Sem reparação possível',
   partUnavailable: 'Peça indisponível',

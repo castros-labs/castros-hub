@@ -86,7 +86,8 @@ Decided on 2026-12-21.
 - Invoice of the supplier linked to what was bought (parts, a lot, a consumable or a tool), from paper or a PDF: in the Tech app
 - Upload queue of the Hub, for photos taken without a connection, with "Enviar pendentes (n)" (RF-HUB-16, 17): in R1 the Hub sends a receipt at once
 - Profit of the month and of the year in the Tech app, worked out on the phone: no totals are stored
-- Tech on the Hub, first to read: bench in columns or as a table, WOs, clients, devices, claims and the dashboard, with the Tech in "Hoje". Changing the status, creating and editing come next, with the other pages. Parts still under the warranty of the supplier and stale reference prices join with their pages
+- Tech on the Hub, first to read: bench in columns or as a table, WOs, clients, devices, claims and the dashboard, with the Tech in "Hoje"
+- Tech on the Hub, states and payments: drag a card or use "Mudar estado", approve or decline a quote, deliver, conclude as cancelled with the destination of the parts, reopen, receive in warranty, and register, correct or annul payments. Only with a connection. Creating and editing WOs, clients, devices and quotes come next, with the other pages. Parts still under the warranty of the supplier and stale reference prices join with their pages
 
 ### R3 — Test MVP
 

@@ -1,7 +1,15 @@
 // What the client paid and still owes, and what a repair costs (castros-tech docs/04-domain/pricing-payments-profit.md;
 // `tech-pricing.json` paymentStatus, `tech-payments.json`). The app has the same rules in lib/domain/payments.
-import type { TechPayment, TechPaymentStatus, TechWorkOrder } from '../../contracts/index.ts';
+import type {
+  TechFundingSource,
+  TechMethodFunding,
+  TechPayment,
+  TechPaymentStatus,
+  TechSettings,
+  TechWorkOrder,
+} from '../../contracts/index.ts';
 import { sum } from '../shared/money.ts';
+import { refuse } from './refusal.ts';
 
 export type PaymentSummary = {
   status: TechPaymentStatus;
@@ -15,7 +23,8 @@ export type PaymentSummary = {
 /** Money of a cancelled or repaired work order, at cost. Only for the owner. */
 export type WorkOrderCost = { parts: number; shipping: number; returnShipping: number; refunds: number; total: number };
 
-const signed = ({ kind, amountCents }: TechPayment) => (kind === 'refund' ? -amountCents : amountCents);
+/** What it adds to the money received. */
+export const signed = ({ kind, amountCents }: TechPayment) => (kind === 'refund' ? -amountCents : amountCents);
 
 /** Always added up from `payments`: the summary kept in the work order can be behind. */
 export function paymentSummary(order: Pick<TechWorkOrder, 'payments' | 'status' | 'finalPriceCents'>): PaymentSummary {
@@ -72,3 +81,34 @@ export function profitOf(order: TechWorkOrder): number | null {
   if (order.status === 'closed') return order.closure?.undecidedParts === undefined ? null : -total;
   return order.finalPriceCents === undefined ? null : order.finalPriceCents - total;
 }
+
+/** Milliseconds and three random digits: two devices never choose the same. */
+export const newPaymentId = (nowMs: number) => String(nowMs * 1000 + Math.floor(Math.random() * 1000));
+
+/** `order` with its summary brought up to date. */
+export function withSummary(order: TechWorkOrder): TechWorkOrder {
+  const { status, paid, deposit } = paymentSummary(order);
+  return { ...order, payment: { status, paidCents: Math.max(paid, 0), depositCents: deposit } };
+}
+
+/** The client never gets back more than was paid. */
+export function withPayment(order: TechWorkOrder, id: string, payment: TechPayment): TechWorkOrder {
+  const after = withSummary({ ...order, payments: { ...order.payments, [id]: payment } });
+  const { paid } = paymentSummary(after);
+  return paid < 0 && paid < paymentSummary(order).paid ? refuse('refundTooHigh') : after;
+}
+
+/** What comes in before the repair is ready is a deposit. */
+export const takesDeposit = ({ deliveredOn, status }: TechWorkOrder) =>
+  deliveredOn === undefined && status !== 'ready' && status !== 'closed';
+
+/** Where the money goes to and comes from (RF-TECH-32). Only names: castros-finance maps each key to an account. */
+export type Funding = { sources: readonly TechFundingSource[]; methods: TechMethodFunding };
+
+export const fundingOf = (settings: TechSettings | null | undefined): Funding => ({
+  sources: settings?.fundingSources ?? [
+    { key: 'cash', label: 'Numerário' },
+    { key: 'checking', label: 'Conta à ordem' },
+  ],
+  methods: settings?.paymentMethodFunding ?? { cash: 'cash', mbway: 'checking', transfer: 'checking' },
+});

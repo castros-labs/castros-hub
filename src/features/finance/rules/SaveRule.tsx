@@ -7,7 +7,7 @@ import { suggestKeyword } from '../../../domain/finance/categorize.ts';
 import { MAX_KEYWORD, SHORT_KEYWORD } from '../../../domain/finance/rules.ts';
 import { normalizeText } from '../../../domain/shared/text.ts';
 import { learnRule, type RuleDraft } from '../data/ruleWrites.ts';
-import { control, Field } from '../fields.tsx';
+import { control, Field } from '../../../components/fields.tsx';
 import { useAttempt } from '../transactions/ledger.ts';
 import { SHORT_HINT } from './rules.ts';
 

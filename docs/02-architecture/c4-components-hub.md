@@ -63,7 +63,7 @@ src/
 ├── components/          # UI shared by the modules, without data
 ├── core/
 │   ├── auth/            # Auth & Session (owner gate, idle lock)
-│   ├── firebase/        # SDK init (emulators in dev), persistent cache, reference data by changes only; `firestoreLite.ts`, without a copy, for long changes that read from the server; second app `public`, memory cache
+│   ├── firebase/        # SDK init (emulators in dev), persistent cache, reference data by changes only; `firestoreLite.ts`, without a copy, for what is read from the server; `serverWrites.ts`, the transactions of both modules; second app `public`, memory cache
 │   ├── drive/           # Drive permission, calls, folders and texts; the upload queue in R2
 │   ├── push/            # push subscription + service worker glue
 │   └── i18n/            # pt-PT formatters
@@ -71,11 +71,11 @@ src/
 ├── domain/
 │   ├── shared/          # money (cents), dates (Europe/Lisbon), ids
 │   ├── finance/         # month comparison, statements, recurring dates, filters, entities, NIF; later categorisation, round up, allocation, challenge
-│   ├── tech/            # bench, alerts, parts, payments, claims, profit, referrals and KPIs; WO numbering and quote maths join with the pages that write
+│   ├── tech/            # bench, alerts, states, parts, stock, payments, cancelled WOs, bridge events, claims, profit, referrals and KPIs; WO numbering and quote maths join with the pages that need them
 │   └── backup/          # backup file: collections, type tags, header, checks. Also used by scripts/admin/restore-backup.ts
 ├── features/
 │   ├── finance/         # Finance module UI (routes, components, hooks)
-│   ├── tech/            # Tech module UI: bench, WOs, clients, devices, claims, dashboard, to read only for now; pdf/ and qr/ later
+│   ├── tech/            # Tech module UI: bench, WOs, clients, devices, claims, dashboard; writes states and payments (`data/orderWrites.ts`), the rest to read only for now; pdf/ and qr/ later
 │   ├── test/            # Test module UI (catalog management, publish)
 │   ├── site/            # Site module UI (messages; from S1 on, contents and publish). Public project only
 │   ├── backup/          # backup page, worker, "Estado do sistema" (Definições and "Hoje")

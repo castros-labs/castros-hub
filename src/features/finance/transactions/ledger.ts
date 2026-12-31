@@ -1,6 +1,4 @@
 // What the pages that change transactions share: the documents they need, the texts and "Desfazer".
-import { useEffect, useRef, useState } from 'react';
-import { showNotice } from '../../../components/notice.tsx';
 import type {
   FinanceAccount,
   FinanceCardStatement,
@@ -11,6 +9,7 @@ import type {
   FinanceThirdParty,
   FinanceTransaction,
 } from '../../../contracts/index.ts';
+import { noticeUndo as noticeUndoWith, useAttempt as useAttemptWith } from '../../../core/attempt.ts';
 import { formatMonth } from '../../../core/i18n/format.ts';
 import { useLive } from '../../../core/live.ts';
 import { LedgerError, type LedgerIssue } from '../../../domain/finance/record.ts';
@@ -132,50 +131,8 @@ export function errorText(error: unknown): string {
 export const otherMonth = (tx: FinanceTransaction) =>
   tx.accountingMonth === monthOf(tx.transactionDate) ? undefined : `conta em ${formatMonth(tx.accountingMonth)}`;
 
-/**
- * One change at a time. Without `onDone` the page stays, ready for another. It only runs while the page is still there: saving goes on after leaving it, and the
- * notice says how it ended.
- */
-export function useAttempt(onDone?: () => void) {
-  const [isBusy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const isHere = useRef(false);
-  useEffect(() => {
-    isHere.current = true;
-    return () => {
-      isHere.current = false;
-    };
-  }, []);
-  const attempt = async (work: () => Promise<void>) => {
-    if (isBusy) return;
-    setError('');
-    setBusy(true);
-    try {
-      await work();
-      if (!isHere.current) return;
-      // The page is about to go away: nothing else can be pressed.
-      if (onDone) onDone();
-      else setBusy(false);
-    } catch (failure) {
-      if (!isHere.current) showNotice(errorText(failure));
-      setError(errorText(failure));
-      setBusy(false);
-    }
-  };
-  return { attempt, isBusy, error };
-}
+/** One change at a time (core/attempt.ts), with the texts of this module. */
+export const useAttempt = (onDone?: () => void) => useAttemptWith(errorText, onDone);
 
-export function noticeUndo(text: string, { undo }: Pick<Written, 'undo'>): void {
-  showNotice(text, {
-    label: 'Desfazer',
-    run: async () => {
-      try {
-        await undo();
-        return { text: 'Desfeito.', failed: false };
-      } catch (error) {
-        // Asking again only helps when it was the connection.
-        return { text: errorText(error), failed: !(error instanceof LedgerError) };
-      }
-    },
-  });
-}
+export const noticeUndo = (text: string, { undo }: Pick<Written, 'undo'>) =>
+  noticeUndoWith(text, undo, errorText, (error) => error instanceof LedgerError);

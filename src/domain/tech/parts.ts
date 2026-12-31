@@ -1,14 +1,25 @@
 // Parts of a work order (castros-tech docs/04-domain/parts-and-stock.md; `tech-part-orders.json`,
-// `tech-cancelled-parts.json`). Only what reading them needs: the changes are in the app.
+// `tech-cancelled-parts.json`). They are bought and received in the app.
 import type { TechOpenOrder, TechPart, TechReturnShipment, TechWorkOrder } from '../../contracts/index.ts';
 import { addDays } from '../shared/dates.ts';
+import type { Entry } from '../shared/entry.ts';
 import { sum } from '../shared/money.ts';
+import { stable } from '../shared/stable.ts';
+import type { StockWrite } from './stock.ts';
+
+export type Part = Entry<TechPart>;
+
+/** A part before and after a change. `before` is undefined when it is new. */
+export type PartEdit = { id: string; before: TechPart | undefined; after: TechPart };
+
+/** A work order, its parts and the stock after a change that touches them. */
+export type Outcome = { order: TechWorkOrder; parts: PartEdit[]; stock: readonly StockWrite[] };
 
 export type PartCosts = { parts: number; shipping: number; warranty: { partsCents: number; shippingCents: number } | undefined };
 
 export const isBought = (part: TechPart) => part.orderedOn !== undefined;
 export const isHere = (part: TechPart) => part.state === 'received' || part.state === 'installed';
-const isFromStock = (part: TechPart) => part.source === 'stock';
+export const isFromStock = (part: TechPart) => part.source === 'stock';
 const isInQuote = (part: TechPart) => !part.isDropped && !part.isExtra;
 
 /** Of a cancelled work order: the owner still has to say what happens to it. */
@@ -19,7 +30,7 @@ export const isUndecided = (part: TechPart) =>
 export const lateFrom = (order: TechOpenOrder, lateDays: number) =>
   order.expectedOn === undefined ? addDays(order.orderedOn, lateDays) : addDays(order.expectedOn, 1);
 
-const partCost = (part: TechPart) => part.unitCostCents * (part.quantity - (part.expensedUnits ?? 0));
+export const partCost = (part: TechPart) => part.unitCostCents * (part.quantity - (part.expensedUnits ?? 0));
 const shippingOf = (parts: readonly TechPart[]) => sum(parts.map((part) => part.shippingCents ?? 0));
 
 /**
@@ -63,3 +74,42 @@ export const awaitsRefund = (order: TechWorkOrder) =>
 
 export const shipmentOf = (order: TechWorkOrder, partId: string): TechReturnShipment | undefined =>
   Object.values(order.returnShipments ?? {}).find(({ partIds }) => partIds.includes(partId));
+
+/** The parts still at the work order. */
+export const current = (parts: readonly Part[]) => parts.filter(({ value }) => value.deletedAt === undefined);
+
+/** The repair cannot start without it. What a new quote left out holds nothing. */
+export const isAwaited = (part: TechPart) =>
+  part.deletedAt === undefined && !part.isDropped && (part.state === 'planned' || part.state === 'ordered');
+
+/** `parts` with `edits` made. */
+export const merged = (parts: readonly Part[], edits: readonly PartEdit[]): TechPart[] => [
+  ...new Map([...parts.map(({ id, value }) => [id, value] as const), ...edits.map(({ id, after }) => [id, after] as const)]).values(),
+];
+
+export const changed = (edits: readonly PartEdit[]) => edits.filter(({ before, after }) => stable(before) !== stable(after));
+
+/** What is on its way after `edits`. */
+export function withOpenOrders(order: TechWorkOrder, edits: readonly PartEdit[]): TechWorkOrder {
+  const open = { ...order.openOrders };
+  for (const { id, after } of edits) {
+    if (after.state === 'ordered' && after.deletedAt === undefined && after.orderedOn !== undefined) {
+      open[id] = { description: after.description, orderedOn: after.orderedOn, expectedOn: after.expectedOn };
+    } else {
+      delete open[id];
+    }
+  }
+  return Object.keys(open).length === 0 && order.openOrders === undefined ? order : { ...order, openOrders: open };
+}
+
+/** `order` with what follows from `all` its parts after `edits`. */
+export function settled(order: TechWorkOrder, all: readonly TechPart[], edits: readonly PartEdit[]): TechWorkOrder {
+  const after = withOpenOrders(withCosts(order, all), edits);
+  return after.closure ? { ...after, closure: { ...after.closure, undecidedParts: all.filter(isUndecided).length } } : after;
+}
+
+/** The repair is ready: what was here is in it. */
+export const installAll = (parts: readonly Part[], on: string): PartEdit[] =>
+  current(parts)
+    .filter(({ value }) => value.state === 'received' && !value.isDropped)
+    .map(({ id, value }) => ({ id, before: value, after: { ...value, state: 'installed', installedOn: on } }));

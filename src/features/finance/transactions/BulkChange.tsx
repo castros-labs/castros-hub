@@ -10,7 +10,8 @@ import { useBatch } from '../batch.ts';
 import { BatchProgress, moves, skippedText } from '../BatchProgress.tsx';
 import type { Doc } from '../../../core/firebase/documents.ts';
 import { changeOf, changeOne, type Written } from '../data/ledgerWrites.ts';
-import { CategorySelect, Choice, control, Field, Select } from '../fields.tsx';
+import { Choice, control, Field, Select } from '../../../components/fields.tsx';
+import { CategorySelect } from '../fields.tsx';
 import { errorText } from './ledger.ts';
 import type { LedgerNames } from './names.ts';
 

@@ -18,6 +18,7 @@ import { clients, workOrders } from '../data/tech.ts';
 import { useAlertDays, useMore, useSearchText } from '../hooks.ts';
 import { More, searchClass, selectClass, Waiting } from '../parts.tsx';
 import type { BenchSearch } from '../search.ts';
+import { useStatusFlow } from '../status/useStatusFlow.tsx';
 import { CATEGORY_LABELS, DELETED_CLIENT, FILTER_LABELS, PAYMENT_LABELS, periodName, STATUS_LABELS } from '../texts.tsx';
 import { ByState, Columns, Table, type Group } from './views.tsx';
 
@@ -77,6 +78,7 @@ function BenchPage() {
   const { limit, more } = useMore();
   const { data, failed } = useLive(workOrders);
   const { data: people } = useLive(clients);
+  const { flow, dialog } = useStatusFlow();
 
   const { ver, estado, categoria, cliente, pagamento, aviso, lista, em } = search;
   const clientOf = (order: TechWorkOrder) => people?.find(order.clientId)?.name ?? order.clientSnapshot.name;
@@ -98,7 +100,7 @@ function BenchPage() {
   // An empty column still says that nothing is there.
   const groups = groupsOf(found, states, limit, isColumns && !isEverywhere);
   const shown = sum(groups.map(({ orders }) => orders.length));
-  const props = { groups, clientOf, today, days };
+  const props = { groups, clientOf, today, days, flow };
 
   const chips: { label: string; without: Partial<BenchSearch> }[] = [];
   if (lista && em) chips.push({ label: `${LIST_LABELS[lista]} · ${periodName(em)}`, without: { lista: undefined, em: undefined } });
@@ -196,6 +198,7 @@ function BenchPage() {
           {shown < found.length && <More left={found.length - shown} onMore={more} />}
         </>
       )}
+      {dialog}
     </div>
   );
 }

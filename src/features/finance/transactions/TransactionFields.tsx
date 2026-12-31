@@ -8,7 +8,8 @@ import { MAX_NOTES } from '../../../domain/finance/entities.ts';
 import { RECORDABLE, roundUpFor, type RecordableType } from '../../../domain/finance/record.ts';
 import { shareOf, type ThirdPartyPart } from '../../../domain/finance/share.ts';
 import type { Doc } from '../../../core/firebase/documents.ts';
-import { AmountField, CategorySelect, Choice, control, Field, Select } from '../fields.tsx';
+import { AmountField, Choice, control, Field, Select } from '../../../components/fields.tsx';
+import { CategorySelect } from '../fields.tsx';
 import { TYPE_LABELS, UNCATEGORIZED_LABEL } from '../texts.tsx';
 import { SUGGESTED, WITHDRAWAL, type Fields, type TransactionFieldsState } from './formFields.ts';
 

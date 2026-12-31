@@ -9,7 +9,7 @@ import { identityOf } from '../../../domain/finance/rules.ts';
 import { STARTER_RULES } from '../../../domain/finance/seed.ts';
 import { categories, categoryRules } from '../data/finance.ts';
 import { addStarterRules } from '../data/setupWrites.ts';
-import { Check } from '../fields.tsx';
+import { Check } from '../../../components/fields.tsx';
 import { FormPage, Waiting } from '../FormPage.tsx';
 import { useLeave } from '../leave.ts';
 import { counted } from '../texts.tsx';

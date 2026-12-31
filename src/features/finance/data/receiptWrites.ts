@@ -15,7 +15,8 @@ import { isWhole, type DriveClient, type DriveFile } from '../../../core/drive/c
 import { resolveFolder } from '../../../core/drive/folders.ts';
 import { receiptFolder, receiptName, takesReceipt } from '../../../domain/finance/receiptPlace.ts';
 import { LedgerError } from '../../../domain/finance/record.ts';
-import { inFinance, read, run, stamp } from './server.ts';
+import { run, stamp } from '../../../core/firebase/serverWrites.ts';
+import { inFinance, read } from './server.ts';
 
 const MIME_TYPE = 'application/pdf';
 

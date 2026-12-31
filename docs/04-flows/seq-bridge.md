@@ -82,6 +82,7 @@ stateDiagram-v2
 - A **stock lot** makes one event with the total paid. Taking parts from the stock, or keeping them there, moves no money and writes none.
 - A **consumable or tool** makes one event with the total paid, described only as "Consumíveis · compra" or "Ferramentas · compra". After a reversal it goes on in `ovh-{expenseId}n2`, `n3`… Already paid, or gone (broken, sold, lost): no event. Reference results: [`tech-overhead.json`](../../contracts/test-vectors/tech-overhead.json).
 - A change that does not move money (deposit ↔ payment) writes no event.
+- **From the Hub**, the payments and the returns of a cancelled WO write the same events, always in a server transaction that reads the WO and the events first. If a movement is no longer what the owner saw, nothing is written.
 - An event confirmed while the phone had no connection: the rules refuse the rewritten event and everything written with it. The app tells the owner, who corrects it again.
 - A work order that gets its final number updates the number shown by its `pending` events.
 

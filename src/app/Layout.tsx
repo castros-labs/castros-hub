@@ -32,7 +32,7 @@ export function Layout() {
           </div>
         </div>
       </header>
-      <main className="flex-1 pb-16 sm:pb-0">
+      <main tabIndex={-1} className="flex-1 pb-16 outline-none sm:pb-0">
         <Outlet />
       </main>
       <ModuleSwitcher className="bg-background fixed inset-x-0 bottom-0 z-40 h-14 border-t pb-[env(safe-area-inset-bottom)] sm:hidden" />

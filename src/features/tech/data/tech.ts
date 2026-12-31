@@ -1,4 +1,4 @@
-// What the Tech module reads. Nothing in this module writes: the repairs are changed in the app.
+// What the Tech module reads. What it writes is in orderWrites.ts.
 // Whole collections come from the local copy, and only their changes are read from the server (RF-HUB-42). Parts,
 // photos and documents are read when the page of their work order opens.
 import { collection, doc, onSnapshot } from 'firebase/firestore';
@@ -12,6 +12,7 @@ import {
   TechPartSchema,
   TechPhotoSchema,
   TechSettingsSchema,
+  TechStockItemSchema,
   TechWorkOrderSchema,
   type TechSettings,
 } from '../../../contracts/index.ts';
@@ -38,6 +39,7 @@ export const workOrders = whole('workOrders', TechWorkOrderSchema, { compare: ne
 export const clients = whole('clients', TechClientSchema, { compare: (a, b) => a.value.name.localeCompare(b.value.name, 'pt') || byId(a, b) });
 export const devices = whole('devices', TechDeviceSchema, { compare: byId });
 export const expenses = whole('overheadExpenses', TechOverheadExpenseSchema, { compare: byId, keep: (e) => !e.deletedAt });
+export const stockItems = whole('stockItems', TechStockItemSchema, { compare: byId });
 export const claims = whole('claims', TechClaimSchema, { compare: byId, keep: (claim) => !claim.deletedAt });
 
 /** Null when there are none, or they cannot be read. */

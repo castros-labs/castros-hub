@@ -1,5 +1,5 @@
-// Life of a work order (castros-tech docs/04-domain/wo-lifecycle.md; `tech-work-orders.json`). Only what reading it
-// needs: the changes of state are in the app.
+// Life of a work order (castros-tech docs/04-domain/wo-lifecycle.md; `tech-work-orders.json`): what reading it needs. The
+// changes of state are in status.ts.
 import type { TechStatusChange, TechWorkOrder, TechWorkOrderStatus } from '../../contracts/index.ts';
 import type { Entry } from '../shared/entry.ts';
 import { dateOfInstant, daysBetween } from '../shared/dates.ts';

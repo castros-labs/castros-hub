@@ -14,7 +14,7 @@ import { Arrows } from '../Arrows.tsx';
 import { SettingsLink } from '../BackLink.tsx';
 import { categoryRules, entities } from '../data/finance.ts';
 import { saveOrder, setRuleEnabled } from '../data/ruleWrites.ts';
-import { control } from '../fields.tsx';
+import { control } from '../../../components/fields.tsx';
 import { counted, InvalidNotice } from '../texts.tsx';
 import { useNames, type LedgerNames } from '../transactions/names.ts';
 import { useChange } from '../useChange.ts';

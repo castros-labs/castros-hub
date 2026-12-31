@@ -21,7 +21,8 @@ import { monthOf } from '../../../domain/shared/dates.ts';
 import { stable } from '../../../domain/shared/stable.ts';
 import { parse, type Doc } from '../../../core/firebase/documents.ts';
 import { entityNamed, finder, readSetup } from './ledgerWrites.ts';
-import { created, deleteForGood, differences, inFinance, newId, run, stamp } from './server.ts';
+import { created, differences, run, stamp } from '../../../core/firebase/serverWrites.ts';
+import { deleteForGood, inFinance, newId } from './server.ts';
 
 const recurring = (id: string) => doc(inFinance('recurring'), id);
 

@@ -16,7 +16,7 @@ import { SettingsLink } from '../BackLink.tsx';
 import type { Doc } from '../../../core/firebase/documents.ts';
 import { accounts, categories, paymentMethods, settings } from '../data/finance.ts';
 import { completeSetup, createInitialCategories, saveBuffer } from '../data/setupWrites.ts';
-import { AmountField, BAD_AMOUNT } from '../fields.tsx';
+import { AmountField, BAD_AMOUNT } from '../../../components/fields.tsx';
 import { Waiting } from '../FormPage.tsx';
 import { MethodRow } from '../methods/MethodRow.tsx';
 import { counted, InvalidNotice } from '../texts.tsx';

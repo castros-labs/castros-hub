@@ -2,6 +2,7 @@ import { createLazyRoute } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { HrefLink } from '../../../components/HrefLink.tsx';
 import { Section } from '../../../components/Section.tsx';
+import { Button } from '../../../components/ui/button.tsx';
 import type { TechClaim, TechPart, TechWorkOrder } from '../../../contracts/index.ts';
 import type { Doc, Docs } from '../../../core/firebase/documents.ts';
 import { formatCents, formatDate, formatInstant } from '../../../core/i18n/format.ts';
@@ -9,7 +10,7 @@ import { useLive } from '../../../core/live.ts';
 import { useToday } from '../../../core/today.ts';
 import { counted } from '../../../domain/shared/text.ts';
 import { claimCost, isOpenClaim } from '../../../domain/tech/claims.ts';
-import { isUndecided, needsDecision, withCosts } from '../../../domain/tech/parts.ts';
+import { isAwaited, isUndecided, needsDecision, withCosts } from '../../../domain/tech/parts.ts';
 import { costOf, profitOf } from '../../../domain/tech/payments.ts';
 import { deviceName, historyOf, isCovered, numberOf } from '../../../domain/tech/workOrders.ts';
 import { OrderAge } from '../bench/OrderAge.tsx';
@@ -17,8 +18,10 @@ import { ClaimDetails, claimMoneyRows } from '../claims/ClaimDetails.tsx';
 import { claims, clients, devices, documents, parts, photos, settings, workOrders } from '../data/tech.ts';
 import { UnlockCode } from '../devices/UnlockCode.tsx';
 import { useAlertDays } from '../hooks.ts';
-import { Amount, BackLink, Contacts, DeviceIcon, Field, InTheApp, linkClass, Missing, OwnerOnly, Waiting } from '../parts.tsx';
+import { Amount, BackLink, Contacts, DeviceIcon, Field, linkClass, Missing, OwnerOnly, Waiting } from '../parts.tsx';
 import { benchHref, clientHref, deviceHref } from '../search.ts';
+import { StatusActions } from '../status/StatusActions.tsx';
+import { useStatusFlow } from '../status/useStatusFlow.tsx';
 import { CATEGORY_LABELS, claimCostText, closureText, lossBreakdown, STATUS_LABELS } from '../texts.tsx';
 import { FilesSection } from './FilesSection.tsx';
 import { partCostRows, PartsSection } from './PartsSection.tsx';
@@ -39,7 +42,7 @@ function WorkOrderPage() {
   );
 }
 
-/** One work order, whole, only to read (RF-TECH-91). */
+/** One work order, whole (RF-TECH-91), with its state and its payments to change (RF-TECH-09, 25, 27). */
 function Ficha({ id, order, orders }: { id: string; order: TechWorkOrder; orders: Docs<TechWorkOrder> }) {
   const today = useToday();
   const days = useAlertDays();
@@ -49,10 +52,13 @@ function Ficha({ id, order, orders }: { id: string; order: TechWorkOrder; orders
   const ofParts = useLive(parts(id));
   const ofPhotos = useLive(photos(id));
   const ofDocuments = useLive(documents(id));
+  const { flow, dialog } = useStatusFlow();
 
   const { deviceSnapshot, closure, warrantyReopenCount: returns, finalPriceCents } = order;
   const own = allClaims?.list.filter(({ value }) => value.woId === id) ?? [];
-  const isToDecide = needsDecision(order) && (ofParts.data?.list.some(({ value }) => isUndecided(value)) ?? false);
+  const ownParts = ofParts.data?.list.map(({ value }) => value) ?? [];
+  const isToDecide = needsDecision(order) && ownParts.some(isUndecided);
+  const toBuy = ownParts.filter((part) => isAwaited(part) && part.state === 'planned').length;
   const code = device?.unlockCode;
   const codeOrder = orders.find(code?.updatedInWo);
 
@@ -67,9 +73,16 @@ function Ficha({ id, order, orders }: { id: string; order: TechWorkOrder; orders
         </p>
         {closure && <p className="text-sm">{closureText(closure)}</p>}
         {returns > 0 && <p className="text-sm">Garantia: {counted(returns, 'reabertura', 'reaberturas')}</p>}
-        {isToDecide && <p className="text-sm font-medium">Falta dizer o destino das peças compradas. Até lá, contam todas no prejuízo.</p>}
-        <InTheApp>O estado, as peças e os pagamentos mudam-se na app Tech.</InTheApp>
       </header>
+      <StatusActions order={{ id, value: order }} flow={flow} toBuy={toBuy} />
+      {isToDecide && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+          <p className="font-medium">Falta dizer o destino das peças compradas. Até lá, contam todas no prejuízo.</p>
+          <Button size="sm" disabled={flow.disabled} onClick={() => flow.decide({ id, value: order })}>
+            Decidir destino
+          </Button>
+        </div>
+      )}
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
@@ -137,11 +150,12 @@ function Ficha({ id, order, orders }: { id: string; order: TechWorkOrder; orders
             {/* A new code starts hidden, whoever changed it. */}
             {device && <UnlockCode key={code?.updatedAt} code={code} number={codeOrder && numberOf(codeOrder)} />}
           </Section>
-          <PaymentSection order={order} />
+          <PaymentSection order={{ id, value: order }} flow={flow} />
           {ofParts.data && <Money order={order} parts={ofParts.data} claims={own} finalPrice={finalPriceCents} />}
           <History order={order} />
         </div>
       </div>
+      {dialog}
     </>
   );
 }

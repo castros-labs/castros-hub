@@ -1,7 +1,7 @@
 import type { FormEvent, ReactNode } from 'react';
 import { Button } from '../../components/ui/button.tsx';
 import { useOnline } from '../../core/online.ts';
-import { useFormFocus } from './transactions/formFields.ts';
+import { useFormFocus } from '../../components/useFormFocus.ts';
 
 type Props = {
   /** Times the owner tried to save: the first field that is wrong gets the focus. */
