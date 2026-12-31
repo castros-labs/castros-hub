@@ -108,7 +108,7 @@ function Ficha({ id, order, orders }: { id: string; order: TechWorkOrder; orders
               <Field label="Garantia da reparação">{!closure && warrantyText(order, today)}</Field>
             </dl>
           </Section>
-          <QuoteSection order={order} />
+          <QuoteSection id={id} order={order} phone={client?.phoneE164} />
           {ofParts.data ? (
             <PartsSection order={order} parts={ofParts.data} claims={allClaims} orders={orders} today={today} days={days} />
           ) : (

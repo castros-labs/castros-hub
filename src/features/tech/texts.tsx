@@ -16,12 +16,14 @@ import type {
   TechClaimStatus,
   TechClosure,
   TechClosureReason,
+  TechPartType,
   TechPaymentKind,
   TechPaymentMethod,
   TechPaymentStatus,
   TechReferralAnswer,
   TechReferralSource,
   TechUnlockCodeType,
+  TechWorkOrder,
   TechWorkOrderStatus,
 } from '../../contracts/index.ts';
 import { formatCents, formatMonth } from '../../core/i18n/format.ts';
@@ -30,7 +32,7 @@ import { counted } from '../../domain/shared/text.ts';
 import type { BenchFilter } from '../../domain/tech/alerts.ts';
 import type { WorkOrderCost } from '../../domain/tech/payments.ts';
 import type { Client } from '../../domain/tech/clients.ts';
-import { isMultipleOf5 } from '../../domain/tech/status.ts';
+import { isMultipleOf5, isPending } from '../../domain/tech/status.ts';
 import type { AccountLine } from './search.ts';
 
 export const STATUS_LABELS: Record<TechWorkOrderStatus, string> = {
@@ -102,6 +104,19 @@ export const CLAIM_LABELS: Record<TechClaimStatus, string> = {
   rejected: 'Avaria não confirmada',
 };
 
+export const PART_LABELS: Record<TechPartType, string> = {
+  display: 'Ecrã',
+  battery: 'Bateria',
+  chargePort: 'Conector de carga',
+  backCover: 'Tampa traseira',
+  camera: 'Câmara',
+  speaker: 'Altifalante / auricular',
+  keyboard: 'Teclado',
+  fan: 'Ventoinha',
+  accessory: 'Acessório',
+  other: 'Outro',
+};
+
 export const CODE_LABELS: Record<TechUnlockCodeType, string> = { pin: 'PIN', password: 'Palavra-passe', pattern: 'Padrão' };
 
 export const SOURCE_LABELS: Record<TechReferralSource, string> = {
@@ -147,6 +162,10 @@ export function priceError(text: string): string | undefined {
   if (cents === undefined) return BAD_AMOUNT;
   return isMultipleOf5(cents) ? undefined : 'O valor tem de ser múltiplo de 5 €.';
 }
+
+/** What opens the quote window. */
+export const quoteAction = (order: TechWorkOrder) =>
+  order.quoteDraft ? 'Continuar orçamento' : isPending(order) ? 'Mudar orçamento' : order.quote ? 'Novo orçamento' : 'Emitir orçamento';
 
 export const closureText = ({ reason, note }: TechClosure) => `Cancelada: ${note ?? CLOSURE_LABELS[reason]}`;
 

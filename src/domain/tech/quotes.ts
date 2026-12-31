@@ -1,16 +1,42 @@
 // From the quote to the parts of the work order (castros-tech docs/04-domain/wo-lifecycle.md; `quotes` of
-// `tech-work-orders.json`). The quote itself is made in the app, which has the same rules in
-// lib/domain/workorders/quote_rules.dart.
-import type { TechPart, TechQuoteLineInput, TechWorkOrder, TechWorkOrderStatus } from '../../contracts/index.ts';
+// `tech-work-orders.json`). The app has the same rules in lib/domain/workorders/quote_rules.dart. The prices are in
+// pricing.ts.
+import type { TechPart, TechQuote, TechQuoteInternal, TechQuoteLineInput, TechWorkOrder, TechWorkOrderStatus } from '../../contracts/index.ts';
 import { sum } from '../shared/money.ts';
 import { changed, isAwaited, isBought, isFromStock, isHere, merged, withCosts, withOpenOrders, type Outcome, type Part, type PartEdit } from './parts.ts';
 import { withSummary } from './payments.ts';
 import { priceBookId } from './priceBook.ts';
 import { refuse } from './refusal.ts';
-import { enter, isPending } from './status.ts';
+import { enter, isApproved, isPending } from './status.ts';
 import type { Stock } from './stock.ts';
 
 const PUT_BACK = 'Cliente recusou o novo orçamento: reposto o aprovado';
+
+const CAN_ISSUE: readonly TechWorkOrderStatus[] = ['received', 'diagnosing', 'awaitingApproval', 'awaitingParts', 'awaitingRepair', 'repairing'];
+
+export const canIssue = (order: TechWorkOrder) => order.deliveredOn === undefined && CAN_ISSUE.includes(order.status);
+
+/** Undefined when a quote can be sent. */
+export function checkIssue(order: TechWorkOrder, reason?: string): 'notAllowed' | 'needsReason' | undefined {
+  if (!canIssue(order)) return 'notAllowed';
+  return isApproved(order) && !reason?.trim() ? 'needsReason' : undefined;
+}
+
+/** Kept in the history: the total the client had accepted, and why it changed. */
+const newQuoteNote = (approved: number, reason: string) => `Novo orçamento (antes ${Math.trunc(approved / 100)} €): ${reason.trim()}`.slice(0, 200);
+
+/**
+ * `order` with `quote` sent. The approved one, if any, waits behind it: its parts and its price stay until the client
+ * answers. Correcting one that the client did not accept yet is not a change of state.
+ */
+export function issue(order: TechWorkOrder, quote: TechQuote, internal: TechQuoteInternal, { reason, at }: { reason?: string | undefined; at: string }): TechWorkOrder {
+  if (checkIssue(order, reason)) refuse('statusChange');
+  const { quote: before, quoteInternal: beforeInternal, status } = order;
+  const approved = isApproved(order) && before && beforeInternal ? { quote: before, internal: beforeInternal, status } : undefined;
+  const after: TechWorkOrder = { ...order, quote, quoteInternal: internal, quoteDraft: undefined, previousQuote: approved ?? order.previousQuote };
+  if (status === 'awaitingApproval') return after;
+  return enter(after, 'awaitingApproval', at, approved && newQuoteNote(approved.quote.totalCents, reason ?? ''));
+}
 
 type Approval = { on: string; at: string; stock: Stock; to?: TechWorkOrderStatus | undefined };
 

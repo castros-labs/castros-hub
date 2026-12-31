@@ -1,5 +1,6 @@
 // From "Mudar estado" to the end: what is missing is asked in one dialog, the server confirms, and then come "Desfazer"
 // and the money that usually changes hands at that moment. Each page has one flow, which outlives the card it began in.
+import { useNavigate } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { Modal } from '../../../components/ui/modal.tsx';
 import { showNotice } from '../../../components/notice.tsx';
@@ -28,6 +29,7 @@ import {
   type Extras,
   type PaymentChange,
 } from '../data/orderWrites.ts';
+import { quoteHref } from '../search.ts';
 import { STATUS_LABELS } from '../texts.tsx';
 import { ApprovalForm, ClosureForm, DecisionForm, DeliveryForm, PutBackForm, ReasonForm, ReopenForm, ResolutionForm, ReturnForm, StatusMenu, type Frame } from './dialogs.tsx';
 import { errorText, noticeUndo } from './errors.ts';
@@ -60,6 +62,7 @@ export type StatusFlow = {
 export function useStatusFlow(): { flow: StatusFlow; dialog: ReactNode } {
   const online = useOnline();
   const today = useToday();
+  const navigate = useNavigate();
   const { attempt, isBusy, error, clear, isHere } = useAttempt(errorText);
   const [step, setStep] = useState<Step>();
   const [busyId, setBusyId] = useState<string>();
@@ -94,6 +97,8 @@ export function useStatusFlow(): { flow: StatusFlow; dialog: ReactNode } {
   const start = (order: Order, to: TechWorkOrderStatus) => {
     if (isBusy || !online) return;
     const { id, value } = order;
+    // That state starts with a quote.
+    if (to === 'awaitingApproval' && !value.quote) return void navigate({ href: quoteHref(id) });
     const change = changeOf(order);
     const issue = check(value, { to }, today);
     if (issue === 'needsApproval') return go({ ask: 'approval', order, change, to });

@@ -1,11 +1,100 @@
-import type { DeviceCategory, TechPartType } from '../../contracts/index.ts';
+// The price book (castros-tech docs/04-domain/price-references.md): which part is which, how old its prices are, and what
+// each quote teaches it. The app has the same rules in lib/domain/price_book/price_book_rules.dart.
+import type {
+  DeviceCategory,
+  TechPartType,
+  TechPriceBookEntry,
+  TechPriceObservation,
+  TechPricing,
+  TechReferenceShop,
+  TechShopPrice,
+} from '../../contracts/index.ts';
+import { daysBetween } from '../shared/dates.ts';
+import { stable } from '../shared/stable.ts';
 import { normalizeText } from '../shared/text.ts';
+import { activeShops, type PricedQuote } from './pricing.ts';
 
-/**
- * Id of a part in the price book and in the stock, the same in every device (castros-tech
- * docs/04-domain/price-references.md). A film and an adhesive are both accessories: the description tells them apart.
- */
-export function priceBookId(category: DeviceCategory, model: string, type: TechPartType, description: string): string {
+type Prices = Readonly<Record<string, TechShopPrice>>;
+
+/** A film and an adhesive are both accessories: the description tells them apart. */
+function partKey(category: DeviceCategory, model: string, type: TechPartType, description: string): string {
   const what = type === 'other' || type === 'accessory' ? normalizeText(description) : type;
-  return [normalizeText(category), normalizeText(model), what].join('|').replaceAll('/', '-');
+  return [normalizeText(category), normalizeText(model), what].join('|');
+}
+
+const idOf = (key: string) => key.replaceAll('/', '-');
+
+/** Id of a part in the price book and in the stock, the same in every device. */
+export const priceBookId = (category: DeviceCategory, model: string, type: TechPartType, description: string) =>
+  idOf(partKey(category, model, type, description));
+
+/** A shop already includes the adhesive and the screws in its service. */
+export const isComparable = (type: TechPartType) => type !== 'accessory';
+
+export const isStale = ({ observedOn }: TechShopPrice, today: string, pricing: TechPricing) => daysBetween(observedOn, today) > pricing.referenceStaleAfterDays;
+
+/** Shops whose price is missing or old. */
+export const shopsToAsk = (prices: Prices, today: string, pricing: TechPricing): TechReferenceShop[] =>
+  activeShops(pricing).filter(({ id }) => {
+    const price = prices[id];
+    return price === undefined || isStale(price, today, pricing);
+  });
+
+/** Parts already quoted for that model. */
+export const isOfModel = (entry: TechPriceBookEntry, category: DeviceCategory, model: string) =>
+  entry.deviceCategory === category && normalizeText(entry.model) === normalizeText(model);
+
+const isOlder = (price: TechShopPrice, known: TechShopPrice | undefined) => known !== undefined && known.observedOn > price.observedOn;
+
+/** `prices` with the ones of the book that are at least as recent. */
+export const newestPrices = (prices: Prices, known: Prices = {}): Record<string, TechShopPrice> => ({
+  ...prices,
+  ...Object.fromEntries(Object.entries(known).filter(([shop, price]) => !isOlder(price, prices[shop]))),
+});
+
+/** What one line of a quote writes in the book. */
+export type Lesson = {
+  id: string;
+  /** Always the ones of this quote. A gift says nothing about the price of the part. */
+  fields: Omit<TechPriceBookEntry, 'competitors' | 'quotedIn'>;
+  /** Only the ones that the book does not have yet. */
+  prices: Record<string, TechShopPrice>;
+  observations: { id: string; value: TechPriceObservation }[];
+};
+
+/** Every part of a quote sent for the work order `woId`. `known`: the prices already in the book, by its id. */
+export function lessonsOf(priced: PricedQuote, category: DeviceCategory, woId: string, today: string, known: (id: string) => Prices | undefined): Lesson[] {
+  return priced.lines.map(({ input, clientUnit }) => {
+    const key = partKey(category, input.model, input.partType, input.description);
+    const id = idOf(key);
+    const before = known(id) ?? {};
+    const prices = Object.entries(input.competitors).filter(([shop, price]) => stable(price) !== stable(before[shop]) && !isOlder(price, before[shop]));
+    return {
+      id,
+      fields: {
+        partKey: key,
+        deviceCategory: category,
+        model: input.model,
+        partType: input.partType,
+        description: input.description,
+        comparable: input.comparable,
+        lastCostCents: input.unitCostCents,
+        ...(!input.isGift && {
+          lastClientUnitCents: clientUnit,
+          lastMargin: input.margin,
+          ...(input.comparable && priced.comparison && { lastStatus: priced.comparison.status }),
+        }),
+        lastQuotedOn: today,
+        schemaVersion: 1,
+      },
+      prices: Object.fromEntries(prices),
+      observations: [
+        { id: `cost-${woId}-${today}`, value: { kind: 'cost', priceCents: input.unitCostCents, observedOn: today, woId, schemaVersion: 1 } },
+        ...prices.map(([shopId, { priceCents, observedOn }]) => ({
+          id: `${shopId}-${observedOn}`,
+          value: { kind: 'competitor' as const, shopId, priceCents, observedOn, woId, schemaVersion: 1 },
+        })),
+      ],
+    };
+  });
 }

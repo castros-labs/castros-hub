@@ -13,7 +13,7 @@ import { counted } from '../../../domain/shared/text.ts';
 import { goneParts, LATER, type Destinations } from '../../../domain/tech/closure.ts';
 import { CODE_NOT_NEEDED, type CodeAnswer } from '../../../domain/tech/intake.ts';
 import { isFromStock, isHere } from '../../../domain/tech/parts.ts';
-import { beforeClosing, isBack, startWarranty, type StatusChange } from '../../../domain/tech/status.ts';
+import { beforeClosing, isBack, optionsOf, startWarranty, type StatusChange } from '../../../domain/tech/status.ts';
 import { Stock } from '../../../domain/tech/stock.ts';
 import { isCovered, numberOf, type Order } from '../../../domain/tech/workOrders.ts';
 import { devices, stockItems, workOrders } from '../data/tech.ts';
@@ -23,7 +23,6 @@ import { CLOSURE_LABELS, NO_PERSONAL_DATA, PRICE_HINT, priceError, RESOLUTION, S
 import { partName } from '../workorders/PartsSection.tsx';
 import { DestinationFields } from './DestinationFields.tsx';
 import { useDestinations, useShelf } from './destinations.ts';
-import { targetsOf } from './targets.ts';
 
 /** What every dialog of the module gets from the flow. */
 export type Frame = { about: string; onCancel: () => void; isBusy: boolean; disabled: boolean; error: string };
@@ -33,7 +32,6 @@ type ChangeProps = { order: Order; frame: Frame; onChange: (change: StatusChange
 /** Every state it can go to. */
 export function StatusMenu({ order, frame, onChoose }: { order: Order; frame: Frame; onChoose: (to: TechWorkOrderStatus) => void }) {
   const { value } = order;
-  const targets = targetsOf(value);
   return (
     <div className="space-y-4">
       <ModalTitle about={frame.about}>Mudar estado</ModalTitle>
@@ -41,8 +39,9 @@ export function StatusMenu({ order, frame, onChoose }: { order: Order; frame: Fr
         Agora: <strong className="font-medium">{STATUS_LABELS[value.status]}</strong>
       </p>
       <ul className="space-y-1">
-        {targets.map((to) => {
-          const back = isBack(value, to);
+        {optionsOf(value).map((to) => {
+          const needsQuote = to === 'awaitingApproval' && !value.quote;
+          const back = isBack(value, to) && !needsQuote;
           const Icon = to === 'closed' ? Ban : back ? Undo2 : ChevronRight;
           return (
             <li key={to}>
@@ -50,8 +49,10 @@ export function StatusMenu({ order, frame, onChoose }: { order: Order; frame: Fr
                 <Icon aria-hidden className="text-module" />
                 <span>
                   {STATUS_LABELS[to]}
-                  {(to === 'closed' || back) && (
-                    <span className="text-muted-foreground block text-xs font-normal">{back ? 'Voltar atrás, com motivo' : 'Cancelada, com motivo'}</span>
+                  {(to === 'closed' || back || needsQuote) && (
+                    <span className="text-muted-foreground block text-xs font-normal">
+                      {needsQuote ? 'Abre o orçamento' : back ? 'Voltar atrás, com motivo' : 'Cancelada, com motivo'}
+                    </span>
                   )}
                 </span>
               </Button>
@@ -59,9 +60,6 @@ export function StatusMenu({ order, frame, onChoose }: { order: Order; frame: Fr
           );
         })}
       </ul>
-      {!value.quote && ['received', 'diagnosing'].includes(value.status) && (
-        <p className="text-muted-foreground text-sm">Para «{STATUS_LABELS.awaitingApproval}», faça o orçamento na app Tech.</p>
-      )}
       <div className="flex justify-end">
         <Button variant="outline" onClick={frame.onCancel}>
           Cancelar
