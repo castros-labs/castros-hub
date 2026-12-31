@@ -3,6 +3,7 @@
 import type { DeviceCategory, TechPart, TechStockItem, TechStockMovement } from '../../contracts/index.ts';
 import type { Entry } from '../shared/entry.ts';
 import { ratio } from '../shared/money.ts';
+import { normalizeText } from '../shared/text.ts';
 import { refuse } from './refusal.ts';
 
 /** A movement to create and what it leaves in its item. */
@@ -10,6 +11,12 @@ export type StockWrite = { id: string; movement: TechStockMovement; before: Tech
 
 /** Units that cost 0 to the next work order. */
 const expensedOf = (item: TechStockItem) => Math.max(item.expensedQuantity, 0);
+
+/** "ecra x10" finds "Ecrã · Marca A X10". */
+export function matchesItem({ description, model }: TechStockItem, query: string): boolean {
+  const text = normalizeText(`${description} ${model ?? ''}`);
+  return normalizeText(query).split(' ').every((word) => text.includes(word));
+}
 
 /** Taking something back also takes back its weight in the average. */
 export function applyMovement(item: TechStockItem, movement: TechStockMovement): TechStockItem {

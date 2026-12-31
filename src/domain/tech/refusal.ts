@@ -3,6 +3,8 @@ export type TechIssue =
   | 'statusChange'
   /** Another device changed it since it was shown. */
   | 'workOrderChanged'
+  /** The state, the quote or its draft changed since the window opened. */
+  | 'quoteChanged'
   | 'refundTooHigh'
   /** A part of the quote was already bought in another quantity. */
   | 'orderedQuantity'
