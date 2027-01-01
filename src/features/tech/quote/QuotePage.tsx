@@ -215,7 +215,7 @@ function QuoteWindow({ order, book, parts, pricing, onReload }: Props) {
           </Section>
         </div>
 
-        <div className="min-w-0 space-y-4 lg:sticky lg:top-4">
+        <div className="min-w-0 space-y-4 lg:sticky lg:top-20">
           <Section title="Para o cliente">
             <ClientQuote quote={toQuote(priced, today, 'inPerson')} />
             <Warnings priced={priced} unready={unready.length} isFar={isFar} pricing={pricing} />
