@@ -13,16 +13,19 @@ export const wholeEuros = (cents: number) =>
 
 const SERIES = ['bg-series-1', 'bg-series-2', 'bg-series-3'] as const;
 
-/** Names in the order of the series. */
-export function ChartLegend({ names }: { names: readonly string[] }) {
+/** Names in the order of the series. Undefined: a colour that is free. */
+export function ChartLegend({ names }: { names: readonly (string | undefined)[] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-      {names.map((name, i) => (
-        <li key={name} className="flex items-center gap-1.5">
-          <span aria-hidden className={`${SERIES[i]} size-2.5 rounded-sm`} />
-          {name}
-        </li>
-      ))}
+      {names.map(
+        (name, i) =>
+          name !== undefined && (
+            <li key={name} className="flex items-center gap-1.5">
+              <span aria-hidden className={`${SERIES[i]} size-2.5 rounded-sm`} />
+              {name}
+            </li>
+          ),
+      )}
     </ul>
   );
 }

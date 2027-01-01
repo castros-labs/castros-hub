@@ -16,6 +16,7 @@ import type {
   TechClaimStatus,
   TechClosure,
   TechClosureReason,
+  TechComparisonStatus,
   TechPartType,
   TechPaymentKind,
   TechPaymentMethod,
@@ -30,6 +31,7 @@ import { formatCents, formatMonth } from '../../core/i18n/format.ts';
 import { parseEuros, ratio } from '../../domain/shared/money.ts';
 import { counted } from '../../domain/shared/text.ts';
 import type { BenchFilter } from '../../domain/tech/alerts.ts';
+import type { PriceFilter } from '../../domain/tech/priceBook.ts';
 import type { WorkOrderCost } from '../../domain/tech/payments.ts';
 import type { Client } from '../../domain/tech/clients.ts';
 import { isMultipleOf5, isPending } from '../../domain/tech/status.ts';
@@ -115,6 +117,20 @@ export const PART_LABELS: Record<TechPartType, string> = {
   fan: 'Ventoinha',
   accessory: 'Acessório',
   other: 'Outro',
+};
+
+/** Of a quote, against the reference shops. */
+export const COMPARISON_LABELS: Record<TechComparisonStatus, string> = {
+  competitive: 'Preço competitivo',
+  close: 'Perto do preço da concorrência',
+  aboveCompetitor: 'Acima da concorrência',
+  incomplete: 'Sem referência completa',
+};
+
+export const PRICE_FILTER_LABELS: Record<PriceFilter, string> = {
+  withoutReference: 'Sem referência',
+  stale: 'Desatualizados',
+  aboveCompetitor: 'Acima da concorrência',
 };
 
 export const CODE_LABELS: Record<TechUnlockCodeType, string> = { pin: 'PIN', password: 'Palavra-passe', pattern: 'Padrão' };

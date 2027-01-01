@@ -17,6 +17,8 @@ import {
   clientsSearch,
   dashboardSearch as techDashboardSearch,
   intakeSearch,
+  priceSearch,
+  pricesSearch,
 } from '../features/tech/search.ts';
 import { auditSearch } from '../features/audit/search.ts';
 import { MODULES, rememberRoute } from './modules.ts';
@@ -190,6 +192,16 @@ const claimsRoute = createRoute({
   path: '/reclamacoes',
   validateSearch: claimsSearch,
 }).lazy(() => import('../features/tech/claims/ClaimsPage.tsx').then((m) => m.Route));
+const pricesRoute = createRoute({
+  getParentRoute: () => techRoute,
+  path: '/precos',
+  validateSearch: pricesSearch,
+}).lazy(() => import('../features/tech/prices/PricesPage.tsx').then((m) => m.Route));
+const priceRoute = createRoute({
+  getParentRoute: () => techRoute,
+  path: '/precos/ver',
+  validateSearch: priceSearch,
+}).lazy(() => import('../features/tech/prices/PricePage.tsx').then((m) => m.Route));
 const techDashboardRoute = createRoute({
   getParentRoute: () => techRoute,
   path: '/painel',
@@ -269,6 +281,8 @@ export const router = createRouter({
       clientRoute,
       deviceRoute,
       claimsRoute,
+      pricesRoute,
+      priceRoute,
       techDashboardRoute,
       techAccountsRoute,
     ]),

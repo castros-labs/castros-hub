@@ -4,7 +4,7 @@ import { Figure } from '../../../components/Figure.tsx';
 import { HrefLink } from '../../../components/HrefLink.tsx';
 import { Section } from '../../../components/Section.tsx';
 import { Empty, InvalidNotice } from '../../../components/states.tsx';
-import { TechReferralSourceSchema, type TechComparisonStatus } from '../../../contracts/index.ts';
+import { TechComparisonStatusSchema, TechReferralSourceSchema } from '../../../contracts/index.ts';
 import { compared, comparedAmount, comparedSince } from '../../../core/i18n/compare.ts';
 import { formatCents, monthName } from '../../../core/i18n/format.ts';
 import { useLive } from '../../../core/live.ts';
@@ -17,13 +17,15 @@ import { isOpenClaim } from '../../../domain/tech/claims.ts';
 import { cameFrom, clientsBySource, referrersOf, wordOfMouthShare } from '../../../domain/tech/clients.ts';
 import { averageRepairTenths, listOf, partsMargin, type List } from '../../../domain/tech/kpis.ts';
 import { receivable } from '../../../domain/tech/payments.ts';
+import { passesFilter } from '../../../domain/tech/priceBook.ts';
+import { DEFAULT_PRICING } from '../../../domain/tech/pricing.ts';
 import { compareProfit, profitIn, type Books, type Profit } from '../../../domain/tech/profit.ts';
 import { COLUMN_ORDER } from '../../../domain/tech/workOrders.ts';
-import { clients } from '../data/tech.ts';
+import { clients, priceBook, settings } from '../data/tech.ts';
 import { useAlertDays } from '../hooks.ts';
 import { Amount, Waiting } from '../parts.tsx';
-import { ACCOUNT_LINES, accountsHref, benchHref, claimsHref, clientHref, clientsHref } from '../search.ts';
-import { averageDays, CATEGORY_LABELS, DELETED_CLIENT, LINE_LABELS, percent, periodName, SOURCE_LABELS, STATUS_LABELS } from '../texts.tsx';
+import { ACCOUNT_LINES, accountsHref, benchHref, claimsHref, clientHref, clientsHref, pricesHref } from '../search.ts';
+import { averageDays, CATEGORY_LABELS, COMPARISON_LABELS, DELETED_CLIENT, LINE_LABELS, percent, periodName, PRICE_FILTER_LABELS, SOURCE_LABELS, STATUS_LABELS } from '../texts.tsx';
 import { amountOf } from './accounts.ts';
 import { useBooks } from './books.ts';
 import { PeriodPicker } from './PeriodPicker.tsx';
@@ -54,7 +56,7 @@ function DashboardPage() {
           <Charts books={books} of={of} />
           <Costs profit={profitIn(books, { of })} of={of} />
           <Bench books={books} of={of} today={today} />
-          <Quotes books={books} of={of} />
+          <Quotes books={books} of={of} today={today} />
           <Referrals books={books} of={of} />
         </div>
       )}
@@ -211,20 +213,15 @@ function Bench({ books, of, today }: { books: Books; of: string; today: string }
   );
 }
 
-const POSITIONS: [TechComparisonStatus, string][] = [
-  ['competitive', 'Preço competitivo'],
-  ['close', 'Perto do preço da concorrência'],
-  ['aboveCompetitor', 'Acima da concorrência'],
-  ['incomplete', 'Sem referência completa'],
-];
+const POSITIONS = TechComparisonStatusSchema.options;
 
 const shareText = (count: number, total: number) => (total === 0 ? '0' : `${count} · ${ratio(count, 100, total)}%`);
 
 /** By the day of the last quote that was sent. */
-function Quotes({ books, of }: { books: Books; of: string }) {
+function Quotes({ books, of, today }: { books: Books; of: string; today: string }) {
   const count = (list: List) => listOf(list, books.orders, { of }).length;
   // Labour alone has no price to compare.
-  const compared = POSITIONS.reduce((sum, [status]) => sum + count(status), 0);
+  const compared = POSITIONS.reduce((total, status) => total + count(status), 0);
   const href = (list: List) => benchHref({ lista: list, em: of });
   const sent = count('quoted');
   return (
@@ -241,14 +238,33 @@ function Quotes({ books, of }: { books: Books; of: string }) {
           </dl>
           <h3 className="border-t pt-3 text-sm font-medium">Face às lojas de referência</h3>
           <dl className="space-y-1.5">
-            {POSITIONS.map(([status, label]) => (
-              <Amount key={status} label={label} value={shareText(count(status), compared)} href={href(status)} />
+            {POSITIONS.map((status) => (
+              <Amount key={status} label={COMPARISON_LABELS[status]} value={shareText(count(status), compared)} href={href(status)} />
             ))}
           </dl>
           {compared < sent && <p className="text-muted-foreground text-xs">Só conta os orçamentos com peças para comparar: {compared} de {sent}.</p>}
         </>
       )}
+      <Prices today={today} />
     </Section>
+  );
+}
+
+/** How the price book is today, whatever the period. */
+function Prices({ today }: { today: string }) {
+  const { data } = useLive(priceBook);
+  const chosen = useLive(settings).data;
+  if (!data || chosen === undefined || data.list.length === 0) return null;
+  const pricing = chosen?.pricing ?? DEFAULT_PRICING;
+  return (
+    <>
+      <h3 className="border-t pt-3 text-sm font-medium">Preços de referência agora</h3>
+      <dl className="space-y-1.5">
+        {(['stale', 'withoutReference'] as const).map((filter) => (
+          <Amount key={filter} label={PRICE_FILTER_LABELS[filter]} value={String(data.list.filter(({ value }) => passesFilter(value, filter, today, pricing)).length)} href={pricesHref({ ver: filter })} />
+        ))}
+      </dl>
+    </>
   );
 }
 
