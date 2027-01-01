@@ -14,6 +14,7 @@ const ISSUES: Record<TechIssue, string> = {
   gone: 'Esta reparação já não existe: foi eliminada noutro aparelho.',
   fieldsChanged: 'Estes dados foram alterados entretanto noutro aparelho. Nada foi gravado.',
   codeChanged: 'O código deste equipamento foi alterado entretanto. Nada foi gravado: veja como ficou e tente outra vez.',
+  priceGone: 'Esta peça já não existe: foi juntada a outra.',
   clientGone: 'Este cliente já não existe: foi eliminado noutro aparelho.',
   deviceGone: 'Este equipamento já não existe: foi eliminado noutro aparelho.',
   recommendsItself: 'Um cliente não pode recomendar-se a si próprio.',

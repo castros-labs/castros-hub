@@ -16,6 +16,9 @@ import { activeShops, type PricedQuote } from './pricing.ts';
 
 type Prices = Readonly<Record<string, TechShopPrice>>;
 
+export const PRICE_FILTERS = ['withoutReference', 'stale', 'aboveCompetitor'] as const;
+export type PriceFilter = (typeof PRICE_FILTERS)[number];
+
 /** A film and an adhesive are both accessories: the description tells them apart. */
 function partKey(category: DeviceCategory, model: string, type: TechPartType, description: string): string {
   const what = type === 'other' || type === 'accessory' ? normalizeText(description) : type;
@@ -40,6 +43,26 @@ export const shopsToAsk = (prices: Prices, today: string, pricing: TechPricing):
     return price === undefined || isStale(price, today, pricing);
   });
 
+export function passesFilter(entry: TechPriceBookEntry, filter: PriceFilter, today: string, pricing: TechPricing): boolean {
+  const prices = activeShops(pricing).map(({ id }) => entry.competitors?.[id]);
+  switch (filter) {
+    case 'withoutReference':
+      return entry.comparable && prices.every((price) => price === undefined);
+    case 'stale':
+      return entry.comparable && prices.some((price) => price !== undefined && isStale(price, today, pricing));
+    case 'aboveCompetitor':
+      return entry.lastStatus === 'aboveCompetitor';
+  }
+}
+
+/** Every word of the search, in the model or in the description. */
+export function matchesEntry({ model, description }: TechPriceBookEntry, query: string): boolean {
+  const text = normalizeText(`${model} ${description}`);
+  return normalizeText(query)
+    .split(' ')
+    .every((word) => text.includes(word));
+}
+
 /** Parts already quoted for that model. */
 export const isOfModel = (entry: TechPriceBookEntry, category: DeviceCategory, model: string) =>
   entry.deviceCategory === category && normalizeText(entry.model) === normalizeText(model);
@@ -51,6 +74,26 @@ export const newestPrices = (prices: Prices, known: Prices = {}): Record<string,
   ...prices,
   ...Object.fromEntries(Object.entries(known).filter(([shop, price]) => !isOlder(price, prices[shop]))),
 });
+
+/**
+ * `keep` with what `drop` knows: the newest price of each shop, and the cost and the price to the client of the last quote.
+ * A last quote that was a gift says nothing about the price to the client.
+ */
+export function mergeEntries(keep: TechPriceBookEntry, drop: TechPriceBookEntry): TechPriceBookEntry {
+  const [last, other] = drop.lastQuotedOn > keep.lastQuotedOn ? [drop, keep] : [keep, drop];
+  const { lastClientUnitCents, lastMargin, lastStatus } = last.lastClientUnitCents === undefined ? other : last;
+  const competitors = newestPrices(drop.competitors ?? {}, keep.competitors);
+  return {
+    ...keep,
+    competitors: Object.keys(competitors).length > 0 ? competitors : undefined,
+    lastCostCents: last.lastCostCents,
+    lastClientUnitCents,
+    lastMargin,
+    lastStatus,
+    lastQuotedOn: last.lastQuotedOn,
+    quotedIn: [...new Set([...keep.quotedIn, ...drop.quotedIn])],
+  };
+}
 
 /** What one line of a quote writes in the book. */
 export type Lesson = {
