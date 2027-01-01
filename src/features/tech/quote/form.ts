@@ -8,7 +8,6 @@ import type {
   TechPricing,
   TechQuoteInput,
   TechQuoteLineInput,
-  TechShopPrice,
   TechStockItem,
 } from '../../../contracts/index.ts';
 import { BAD_AMOUNT, REQUIRED } from '../../../components/fields.tsx';
@@ -17,15 +16,13 @@ import { parseEuros } from '../../../domain/shared/money.ts';
 import { isComparable, priceBookId } from '../../../domain/tech/priceBook.ts';
 import { isValidTotal, isWholeEuros } from '../../../domain/tech/pricing.ts';
 import { withHosts } from '../../../domain/tech/quoteInput.ts';
+import { amountOf, shopErrors, shopPriceOf, shopTexts, type ShopText } from '../shopPrices.ts';
 import { PART_LABELS } from '../texts.tsx';
 
 export type Origin = 'toBuy' | 'stock' | 'inHand';
 
 /** `choice`: empty for automatic, a mode, or `p:` and the id of a profile, which is `kept` as it was chosen. */
 type MarginText = { choice: string; text: string; kept?: TechMargin | undefined };
-
-/** `seen` is a price with its day: the text can still be it. `isConfirmed`: seen again today. */
-export type ShopText = { text: string; seen?: TechShopPrice | undefined; isConfirmed?: boolean };
 
 export type LineText = {
   id: string;
@@ -54,16 +51,9 @@ export type Book = (id: string) => TechPriceBookEntry | undefined;
 const AUTO: MarginText = { choice: '', text: '' };
 const FREE: MarginText = { choice: 'price', text: euroInput(0) };
 
-/** More than this is a typing mistake. */
-const MAX_CENTS = 9_999_999;
 const MAX_PERCENT_BP = 1_000_000;
 /** What the contract keeps: the shops cost thousands more. */
 const MAX_ADJUSTMENTS = 400;
-
-export function amountOf(text: string): number | undefined {
-  const cents = parseEuros(text);
-  return cents !== undefined && cents <= MAX_CENTS ? cents : undefined;
-}
 
 const percentText = (basisPoints: number) => (basisPoints % 100 === 0 ? String(basisPoints / 100) : euroInput(basisPoints));
 
@@ -86,17 +76,6 @@ function marginOf({ choice, text, kept }: MarginText): TechMargin | undefined {
   const value = choice === 'percent' ? parseEuros(text) : amountOf(text);
   if (value === undefined || (choice === 'percent' && value > MAX_PERCENT_BP)) return undefined;
   return { mode: choice as TechMargin['mode'], value };
-}
-
-const shopTexts = (prices: Readonly<Record<string, TechShopPrice>> = {}): LineText['shops'] =>
-  Object.fromEntries(Object.entries(prices).map(([shop, seen]) => [shop, { text: euroInput(seen.priceCents), seen }]));
-
-/** What is written about a shop. Undefined without a price. */
-export function shopPriceOf({ text, seen, isConfirmed }: ShopText, today: string): TechShopPrice | undefined {
-  const priceCents = amountOf(text);
-  // 0 is no price, as in the app.
-  if (!priceCents) return undefined;
-  return seen && priceCents === seen.priceCents && !isConfirmed ? seen : { priceCents, observedOn: today };
 }
 
 export function lineText(line: TechQuoteLineInput, category: DeviceCategory, pricing: TechPricing): LineText {
@@ -219,7 +198,7 @@ export function lineErrors(line: LineText, bought: number | undefined, pricing: 
   if (!value) errors.margin = margin.choice === 'percent' ? 'Percentagem inválida. Exemplo: 150' : BAD_AMOUNT;
   else if (value.mode === 'price' && !isWholeEuros(value.value ?? 0, pricing)) errors.margin = 'O preço tem de ser em euros inteiros.';
   if (comparable) {
-    for (const [shop, { text }] of Object.entries(line.shops)) if (text.trim() !== '' && amountOf(text) === undefined) errors.shops[shop] = BAD_AMOUNT;
+    errors.shops = shopErrors(line.shops);
   }
   return errors;
 }
