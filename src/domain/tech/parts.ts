@@ -1,5 +1,5 @@
 // Parts of a work order (castros-tech docs/04-domain/parts-and-stock.md; `tech-part-orders.json`,
-// `tech-cancelled-parts.json`). They are bought and received in the app.
+// `tech-cancelled-parts.json`). What the owner does to them is in purchases.ts.
 import type { TechOpenOrder, TechPart, TechReturnShipment, TechWorkOrder } from '../../contracts/index.ts';
 import { addDays } from '../shared/dates.ts';
 import type { Entry } from '../shared/entry.ts';
@@ -74,6 +74,17 @@ export const awaitsRefund = (order: TechWorkOrder) =>
 
 export const shipmentOf = (order: TechWorkOrder, partId: string): TechReturnShipment | undefined =>
   Object.values(order.returnShipments ?? {}).find(({ partIds }) => partIds.includes(partId));
+
+/** To buy, or already here: nothing left of the stock but the number of its last movement. */
+export const notFromStock = (part: TechPart): TechPart => ({
+  ...part,
+  source: 'purchase',
+  receivedOn: undefined,
+  installedOn: undefined,
+  stockItemId: undefined,
+  expensedUnits: undefined,
+  expensedWoIds: undefined,
+});
 
 /** The parts still at the work order. */
 export const current = (parts: readonly Part[]) => parts.filter(({ value }) => value.deletedAt === undefined);

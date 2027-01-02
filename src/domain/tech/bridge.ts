@@ -1,7 +1,7 @@
-// What tells castros-finance that personal money moved (RF-TECH-31, 33; `events` of `tech-payments.json` and of
-// `tech-cancelled-parts.json`). Built from the contract only, with ids that repeat when the write does. The app has the
+// What tells castros-finance that personal money moved (RF-TECH-31, 33; `events` of `tech-payments.json`, of
+// `tech-part-orders.json` and of `tech-cancelled-parts.json`). Built from the contract only, with ids that repeat when the write does. The app has the
 // same rules in lib/domain/bridge/bridge_rules.dart.
-import type { BridgeEvent, TechPayment, TechReturnShipment } from '../../contracts/index.ts';
+import type { BridgeEvent, TechPart, TechPayment, TechReturnShipment } from '../../contracts/index.ts';
 
 /** same: the event exists and only gets its new values. */
 export type BridgeWrite = { kind: 'same' | 'reversal' | 'created'; event: BridgeEvent };
@@ -83,6 +83,62 @@ export function paymentEvents({ woId, woNumber, paymentId, before, after, curren
     schemaVersion: 1,
   };
   return writesOf(woNumber, before && current, isAnnulled ? undefined : next);
+}
+
+const purchaseAmount = ({ unitCostCents, quantity, shippingCents = 0 }: TechPart) => unitCostCents * quantity + shippingCents;
+
+/** Finance only knows about a purchase that cost something and was not already paid. */
+export const isTold = (part: TechPart) => part.orderedOn !== undefined && part.fundingKey !== undefined && purchaseAmount(part) > 0;
+
+/** False when Finance has nothing to know, as another tracking number. */
+export const movesPurchase = (before: TechPart, after: TechPart) =>
+  isTold(before) !== isTold(after) ||
+  (isTold(after) &&
+    (purchaseAmount(before) !== purchaseAmount(after) || before.orderedOn !== after.orderedOn || before.fundingKey !== after.fundingKey));
+
+/** The event after `last`, which the part already used: `part-{id}`, `part-{id}n2`, `part-{id}n3`… */
+export function partEventId(partId: string, last?: string): string {
+  const first = `part-${partId}`;
+  if (last === undefined) return first;
+  const rest = last.slice(first.length);
+  return `${first}n${rest === '' ? 2 : Number(rest.slice(1)) + 1}`;
+}
+
+/** `after` with the event that its purchase goes on in. One that Finance did not see yet only gets the new values. */
+export function withPurchaseEvent(partId: string, before: TechPart, after: TechPart, current: BridgeEvent | undefined): TechPart {
+  const goesOn = isTold(before) && current?.status === 'pending';
+  return isTold(after) && movesPurchase(before, after) && !goesOn ? { ...after, bridgeEventId: partEventId(partId, before.bridgeEventId) } : after;
+}
+
+type PurchaseChange = Source & {
+  partId: string;
+  before: TechPart;
+  /** Nothing is bought in it: the purchase was annulled. It carries its event already: see `withPurchaseEvent`. */
+  after: TechPart;
+  /** The event of `before`. */
+  current?: BridgeEvent | undefined;
+};
+
+/** Buying, correcting or annulling the purchase of a part. */
+export function purchaseEvents({ woId, woNumber, partId, before, after, current }: PurchaseChange): BridgeWrite[] {
+  if (!movesPurchase(before, after)) return [];
+  const { bridgeEventId: eventId, orderedOn, fundingKey } = after;
+  const next: BridgeEvent | undefined =
+    isTold(after) && eventId !== undefined && orderedOn !== undefined && fundingKey !== undefined
+      ? {
+          eventId,
+          kind: 'partPurchase',
+          direction: 'out',
+          amountCents: purchaseAmount(after),
+          occurredOn: orderedOn,
+          fundingKey,
+          description: `${woNumber} · peça`,
+          reference: { woId, woNumber, partId },
+          status: 'pending',
+          schemaVersion: 1,
+        }
+      : undefined;
+  return writesOf(woNumber, isTold(before) ? current : undefined, next);
 }
 
 /** Parts that are sent back to a supplier. The refund is only told once received, which is done in the app. */

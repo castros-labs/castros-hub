@@ -4,6 +4,7 @@
 import { collection, doc, onSnapshot } from 'firebase/firestore';
 import type { z } from 'zod';
 import {
+  BridgeEventSchema,
   TechClaimSchema,
   TechClientSchema,
   TechDeviceSchema,
@@ -15,13 +16,16 @@ import {
   TechPriceObservationSchema,
   TechSettingsSchema,
   TechStockItemSchema,
+  TechSupplierSchema,
   TechWorkOrderSchema,
+  type BridgeEvent,
   type TechSettings,
 } from '../../../contracts/index.ts';
 import { watchCached } from '../../../core/firebase/cachedCollection.ts';
 import { docsOf, parse, type Doc, type Docs } from '../../../core/firebase/documents.ts';
 import { getDb } from '../../../core/firebase/firestore.ts';
 import { liveStore, liveStores, type LiveStore } from '../../../core/live.ts';
+import { normalizeText } from '../../../domain/shared/text.ts';
 import { newestFirst } from '../../../domain/tech/workOrders.ts';
 
 const main = () => doc(getDb(), 'tech', 'main');
@@ -45,6 +49,8 @@ export const stockItems = whole('stockItems', TechStockItemSchema, { compare: by
 export const priceBook = whole('priceBook', TechPriceBookEntrySchema, {
   compare: (a, b) => a.value.model.localeCompare(b.value.model, 'pt') || a.value.description.localeCompare(b.value.description, 'pt') || byId(a, b),
 });
+/** Also the archived ones. */
+export const suppliers = whole('suppliers', TechSupplierSchema, { compare: (a, b) => a.value.name.localeCompare(b.value.name, 'pt') || byId(a, b) });
 export const claims = whole('claims', TechClaimSchema, { compare: byId, keep: (claim) => !claim.deletedAt });
 
 /** Null when there are none, or they cannot be read. */
@@ -57,6 +63,20 @@ export const settings = liveStore<TechSettings | null>((next, fail) =>
       next(data?.schemaVersion === undefined ? null : (parse(TechSettingsSchema, data, 'main') ?? null));
     },
     fail,
+  ),
+);
+
+/** One event for castros-finance. Null when it is not there, or cannot be read. */
+export const bridgeEvent = liveStores((id) =>
+  liveStore<BridgeEvent | null>((next, fail) =>
+    onSnapshot(
+      doc(getDb(), 'bridge', 'main', 'events', id),
+      (snap) => {
+        const data = snap.data();
+        next((data && parse(BridgeEventSchema, data, 'events')) ?? null);
+      },
+      fail,
+    ),
   ),
 );
 
@@ -87,8 +107,10 @@ function inside<T>(parent: string, name: string, schema: z.ZodType<T>, options?:
   );
 }
 
-/** Also the ones that left the work order: the costs decide which count. */
-export const parts = inside('workOrders', 'parts', TechPartSchema, { compare: byId });
+/** Also the ones that left the work order: the costs decide which count. In the order of the app: the first one bought takes the shipping. */
+export const parts = inside('workOrders', 'parts', TechPartSchema, {
+  compare: (a, b) => normalizeText(a.value.description).localeCompare(normalizeText(b.value.description), 'pt') || byId(a, b),
+});
 export const photos = inside('workOrders', 'photos', TechPhotoSchema, { compare: (a, b) => a.value.takenAt.localeCompare(b.value.takenAt) });
 /** The newest version first. */
 export const documents = inside('workOrders', 'documents', TechDocumentSchema, { compare: (a, b) => b.value.version - a.value.version });

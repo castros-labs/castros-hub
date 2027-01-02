@@ -79,7 +79,7 @@ Decided on 2026-12-21.
 - Suppliers with warranty terms, and claims to them (RMA) with video, tracking, refunds and the replacement part: in the Tech app
 - **Quote window**: client prices from part costs with the degressive internal margin (whole euros), manual margins and profiles, gift lines, labour 20 € by default, totals in multiples of 5 € adjusted towards a bracketed target below the cheapest reference shop
 - **Price book** fed by every quote, with reference-shop prices and history
-- Part orders: buying, arrival and late orders are in the Tech app, with the suppliers
+- Part orders: buying, arrival and late orders are in the Tech app, with the suppliers, and then in the Hub
 - Stock with average cost, and cancelled WOs whose parts are kept in inventory or returned to the supplier, with the loss and the bridge events of returns and refunds: in the Tech app
 - Parts, payments, bridge producer + inbox in the Finance app, consumables & tools tab with the register of tools. The "Ponte" page of the Hub, which confirms several at once, comes with the Tech on the Hub
 - Drive folders for WOs, photos, intake and service-summary PDFs (client prices only): in the Tech app
@@ -88,9 +88,10 @@ Decided on 2026-12-21.
 - Profit of the month and of the year in the Tech app, worked out on the phone: no totals are stored
 - Tech on the Hub, first to read: bench in columns or as a table, WOs, clients, devices, claims and the dashboard, with the Tech in "Hoje"
 - Tech on the Hub, states and payments: drag a card or use "Mudar estado", approve or decline a quote, deliver, conclude as cancelled with the destination of the parts, reopen, receive in warranty, and register, correct or annul payments. Only with a connection
-- Tech on the Hub, intake: new WO on one page with its final number at once, and edit or delete WOs, clients and devices, with the unlock code, "quem recomendou" and thank-yous. The other pages come later. Parts still under the warranty of the supplier join with their page
+- Tech on the Hub, intake: new WO on one page with its final number at once, and edit or delete WOs, clients and devices, with the unlock code, "quem recomendou" and thank-yous. The other pages come later. Parts still under the warranty of the supplier and the number of parts bought from each one come together
 - Tech on the Hub, quotes: the same quote window, prices and draft as the app, with the parts on the left and the total on the right, sent by WhatsApp, call or in person. Reference-shop prices are typed in the quote
 - Tech on the Hub, reference prices: the price book with its filters, the shop prices of several parts typed in the list, the history chart, the merge of repeated parts (no way back) and CSV export. The dashboard counts the stale and the missing ones
+- Tech on the Hub, part orders and suppliers: order one or several parts, say that they arrived, correct or annul a purchase, parts outside the quote or from the stock, and the suppliers page. Invoices, claims and refunds of returned parts stay in the app
 
 ### R3 — Test MVP
 

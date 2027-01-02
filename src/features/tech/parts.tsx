@@ -131,11 +131,6 @@ export function DeviceIcon({ category, className }: { category: DeviceCategory; 
   return <Icon aria-hidden className={cn('text-module size-4 shrink-0', className)} />;
 }
 
-/** Where a change is made while the Hub only shows. */
-export const InTheApp = ({ children }: { children: string }) => (
-  <p className="text-muted-foreground text-xs">{children}</p>
-);
-
 /** Long lists open with the first ones. */
 export function More({ left, onMore }: { left: number; onMore: () => void }) {
   return (

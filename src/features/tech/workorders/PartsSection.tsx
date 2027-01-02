@@ -1,18 +1,22 @@
 import { cn } from '../../../components/cn.ts';
 import { Section } from '../../../components/Section.tsx';
+import { Button } from '../../../components/ui/button.tsx';
 import { InvalidNotice } from '../../../components/states.tsx';
 import type { TechAlerts, TechClaim, TechPart, TechPartState, TechWorkOrder } from '../../../contracts/index.ts';
 import type { Docs } from '../../../core/firebase/documents.ts';
 import { formatCents, formatDate } from '../../../core/i18n/format.ts';
 import { daysBetween } from '../../../domain/shared/dates.ts';
 import { isBought, isHere, lateFrom } from '../../../domain/tech/parts.ts';
+import { canAddExtra, isPlanned } from '../../../domain/tech/purchases.ts';
 import { numberOf } from '../../../domain/tech/workOrders.ts';
+import { PartActions } from '../orders/PartActions.tsx';
+import type { PartFlow } from '../orders/usePartFlow.tsx';
 import { Tracking } from '../parts.tsx';
 import { CLAIM_LABELS, daysAgo } from '../texts.tsx';
 
 export const partName = ({ quantity, description }: TechPart) => (quantity === 1 ? description : `${quantity} × ${description}`);
 
-/** A part that a claim brought has the id of the claimed one inside its own claim. */
+/** A part that a claim brought: the claim has its id. */
 const isReplacement = (id: string, claims: Docs<TechClaim> | undefined) =>
   claims?.list.some(({ value }) => value.replacement?.partId === id) ?? false;
 
@@ -55,6 +59,7 @@ export function PartsSection({
   orders,
   today,
   days,
+  flow,
 }: {
   order: TechWorkOrder;
   parts: Docs<TechPart>;
@@ -62,10 +67,29 @@ export function PartsSection({
   orders: Docs<TechWorkOrder>;
   today: string;
   days: TechAlerts;
+  flow: PartFlow;
 }) {
   const current = parts.list.filter(({ value }) => value.deletedAt === undefined);
+  const toBuy = current.filter(({ value }) => isPlanned(value));
   return (
-    <Section title={`Peças${current.length > 0 ? ` · ${current.length}` : ''}`}>
+    <Section
+      title={`Peças${current.length > 0 ? ` · ${current.length}` : ''}`}
+      action={
+        canAddExtra(order) && (
+          <div className="flex flex-wrap gap-2">
+            {/* While it waits for them, it is the next step of the repair. */}
+            {toBuy.length > 1 && order.status !== 'awaitingParts' && (
+              <Button variant="outline" size="sm" disabled={flow.disabled} onClick={() => flow.buy(toBuy)}>
+                Encomendar peças
+              </Button>
+            )}
+            <Button variant="outline" size="sm" disabled={flow.disabled} onClick={flow.addExtra}>
+              Adicionar peça
+            </Button>
+          </div>
+        )
+      }
+    >
       <InvalidNotice count={parts.invalid} />
       {current.length === 0 && <p className="text-muted-foreground text-sm">Sem peças.</p>}
       <ul className="divide-y">
@@ -85,8 +109,13 @@ export function PartsSection({
           ].filter((note) => typeof note === 'string' && note !== '');
           return (
             <li key={id} className="space-y-0.5 py-2 text-sm first:pt-0 last:pb-0">
-              <p className="font-medium break-words">{partName(part)}</p>
-              <p>{stateText(part, order, claim !== undefined)}</p>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 space-y-0.5">
+                  <p className="font-medium break-words">{partName(part)}</p>
+                  <p>{stateText(part, order, claim !== undefined)}</p>
+                </div>
+                <PartActions part={{ id, value: part }} order={order} isFree={claim === undefined && !isReplacement(id, claims)} flow={flow} />
+              </div>
               {isTracked && <Arrival order={order} id={id} today={today} days={days} />}
               {notes.map((note) => (
                 <p key={String(note)} className="text-muted-foreground text-xs break-words">

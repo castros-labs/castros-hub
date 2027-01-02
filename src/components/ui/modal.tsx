@@ -1,5 +1,5 @@
 import { Dialog as Primitive } from 'radix-ui';
-import { useRef, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { useFormFocus } from '../useFormFocus.ts';
 import { Button } from './button.tsx';
 
@@ -63,6 +63,10 @@ type FormProps = {
 
 export function ModalForm({ about, title, submitLabel, cancelLabel = 'Cancelar', onSubmit, onCancel, isBusy, disabled, error, attempts = 0, destructive, extra, children }: FormProps) {
   const ref = useFormFocus(attempts);
+  // The dialog opened before the form had what it needed: nothing in it could take the focus.
+  useEffect(() => {
+    if (document.activeElement?.role === 'dialog') ref.current?.querySelector<HTMLElement>('input, select, textarea, button')?.focus();
+  }, [ref]);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!disabled && !isBusy) onSubmit();

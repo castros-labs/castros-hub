@@ -116,6 +116,9 @@ export const accountsHref = (search: AccountsSearch) => `/tech/painel/contas${de
 export const intakeHref = (search: IntakeSearch = {}) => `/tech/reparacoes/nova${defaultStringifySearch(search)}`;
 export const pricesHref = (search: PricesSearch = {}) => `/tech/precos${defaultStringifySearch(search)}`;
 export const priceHref = (peca: string) => `/tech/precos/ver${defaultStringifySearch({ peca })}`;
+export const suppliersHref = '/tech/fornecedores';
+export const newSupplierHref = `${suppliersHref}/novo`;
+export const supplierHref = (id: string) => `${suppliersHref}/${id}`;
 export const orderHref = (id: string) => `/tech/reparacoes/${id}`;
 export const quoteHref = (id: string) => `${orderHref(id)}/orcamento`;
 export const clientHref = (id: string) => `/tech/clientes/${id}`;
