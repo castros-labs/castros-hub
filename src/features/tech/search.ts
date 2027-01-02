@@ -3,9 +3,11 @@
 import { defaultStringifySearch } from '@tanstack/react-router';
 import {
   DeviceCategorySchema,
+  TechPartTypeSchema,
   TechPaymentStatusSchema,
   TechReferralSourceSchema,
   type DeviceCategory,
+  type TechPartType,
   type TechPaymentStatus,
   type TechReferralSource,
   type TechWorkOrderStatus,
@@ -13,6 +15,7 @@ import {
 import { idParam, oneOf, periodParam } from '../../core/searchParams.ts';
 import { BENCH_FILTERS, type BenchFilter } from '../../domain/tech/alerts.ts';
 import { LISTS, type List } from '../../domain/tech/kpis.ts';
+import { PRICE_FILTERS, type PriceFilter } from '../../domain/tech/priceBook.ts';
 import { STATUSES } from '../../domain/tech/workOrders.ts';
 
 export type BenchSearch = {
@@ -64,6 +67,23 @@ export function claimsSearch(raw: Record<string, unknown>): ClaimsSearch {
   return { ver: oneOf(['por-resolver', 'paradas'], raw.ver) };
 }
 
+export type PricesSearch = { ver?: PriceFilter | undefined; tipo?: TechPartType | undefined; categoria?: DeviceCategory | undefined };
+
+export function pricesSearch(raw: Record<string, unknown>): PricesSearch {
+  return {
+    ver: oneOf(PRICE_FILTERS, raw.ver),
+    tipo: oneOf(TechPartTypeSchema.options, raw.tipo),
+    categoria: oneOf(DeviceCategorySchema.options, raw.categoria),
+  };
+}
+
+/** Id in the price book. It has the model and can have the description, so it goes in the search and not in the path. */
+export type PriceSearch = { peca?: string | undefined };
+
+export function priceSearch({ peca }: Record<string, unknown>): PriceSearch {
+  return { peca: typeof peca === 'string' && peca.length <= 300 && !peca.includes('/') ? peca : undefined };
+}
+
 /** Known when it starts from the page of a client or of a device. */
 export type IntakeSearch = { cliente?: string | undefined; equipamento?: string | undefined };
 
@@ -94,6 +114,8 @@ export const claimsHref = (search: ClaimsSearch) => `/tech/reclamacoes${defaultS
 export const dashboardHref = (search: DashboardSearch) => `/tech/painel${defaultStringifySearch(search)}`;
 export const accountsHref = (search: AccountsSearch) => `/tech/painel/contas${defaultStringifySearch(search)}`;
 export const intakeHref = (search: IntakeSearch = {}) => `/tech/reparacoes/nova${defaultStringifySearch(search)}`;
+export const pricesHref = (search: PricesSearch = {}) => `/tech/precos${defaultStringifySearch(search)}`;
+export const priceHref = (peca: string) => `/tech/precos/ver${defaultStringifySearch({ peca })}`;
 export const orderHref = (id: string) => `/tech/reparacoes/${id}`;
 export const quoteHref = (id: string) => `${orderHref(id)}/orcamento`;
 export const clientHref = (id: string) => `/tech/clientes/${id}`;

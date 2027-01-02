@@ -34,6 +34,9 @@ function TechLayout() {
           <Link to="/tech/reclamacoes" activeOptions={{ includeSearch: false }} className={tab}>
             Reclamações
           </Link>
+          <Link to="/tech/precos" activeOptions={{ includeSearch: false }} className={tab}>
+            Preços
+          </Link>
           <Link to="/tech/painel" activeOptions={{ includeSearch: false }} title="Teclas G D" className={tab}>
             Painel
           </Link>

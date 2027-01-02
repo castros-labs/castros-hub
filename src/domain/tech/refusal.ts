@@ -18,6 +18,8 @@ export type TechIssue =
   | 'fieldsChanged'
   | 'codeChanged'
   | 'clientGone'
+  /** A part of the price book that was merged into another. */
+  | 'priceGone'
   | 'deviceGone'
   | 'recommendsItself'
   | 'clientHasWorkOrders'

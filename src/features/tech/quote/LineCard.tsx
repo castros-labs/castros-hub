@@ -3,11 +3,12 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { cn } from '../../../components/cn.ts';
 import { AmountField, Check, Choice, control, Field, Select, TextField } from '../../../components/fields.tsx';
 import { Button } from '../../../components/ui/button.tsx';
-import { TechPartTypeSchema, type DeviceCategory, type TechPart, type TechPartType, type TechPriceBookEntry, type TechPricing, type TechReferenceShop } from '../../../contracts/index.ts';
+import { TechPartTypeSchema, type DeviceCategory, type TechPart, type TechPartType, type TechPriceBookEntry, type TechPricing } from '../../../contracts/index.ts';
 import type { Docs } from '../../../core/firebase/documents.ts';
-import { formatCents, formatDate } from '../../../core/i18n/format.ts';
-import { isOfModel, isStale, shopsToAsk } from '../../../domain/tech/priceBook.ts';
+import { formatCents } from '../../../core/i18n/format.ts';
+import { isOfModel, shopsToAsk } from '../../../domain/tech/priceBook.ts';
 import { activeShops, type PricedLine } from '../../../domain/tech/pricing.ts';
+import { ShopField } from '../ShopField.tsx';
 import { PART_LABELS } from '../texts.tsx';
 import {
   afterDescription,
@@ -18,11 +19,9 @@ import {
   fromEntry,
   fromStock,
   hasErrors,
-  shopPriceOf,
   type LineErrors,
   type LineText,
   type Origin,
-  type ShopText,
   type Update,
 } from './form.ts';
 import { StockNote, StockPicker } from './StockPicker.tsx';
@@ -272,42 +271,6 @@ function MarginFields({ line: { margin }, error, pricing, onChange }: { line: Li
       )}
       {!kept && choice === 'amount' && <AmountField label="Valor a somar" {...field} />}
       {!kept && choice === 'price' && <AmountField label="Preço de cada uma" {...field} />}
-    </div>
-  );
-}
-
-/** Price of the whole service in a shop. Always optional. A new one, or an old one confirmed, is of today. */
-function ShopField({
-  shop,
-  value,
-  error,
-  pricing,
-  today,
-  onChange,
-}: {
-  shop: TechReferenceShop;
-  value: ShopText;
-  error: string | undefined;
-  pricing: TechPricing;
-  today: string;
-  onChange: (value: ShopText) => void;
-}) {
-  const price = shopPriceOf(value, today);
-  const isOld = price !== undefined && isStale(price, today, pricing);
-  return (
-    <div className="space-y-2">
-      <AmountField
-        label={`Preço na ${shop.name} (opcional)`}
-        value={value.text}
-        error={error}
-        hint={price ? `${isOld ? 'Desatualizado: visto' : 'Visto'} a ${formatDate(price.observedOn)}` : 'Serviço completo, com mão de obra'}
-        onChange={(text) => onChange({ seen: value.seen, text })}
-      />
-      {isOld && (
-        <Button variant="outline" size="sm" onClick={() => onChange({ ...value, isConfirmed: true })}>
-          Continua a ser este
-        </Button>
-      )}
     </div>
   );
 }

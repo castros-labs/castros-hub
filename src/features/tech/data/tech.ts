@@ -1,6 +1,6 @@
 // What the Tech module reads. What it writes is in orderWrites.ts, and in the other files that end the same.
 // Whole collections come from the local copy, and only their changes are read from the server (RF-HUB-42). Parts,
-// photos and documents are read when the page of their work order opens.
+// photos and documents are read when the page of their work order opens, and so is the history of a price.
 import { collection, doc, onSnapshot } from 'firebase/firestore';
 import type { z } from 'zod';
 import {
@@ -12,6 +12,7 @@ import {
   TechPartSchema,
   TechPhotoSchema,
   TechPriceBookEntrySchema,
+  TechPriceObservationSchema,
   TechSettingsSchema,
   TechStockItemSchema,
   TechWorkOrderSchema,
@@ -42,7 +43,7 @@ export const devices = whole('devices', TechDeviceSchema, { compare: byId });
 export const expenses = whole('overheadExpenses', TechOverheadExpenseSchema, { compare: byId, keep: (e) => !e.deletedAt });
 export const stockItems = whole('stockItems', TechStockItemSchema, { compare: byId });
 export const priceBook = whole('priceBook', TechPriceBookEntrySchema, {
-  compare: (a, b) => a.value.description.localeCompare(b.value.description, 'pt') || byId(a, b),
+  compare: (a, b) => a.value.model.localeCompare(b.value.model, 'pt') || a.value.description.localeCompare(b.value.description, 'pt') || byId(a, b),
 });
 export const claims = whole('claims', TechClaimSchema, { compare: byId, keep: (claim) => !claim.deletedAt });
 
@@ -62,12 +63,13 @@ export const settings = liveStore<TechSettings | null>((next, fail) =>
 /** Time for the server to confirm that there is nothing. */
 const OFFLINE_MS = 3000;
 
-function ofWorkOrder<T>(name: string, schema: z.ZodType<T>, options?: Options<T>) {
-  return liveStores((woId) =>
+/** What is inside one document of a collection. */
+function inside<T>(parent: string, name: string, schema: z.ZodType<T>, options?: Options<T>) {
+  return liveStores((id) =>
     liveStore<Docs<T>>((next, fail) => {
       let unknown: ReturnType<typeof setTimeout> | undefined;
       const stop = onSnapshot(
-        collection(main(), 'workOrders', woId, name),
+        collection(main(), parent, id, name),
         { includeMetadataChanges: true },
         (snap) => {
           clearTimeout(unknown);
@@ -86,7 +88,11 @@ function ofWorkOrder<T>(name: string, schema: z.ZodType<T>, options?: Options<T>
 }
 
 /** Also the ones that left the work order: the costs decide which count. */
-export const parts = ofWorkOrder('parts', TechPartSchema, { compare: byId });
-export const photos = ofWorkOrder('photos', TechPhotoSchema, { compare: (a, b) => a.value.takenAt.localeCompare(b.value.takenAt) });
+export const parts = inside('workOrders', 'parts', TechPartSchema, { compare: byId });
+export const photos = inside('workOrders', 'photos', TechPhotoSchema, { compare: (a, b) => a.value.takenAt.localeCompare(b.value.takenAt) });
 /** The newest version first. */
-export const documents = ofWorkOrder('documents', TechDocumentSchema, { compare: (a, b) => b.value.version - a.value.version });
+export const documents = inside('workOrders', 'documents', TechDocumentSchema, { compare: (a, b) => b.value.version - a.value.version });
+/** The oldest first. */
+export const observations = inside('priceBook', 'observations', TechPriceObservationSchema, {
+  compare: (a, b) => a.value.observedOn.localeCompare(b.value.observedOn) || (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || byId(a, b),
+});
