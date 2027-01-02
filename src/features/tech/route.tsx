@@ -31,6 +31,9 @@ function TechLayout() {
           <Link to="/tech/clientes" activeOptions={{ includeSearch: false }} className={cn(tab, at('/tech/equipamentos'))}>
             Clientes
           </Link>
+          <Link to="/tech/fornecedores" activeOptions={{ includeSearch: false }} className={tab}>
+            Fornecedores
+          </Link>
           <Link to="/tech/reclamacoes" activeOptions={{ includeSearch: false }} className={tab}>
             Reclamações
           </Link>

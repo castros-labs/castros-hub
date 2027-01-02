@@ -192,6 +192,15 @@ const claimsRoute = createRoute({
   path: '/reclamacoes',
   validateSearch: claimsSearch,
 }).lazy(() => import('../features/tech/claims/ClaimsPage.tsx').then((m) => m.Route));
+const suppliersRoute = createRoute({ getParentRoute: () => techRoute, path: '/fornecedores' }).lazy(() =>
+  import('../features/tech/suppliers/SuppliersPage.tsx').then((m) => m.Route),
+);
+const newSupplierRoute = createRoute({ getParentRoute: () => techRoute, path: '/fornecedores/novo' }).lazy(() =>
+  import('../features/tech/suppliers/SupplierFormPage.tsx').then((m) => m.NewRoute),
+);
+const supplierRoute = createRoute({ getParentRoute: () => techRoute, path: '/fornecedores/$id' }).lazy(() =>
+  import('../features/tech/suppliers/SupplierFormPage.tsx').then((m) => m.Route),
+);
 const pricesRoute = createRoute({
   getParentRoute: () => techRoute,
   path: '/precos',
@@ -281,6 +290,9 @@ export const router = createRouter({
       clientRoute,
       deviceRoute,
       claimsRoute,
+      suppliersRoute,
+      newSupplierRoute,
+      supplierRoute,
       pricesRoute,
       priceRoute,
       techDashboardRoute,

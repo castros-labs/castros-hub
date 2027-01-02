@@ -23,6 +23,7 @@ import type {
   TechPaymentStatus,
   TechReferralAnswer,
   TechReferralSource,
+  TechSupplierWarranty,
   TechUnlockCodeType,
   TechWorkOrder,
   TechWorkOrderStatus,
@@ -187,6 +188,9 @@ export const closureText = ({ reason, note }: TechClosure) => `Cancelada: ${note
 
 /** "hoje", "há 1 dia", "há 16 dias". */
 export const daysAgo = (days: number) => (days <= 0 ? 'hoje' : `há ${counted(days, 'dia', 'dias')}`);
+
+export const supplierWarrantyLabel = (warranty: TechSupplierWarranty | undefined) =>
+  warranty ? `Garantia de ${warranty.unit === 'months' ? counted(warranty.value, 'mês', 'meses') : counted(warranty.value, 'dia', 'dias')}` : 'Sem garantia';
 
 /** "há 14 dias ou mais". */
 export const atLeast = (days: number) => `há ${counted(days, 'dia', 'dias')} ou mais`;
