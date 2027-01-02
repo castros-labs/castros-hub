@@ -1,5 +1,6 @@
 // Everything the Hub changes in a repair: its texts, its state, its parts, the stock and the payments (RF-TECH-07, 09…15,
-// 25…27, 31, 33, 70, 71). A new one is in intakeWrites.ts, and its quote in quoteWrites.ts. Each change is one transaction
+// 25…27, 31, 33, 70, 71). A new one is in intakeWrites.ts, its quote in quoteWrites.ts, and what the owner buys for it in
+// partWrites.ts. Each change is one transaction
 // on the server, calculated from what is stored now, that writes the same as the app (castros-tech lib/data/firestore).
 // Nothing waits in a queue: without a connection there is no change.
 import {
@@ -89,18 +90,21 @@ async function readItems(t: Transaction, ids: readonly (string | undefined)[]): 
   return found.flat();
 }
 
-/** The parts of a work order, and the stock with everything that they may take or put back. */
-async function readShelf(t: Transaction, { id, order }: Stored, at: string): Promise<{ parts: Part[]; stock: Stock }> {
+export type Shelf = { parts: Part[]; stock: Stock; claimed: ReadonlySet<string> };
+
+/** The parts of a work order, and the stock with everything that they may take or put back, and the item `itemId`. */
+export async function readShelf(t: Transaction, { id, order }: Stored, at: string, itemId?: string): Promise<Shelf> {
   const parts = await readParts(id);
   const now = current(parts);
   const [claimed, items] = await Promise.all([
     readClaimed(t, now),
     readItems(t, [
+      itemId,
       ...now.flatMap(({ value }) => [value.stockItemId, value.priceBookId]),
       ...(order.quoteInternal?.input.lines ?? []).map(({ stockItemId }) => stockItemId),
     ]),
   ]);
-  return { parts, stock: new Stock(items, { at, today: lisbonDate(), woId: id, claimed }) };
+  return { parts, stock: new Stock(items, { at, today: lisbonDate(), woId: id, claimed }), claimed };
 }
 
 // ------------------------------------------------------------------- writes
@@ -127,7 +131,7 @@ export function putOrder(t: Transaction, was: Stored, { order }: Outcome, histor
   });
 }
 
-function putParts(t: Transaction, orderId: string, edits: readonly PartEdit[]): void {
+export function putParts(t: Transaction, orderId: string, edits: readonly PartEdit[]): void {
   for (const { id, before, after } of edits) {
     const ref = doc(partsOf(orderId), id);
     const value = readable(TechPartSchema, after, 'parts');
@@ -137,7 +141,7 @@ function putParts(t: Transaction, orderId: string, edits: readonly PartEdit[]): 
 }
 
 /** The movements can only be created: the same one made on another device refuses everything. */
-function putStock(t: Transaction, writes: readonly StockWrite[]): void {
+export function putStock(t: Transaction, writes: readonly StockWrite[]): void {
   for (const { id, movement } of writes) t.set(doc(inTech('stockMovements'), id), { ...stored(movement), ...created() });
   for (const [itemId, [first, ...others]] of Map.groupBy(writes, ({ movement }) => movement.itemId)) {
     if (!first) continue;
@@ -148,7 +152,7 @@ function putStock(t: Transaction, writes: readonly StockWrite[]): void {
   }
 }
 
-function putEvents(t: Transaction, writes: readonly BridgeWrite[]): void {
+export function putEvents(t: Transaction, writes: readonly BridgeWrite[]): void {
   for (const { kind, event } of writes) {
     const ref = eventRef(event.eventId);
     const fields = stored(readable(BridgeEventSchema, event, 'events'));
