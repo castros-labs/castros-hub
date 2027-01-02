@@ -174,7 +174,7 @@ function LineFields({ line, priced, errors, isNew, part, hosts, category, pricin
           <div className="space-y-1 text-sm">
             <p className="font-medium">Custo de cada uma: {line.cost} €</p>
             <p className="text-muted-foreground">
-              {purchased ? 'Já foi comprada: o custo é o da compra. Corrige-se na reparação, na app.' : <StockNote line={line} taken={taken} />}
+              {purchased ? 'Já foi comprada: o custo é o da compra. Corrige-se na ficha da reparação.' : <StockNote line={line} taken={taken} />}
             </p>
           </div>
         ) : (

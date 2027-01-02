@@ -79,6 +79,9 @@ function Items({ model, onPick }: Props) {
   );
 }
 
+export const stockNote = (available: number, wanted: number) =>
+  available >= wanted ? `Tem ${units(available)} em stock.` : `Só tem ${units(available)} em stock. Pode continuar, mas acerte depois a quantidade, na app.`;
+
 /** Whether there are enough. The ones already taken for this same part count. */
 export function StockNote({ line, taken }: { line: LineText; taken: TechPart | undefined }) {
   const { data } = useLive(stockItems);
@@ -89,7 +92,7 @@ export function StockNote({ line, taken }: { line: LineText; taken: TechPart | u
   return (
     <>
       Só para si.{' '}
-      {data && (available >= wanted ? `Tem ${units(available)} em stock.` : `Só tem ${units(available)} em stock. Pode continuar, mas acerte depois a quantidade, na app.`)}
+      {data && stockNote(available, wanted)}
       {!taken && ' Sai do stock quando o cliente aprovar.'}
     </>
   );

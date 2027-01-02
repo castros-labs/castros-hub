@@ -3,14 +3,13 @@ import { Button } from '../../../components/ui/button.tsx';
 import type { TechWorkOrderStatus } from '../../../contracts/index.ts';
 import { beforeClosing, isPending, nextOf } from '../../../domain/tech/status.ts';
 import type { Order } from '../../../domain/tech/workOrders.ts';
-import { InTheApp } from '../parts.tsx';
 import { quoteAction, STATUS_LABELS } from '../texts.tsx';
 import type { StatusFlow } from './useStatusFlow.tsx';
 
 const nextLabel = (to: TechWorkOrderStatus) => (to === 'ready' ? 'Marcar como Pronta' : to === 'delivered' ? 'Entregar' : `Passar a ${STATUS_LABELS[to]}`);
 
 /** The usual next step of a repair, and the other ones under "Mudar estado" (RF-TECH-09). */
-export function StatusActions({ order, flow, toBuy }: { order: Order; flow: StatusFlow; toBuy: number }) {
+export function StatusActions({ order, flow, toBuy, onBuy }: { order: Order; flow: StatusFlow; toBuy: number; onBuy: () => void }) {
   const { value } = order;
   const { disabled } = flow;
   const next = nextOf(value);
@@ -23,20 +22,20 @@ export function StatusActions({ order, flow, toBuy }: { order: Order; flow: Stat
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
+        {value.status === 'awaitingParts' && toBuy > 0 && button(toBuy === 1 ? 'Encomendar peça' : 'Encomendar peças', onBuy)}
         {isAsked ? (
           <>
             {button('Cliente aprovou', () => flow.approve(order))}
             {button('Cliente recusou', () => flow.decline(order), false)}
           </>
         ) : (
-          next && button(next === 'awaitingApproval' ? quoteAction(value) : nextLabel(next), () => flow.start(order, next), toBuy === 0)
+          next && button(next === 'awaitingApproval' ? quoteAction(value) : nextLabel(next), () => flow.start(order, next), value.status !== 'awaitingParts' || toBuy === 0)
         )}
         {value.status === 'closed'
           ? button('Reabrir', () => flow.start(order, beforeClosing(value)))
           : value.status === 'delivered' && button('Voltou em garantia', () => flow.start(order, 'inWarranty'))}
         {value.status !== 'closed' && button('Mudar estado', () => flow.choose(order), false)}
       </div>
-      {value.status === 'awaitingParts' && toBuy > 0 && <InTheApp>{`${toBuy === 1 ? 'Falta encomendar uma peça' : `Faltam encomendar ${toBuy} peças`}. As encomendas fazem-se na app Tech.`}</InTheApp>}
     </div>
   );
 }

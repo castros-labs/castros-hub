@@ -44,7 +44,7 @@ export function DestinationFields({ order, shelf, choices, showErrors }: { order
             <p className="text-sm font-medium break-words">{partName(value)}</p>
             <p className="text-muted-foreground text-xs">
               {[formatCents(partCost(value)), value.supplierName].filter(Boolean).join(' · ')}
-              {value.state === 'ordered' && (choices.of(id) === 'keep' ? ' · A caminho: entra no stock quando a receber na app' : ' · Ainda a caminho')}
+              {value.state === 'ordered' && (choices.of(id) === 'keep' ? ' · A caminho: entra no stock quando chegar' : ' · Ainda a caminho')}
             </p>
             <Choice label={`Destino de ${partName(value)}`} options={OPTIONS} value={choices.of(id)} onChange={(destination) => choices.choose([id], destination)} />
           </li>

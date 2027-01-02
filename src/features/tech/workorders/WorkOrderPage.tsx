@@ -10,8 +10,9 @@ import { useLive } from '../../../core/live.ts';
 import { useToday } from '../../../core/today.ts';
 import { counted } from '../../../domain/shared/text.ts';
 import { claimCost, isOpenClaim } from '../../../domain/tech/claims.ts';
-import { isAwaited, isUndecided, needsDecision, withCosts } from '../../../domain/tech/parts.ts';
+import { isUndecided, needsDecision, withCosts } from '../../../domain/tech/parts.ts';
 import { costOf, profitOf } from '../../../domain/tech/payments.ts';
+import { isPlanned } from '../../../domain/tech/purchases.ts';
 import { deviceName, historyOf, isCovered, numberOf } from '../../../domain/tech/workOrders.ts';
 import { OrderAge } from '../bench/OrderAge.tsx';
 import { ClaimDetails, claimMoneyRows } from '../claims/ClaimDetails.tsx';
@@ -21,6 +22,7 @@ import { DeleteButton } from '../DeleteButton.tsx';
 import { CodeActions } from '../devices/CodeActions.tsx';
 import { UnlockCode } from '../devices/UnlockCode.tsx';
 import { useAlertDays } from '../hooks.ts';
+import { usePartFlow } from '../orders/usePartFlow.tsx';
 import { Amount, BackLink, Contacts, DeviceIcon, Field, linkClass, Missing, OwnerOnly, Waiting } from '../parts.tsx';
 import { benchHref, clientHref, deviceHref, editHref, orderHref } from '../search.ts';
 import { StatusActions } from '../status/StatusActions.tsx';
@@ -56,12 +58,13 @@ function Ficha({ id, order, orders }: { id: string; order: TechWorkOrder; orders
   const ofPhotos = useLive(photos(id));
   const ofDocuments = useLive(documents(id));
   const { flow, dialog } = useStatusFlow();
+  const { flow: partFlow, dialog: partDialog } = usePartFlow({ id, value: order }, ofParts.data?.list ?? []);
 
   const { deviceSnapshot, closure, warrantyReopenCount: returns, finalPriceCents } = order;
   const own = allClaims?.list.filter(({ value }) => value.woId === id) ?? [];
   const ownParts = ofParts.data?.list.map(({ value }) => value) ?? [];
   const isToDecide = needsDecision(order) && ownParts.some(isUndecided);
-  const toBuy = ownParts.filter((part) => isAwaited(part) && part.state === 'planned').length;
+  const toBuy = ofParts.data?.list.filter(({ value }) => isPlanned(value)) ?? [];
   const code = device?.unlockCode;
   const codeOrder = orders.find(code?.updatedInWo);
 
@@ -77,7 +80,7 @@ function Ficha({ id, order, orders }: { id: string; order: TechWorkOrder; orders
         {closure && <p className="text-sm">{closureText(closure)}</p>}
         {returns > 0 && <p className="text-sm">Garantia: {counted(returns, 'reabertura', 'reaberturas')}</p>}
       </header>
-      <StatusActions order={{ id, value: order }} flow={flow} toBuy={toBuy} />
+      <StatusActions order={{ id, value: order }} flow={flow} toBuy={toBuy.length} onBuy={() => partFlow.buy(toBuy)} />
       {isToDecide && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
           <p className="font-medium">Falta dizer o destino das peças compradas. Até lá, contam todas no prejuízo.</p>
@@ -110,7 +113,7 @@ function Ficha({ id, order, orders }: { id: string; order: TechWorkOrder; orders
           </Section>
           <QuoteSection id={id} order={order} phone={client?.phoneE164} />
           {ofParts.data ? (
-            <PartsSection order={order} parts={ofParts.data} claims={allClaims} orders={orders} today={today} days={days} />
+            <PartsSection order={order} parts={ofParts.data} claims={allClaims} orders={orders} today={today} days={days} flow={partFlow} />
           ) : (
             <Section title="Peças">
               <Waiting failed={ofParts.failed} />
@@ -182,6 +185,7 @@ function Ficha({ id, order, orders }: { id: string; order: TechWorkOrder; orders
         </div>
       </div>
       {dialog}
+      {partDialog}
     </>
   );
 }

@@ -286,7 +286,7 @@ export function ReopenForm({ order, frame, onChange }: ChangeProps) {
             {gone.length === 1
               ? `Já não volta: ${gone[0]}. Foi devolvida ao fornecedor ou já saiu do stock, e continua a contar no custo.`
               : `Já não voltam: ${gone.join(', ')}. Foram devolvidas ao fornecedor ou já saíram do stock, e continuam a contar no custo.`}{' '}
-            Se ainda precisar, adicione outra peça na app.
+            Se ainda precisar, adicione outra peça.
           </p>
         )
       )}
