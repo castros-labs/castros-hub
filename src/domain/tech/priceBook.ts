@@ -2,6 +2,7 @@
 // each quote teaches it. The app has the same rules in lib/domain/price_book/price_book_rules.dart.
 import type {
   DeviceCategory,
+  TechPart,
   TechPartType,
   TechPriceBookEntry,
   TechPriceObservation,
@@ -95,15 +96,38 @@ export function mergeEntries(keep: TechPriceBookEntry, drop: TechPriceBookEntry)
   };
 }
 
-/** What one line of a quote writes in the book. */
+/** What one line of a quote, or one purchase, writes in the book. */
 export type Lesson = {
   id: string;
-  /** Always the ones of this quote. A gift says nothing about the price of the part. */
-  fields: Omit<TechPriceBookEntry, 'competitors' | 'quotedIn'>;
+  /** A gift says nothing about the price of the part, and a purchase only about its cost. */
+  fields: Partial<Omit<TechPriceBookEntry, 'competitors' | 'quotedIn'>>;
   /** Only the ones that the book does not have yet. */
   prices: Record<string, TechShopPrice>;
   observations: { id: string; value: TechPriceObservation }[];
+  /** The work order joins the ones where it was quoted. */
+  isQuoted: boolean;
 };
+
+const costSeen = (woId: string, on: string, priceCents: number) => ({
+  id: `cost-${woId}-${on}`,
+  value: { kind: 'cost' as const, priceCents, observedOn: on, woId, schemaVersion: 1 },
+});
+
+/** The real cost of a part bought for the work order `woId`. One that was never quoted needs the whole entry. */
+export function costLesson(part: TechPart, category: DeviceCategory, woId: string, on: string, isKnown: boolean): Lesson {
+  const { priceBookId: id, model, partType, description, unitCostCents: lastCostCents } = part;
+  const all = {
+    partKey: partKey(category, model, partType, description),
+    deviceCategory: category,
+    model,
+    partType,
+    description,
+    comparable: isComparable(partType),
+    lastQuotedOn: on,
+    schemaVersion: 1,
+  };
+  return { id, fields: { ...(!isKnown && all), lastCostCents }, prices: {}, observations: [costSeen(woId, on, lastCostCents)], isQuoted: !isKnown };
+}
 
 /** Every part of a quote sent for the work order `woId`. `known`: the prices already in the book, by its id. */
 export function lessonsOf(priced: PricedQuote, category: DeviceCategory, woId: string, today: string, known: (id: string) => Prices | undefined): Lesson[] {
@@ -132,12 +156,13 @@ export function lessonsOf(priced: PricedQuote, category: DeviceCategory, woId: s
       },
       prices: Object.fromEntries(prices),
       observations: [
-        { id: `cost-${woId}-${today}`, value: { kind: 'cost', priceCents: input.unitCostCents, observedOn: today, woId, schemaVersion: 1 } },
+        costSeen(woId, today, input.unitCostCents),
         ...prices.map(([shopId, { priceCents, observedOn }]) => ({
           id: `${shopId}-${observedOn}`,
           value: { kind: 'competitor' as const, shopId, priceCents, observedOn, woId, schemaVersion: 1 },
         })),
       ],
+      isQuoted: true,
     };
   });
 }

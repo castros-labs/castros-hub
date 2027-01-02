@@ -3,7 +3,7 @@
 // pricing.ts.
 import type { TechPart, TechQuote, TechQuoteInternal, TechQuoteLineInput, TechWorkOrder, TechWorkOrderStatus } from '../../contracts/index.ts';
 import { sum } from '../shared/money.ts';
-import { changed, isAwaited, isBought, isFromStock, isHere, merged, withCosts, withOpenOrders, type Outcome, type Part, type PartEdit } from './parts.ts';
+import { changed, isAwaited, isBought, isFromStock, isHere, merged, notFromStock, withCosts, withOpenOrders, type Outcome, type Part, type PartEdit } from './parts.ts';
 import { withSummary } from './payments.ts';
 import { priceBookId } from './priceBook.ts';
 import { refuse } from './refusal.ts';
@@ -98,17 +98,6 @@ export function putBack(order: TechWorkOrder, at: string): Outcome {
   const after = { ...order, quote: previous.quote, quoteInternal: previous.internal, quoteDraft: undefined, previousQuote: undefined };
   return { order: enter(after, previous.status, at, PUT_BACK), parts: [], stock: [] };
 }
-
-/** To buy, or already here: nothing left of the stock but the number of its last movement. */
-const notFromStock = (part: TechPart): TechPart => ({
-  ...part,
-  source: 'purchase',
-  receivedOn: undefined,
-  installedOn: undefined,
-  stockItemId: undefined,
-  expensedUnits: undefined,
-  expensedWoIds: undefined,
-});
 
 /** The part of `line`. One that is not just to buy keeps its order and its state, and what it really cost. */
 function partOf(order: TechWorkOrder, line: TechQuoteLineInput, clientUnitCents: number, before: TechPart | undefined, on: string, stock: Stock): TechPart {

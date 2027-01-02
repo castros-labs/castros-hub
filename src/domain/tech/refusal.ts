@@ -11,6 +11,8 @@ export type TechIssue =
   /** A kept part was already used elsewhere. */
   | 'stockUsed'
   | 'partHasClaim'
+  /** The app also cleans its file in Google Drive. */
+  | 'partHasInvoice'
   /** The payment, or its event for castros-finance, is not the one that was shown. */
   | 'paymentChanged'
   | 'gone'
@@ -21,6 +23,8 @@ export type TechIssue =
   /** A part of the price book that was merged into another. */
   | 'priceGone'
   | 'deviceGone'
+  | 'supplierGone'
+  | 'supplierExists'
   | 'recommendsItself'
   | 'clientHasWorkOrders'
   | 'clientRecommendedOthers'

@@ -53,3 +53,17 @@ export function claimCosts({ shipment, partRefund, shippingRefund }: TechClaim):
 }
 
 export const claimCost = (claim: TechClaim) => sum(claimCosts(claim).map(({ amount }) => amount));
+
+/** How a supplier answers: `decided` are the ones it accepted or refused. */
+export function claimStats(claims: readonly TechClaim[]): { open: number; accepted: number; decided: number } {
+  const kept = claims.filter((claim) => claim.deletedAt === undefined);
+  const accepted = kept.filter(isConfirmed).length;
+  return {
+    open: kept.filter(isOpenClaim).length,
+    accepted,
+    decided: accepted + kept.filter(({ status }) => status === 'rejected' || status === 'exceptionRefused').length,
+  };
+}
+
+/** Whether the part `id` came from one of the claims of the parts `claimed`. */
+export const isReplacement = (id: string, claimed: ReadonlySet<string>) => id.endsWith('r') && claimed.has(id.slice(0, -1));
